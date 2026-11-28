@@ -830,6 +830,31 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
   </section>
  </div>
  <div id="rotatePrompt" class="hidden" hidden><section class="connection-retry-card" role="alert"><strong>ورود به بازی انجام نشد</strong><p id="connectionError"></p><button type="button" id="startLandscape">تلاش دوباره برای ورود آنلاین</button></section></div>
+<script>
+/* Restore the original local button click sound. */
+(()=>{
+ const clickSoundUrl="./click.wav";
+ const clickPlayers=Array.from({length:4},()=>{
+  const audio=new Audio();
+  audio.preload="auto";
+  audio.volume=.19;
+  audio.src=clickSoundUrl;
+  audio.load();
+  return audio;
+ });
+ let clickPlayerIndex=0;
+ document.addEventListener("click",event=>{
+  if(!(event.target instanceof Element)||!event.target.closest("button"))return;
+  const audio=clickPlayers[clickPlayerIndex++%clickPlayers.length];
+  try{
+   audio.pause();
+   audio.currentTime=0;
+   const playback=audio.play();
+   if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
+  }catch(error){console.debug("Button click sound unavailable:",error);}
+ },true);
+})();
+</script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
 // Ignore early taps until the game module has finished initializing.
