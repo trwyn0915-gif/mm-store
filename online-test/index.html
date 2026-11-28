@@ -281,7 +281,18 @@ body.desktop-blocked #desktopBlock{display:flex!important}
  .creator-panel-link-mobile:focus-visible{outline:3px solid #fff;outline-offset:3px}
 }
 
-.clock-warning{position:fixed;z-index:950;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));padding:14px 16px;border:1px solid #d5ad59;border-radius:14px;background:#17232af5;color:#fff0c8;box-shadow:0 10px 32px #000b;font-size:13px;line-height:1.9;direction:rtl;text-align:right}.clock-warning[hidden]{display:none!important}.clock-warning strong{display:block;color:#f4d58c;font-size:15px;margin-bottom:4px}.clock-warning button{margin-top:8px;min-width:100px;padding:7px 14px;background:#72582a;border-color:#d5ad59;color:#fff7df}
+/* Redesigned device-clock warning: centered game-style dialog, not the old top banner. */
+.clock-warning{position:fixed;inset:0;z-index:1600;display:grid;place-items:center;box-sizing:border-box;padding:max(16px,env(safe-area-inset-top)) 14px max(16px,env(safe-area-inset-bottom));background:#0009;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);direction:rtl;text-align:center}
+.clock-warning[hidden]{display:none!important}
+.clock-warning-card{box-sizing:border-box;width:min(440px,100%);overflow:hidden;border:3px solid #171717;border-radius:16px;background:#f7f7f7;color:#171717;box-shadow:0 18px 55px #0009;text-align:center}
+.clock-warning-head{display:flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:10px 18px;background:#171717;color:#fff;font-size:clamp(17px,3vw,21px);font-weight:950}
+.clock-warning-icon{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border:2px solid #ffe500;border-radius:50%;color:#ffe500;font-size:19px;line-height:1}
+.clock-warning-body{padding:24px 24px 22px}
+.clock-warning-body p{margin:0;color:#171717;font-size:clamp(14px,2.4vw,17px);font-weight:750;line-height:2}
+.clock-warning button{display:block;width:min(190px,100%);min-height:48px;margin:20px auto 0;padding:9px 20px;border:2px solid #171717;border-radius:12px;background:linear-gradient(#ffe900,#e6b900);box-shadow:0 3px 0 #777;color:#111;font:inherit;font-size:16px;font-weight:950;cursor:pointer}
+.clock-warning button:active{transform:translateY(1px);box-shadow:0 1px 0 #777}
+.clock-warning button:focus-visible{outline:3px solid #171717;outline-offset:4px}
+@media(max-width:420px){.clock-warning-body{padding:20px 16px}.clock-warning-head{min-height:50px}}
 
 /* MM World chat refresh v192 */
 .chat-panel{display:flex;flex-direction:column;gap:9px;min-height:0;background:linear-gradient(155deg,#1b2b31f5,#081319f5);border:1px solid #b99a5d;border-radius:18px;box-shadow:0 16px 44px #000b;overflow:hidden}.chat-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.chat-heading h2{margin:0;font-size:clamp(15px,2vw,19px)}.chat-close{width:34px;height:34px;padding:0;border-radius:10px;font-size:24px;line-height:1;background:#263a40;border-color:#657b78}.quick-chat{display:flex;gap:6px;overflow-x:auto;padding:2px 0 5px;scrollbar-width:thin}.quick-chat button{flex:0 0 auto;padding:7px 13px;border-radius:22px;background:#d8d9d7;color:#172127;border:1px solid #fff;font-size:12px;font-weight:900}.chat-panel .chatlog{height:clamp(110px,28dvh,260px);min-height:70px;padding:12px;border:1px solid #4c5b60;border-radius:12px;background:#071015b8;font-size:16px;line-height:1.9}.chat-panel .chatline{padding:7px 2px;border-bottom:1px solid #ffffff12;font-size:16px;line-height:1.9}.chat-panel .chatrow{display:flex;gap:7px;margin:0}.chat-panel .chatrow input{min-width:0;min-height:48px;border-radius:12px;background:#03080b;color:#fff;font-size:15px}.chat-panel .chatrow button{min-width:68px;border-radius:12px}.bottom.chat-open{position:fixed!important;z-index:1200!important;right:max(10px,env(safe-area-inset-right))!important;bottom:calc(var(--chat-vv-bottom,0px) + max(10px,env(safe-area-inset-bottom)))!important;left:max(10px,env(safe-area-inset-left))!important;top:auto!important;width:min(520px,calc(100vw - 20px))!important;max-height:calc(var(--chat-vv-height,100dvh) - 20px)!important;margin:0!important;display:block!important;overflow:hidden!important;pointer-events:auto!important}.bottom.chat-open .chat-panel{max-height:calc(var(--chat-vv-height,100dvh) - 20px);padding:12px}.bottom.chat-open .chatlog{flex:1 1 auto;min-height:70px}.bottom.chat-open .panel:last-child{display:none!important}body.playing .bottom.chat-open,html:fullscreen body .bottom.chat-open{display:block!important;position:fixed!important;right:max(10px,env(safe-area-inset-right))!important;left:max(10px,env(safe-area-inset-left))!important;width:min(520px,calc(100vw - 20px))!important;bottom:calc(var(--chat-vv-bottom,0px) + max(10px,env(safe-area-inset-bottom)))!important;max-height:calc(var(--chat-vv-height,100dvh) - 20px)!important;z-index:1200!important}.chat-toggle{z-index:1100!important}
@@ -778,10 +789,14 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
   </div>
  </div>
 </div>
-<div id="clockWarning" class="clock-warning" role="alert" hidden>
-  <strong>هشدار تنظیم ساعت دستگاه</strong>
-  ساعت یا تاریخ دستگاه شما با زمان سرور بازی اختلاف دارد. ممکن است نمایش بازیکنان و تجربه بازی دچار اختلال شود. لطفاً تاریخ و ساعت دستگاه را روی حالت خودکار قرار دهید.
-  <button type="button" id="dismissClockWarning">متوجه شدم</button>
+<div id="clockWarning" class="clock-warning" role="alertdialog" aria-modal="true" aria-labelledby="clockWarningTitle" aria-describedby="clockWarningMessage" hidden>
+  <section class="clock-warning-card">
+   <div class="clock-warning-head"><span class="clock-warning-icon" aria-hidden="true">!</span><strong id="clockWarningTitle">هشدار تنظیم ساعت دستگاه</strong></div>
+   <div class="clock-warning-body">
+    <p id="clockWarningMessage">ساعت یا تاریخ دستگاه شما با زمان سرور بازی اختلاف دارد. ممکن است نمایش بازیکنان و تجربه بازی دچار اختلال شود. لطفاً تاریخ و ساعت دستگاه را روی حالت خودکار قرار دهید.</p>
+    <button type="button" id="dismissClockWarning">متوجه شدم</button>
+   </div>
+  </section>
  </div>
  <div id="loadingScreen" role="status" aria-live="polite" aria-label="در حال بارگذاری بازی"><div class="loading-ui"><div class="loading-track"><div id="loadingFill" class="loading-fill"></div><span id="loadingPercent" class="loading-percent">۳٪</span></div><section id="loadingErrorPanel" class="loading-error-panel" role="alert" aria-live="assertive" hidden><strong>خطا در برقراری ارتباط</strong><button id="loadingRetryButton" type="button" class="loading-retry-button" onclick="if(typeof window.__mmRetryConnection==='function')window.__mmRetryConnection();else location.reload()">تلاش مجدد</button></section></div></div>
  <div id="playerNameSetup" role="dialog" aria-modal="true" aria-labelledby="playerNameSetupTitle" aria-describedby="playerNameSetupSubtitle">
