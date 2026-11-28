@@ -858,10 +858,10 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
   if(!navigator.onLine){show();return;}
   busy=true;const reachable=await probe();busy=false;
   if(!isHome())return;
-  if(reachable)clear();else show();
+  if(!reachable)show();
  };
  window.addEventListener("offline",show);
- window.addEventListener("online",check);
+ window.addEventListener("online",()=>{window.dispatchEvent(new Event("mm-home-network-online"));check();});
  window.addEventListener("pageshow",()=>{if(!navigator.onLine)show();});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!navigator.onLine)show();});
  if(!navigator.onLine)show();
@@ -1199,9 +1199,17 @@ let connectionAttempt=0,connectionWatchdogTimer=null,startupNetworkMonitor=null;
   if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"||state==="CLOSED")showGameConnectionAlert();
  }
  window.addEventListener("offline",()=>{if(connected)showGameConnectionAlert();});
- window.addEventListener("online",()=>{
+ window.addEventListener("mm-home-network-online",()=>{
+ if(connected||$("loadingScreen").classList.contains("visible"))return;
+ if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
+ checkHomeConnectivity();
+});
+window.addEventListener("online",()=>{
  if(connected&&gameConnectionLost){scheduleGameReconnect(0);return;}
- if(!connected&&!$("loadingScreen").classList.contains("visible")){if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}checkHomeConnectivity();startHomeRealtimeMonitor();}
+ if(!connected&&!$("loadingScreen").classList.contains("visible")){
+  if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
+  checkHomeConnectivity();
+ }
 });
  $("gameConnectionExit").addEventListener("click",()=>confirmExitSite());
 function cleanupConnectionNonBlocking(connection,label){
@@ -1703,12 +1711,27 @@ function clearHomeConnectionError(){
  gate.querySelector(".orientation-gate-card").hidden=false;
  $("homeConnectionError").hidden=true;$("homeConnectionError").classList.remove("visible");
 }
+let homeRecoveryTimer=null,homeRecoveryInFlight=false;
+function scheduleHomeRecoveryCheck(){
+ if(homeRecoveryTimer||connected||$("loadingScreen").classList.contains("visible"))return;
+ homeRecoveryTimer=setTimeout(()=>{homeRecoveryTimer=null;checkHomeConnectivity();},2500);
+}
 async function checkHomeConnectivity(){
- if(connected||$("loadingScreen").classList.contains("visible"))return;
+ if(connected||$("loadingScreen").classList.contains("visible")||homeRecoveryInFlight)return;
+ homeRecoveryInFlight=true;
  const reachable=navigator.onLine&&await probeHomeConnection();
+ homeRecoveryInFlight=false;
  if(connected||$("loadingScreen").classList.contains("visible"))return;
- // The home card reflects internet reachability, not Realtime subscription state.
- if(reachable)clearHomeConnectionError();else showHomeConnectionError();
+ // Retry only while the warning is visible; a successful server probe clears it.
+ if(reachable){
+  clearTimeout(homeRecoveryTimer);homeRecoveryTimer=null;
+  clearHomeConnectionError();
+  if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
+  startHomeRealtimeMonitor();
+ }else{
+  showHomeConnectionError();
+  scheduleHomeRecoveryCheck();
+ }
 }
 let homeRealtimeMonitorActive=false,homeRealtimeStatusTimer=null,homeRealtimeStatusVersion=0;
 function stopHomeRealtimeMonitor(){
@@ -1741,6 +1764,7 @@ function startHomeRealtimeMonitor(){
 // for a Supabase request or the connection watchdog to time out.
 function handleStartupOffline(){
  if(connected)return;
+ clearTimeout(homeRecoveryTimer);homeRecoveryTimer=null;
  if(!$("loadingScreen").classList.contains("visible"))stopHomeRealtimeMonitor();
  connectionAttempt++;
  clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
