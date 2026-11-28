@@ -985,6 +985,23 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
   paint-order:stroke fill!important;
 }
 
+
+/* v296: replace the filled trapezoid with a bold, rounded black outline. */
+#hudWallet.hud-wallet{
+  box-sizing:border-box!important;
+  background:transparent!important;
+  border:4px solid #050505!important;
+  border-radius:48% 44% 46% 52% / 48% 52% 46% 50%!important;
+  box-shadow:none!important;
+  clip-path:none!important;
+  overflow:visible!important;
+}
+#hudWallet.hud-wallet::before,
+#hudWallet.hud-wallet::after{
+  content:none!important;
+  display:none!important;
+}
+
 </style>
 </head>
 <body>
