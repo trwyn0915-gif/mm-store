@@ -843,6 +843,11 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  const gateCard=gate?.querySelector(".orientation-gate-card");
  const errorPanel=document.getElementById("homeConnectionError");
  const loading=document.getElementById("loadingScreen");
+ const startButton=document.getElementById("orientationGateStart");
+ startButton?.addEventListener("click",()=>{
+  if(typeof window.__mmStartGame==="function")window.__mmStartGame();
+  else{window.__mmStartRequested=true;startButton.disabled=true;startButton.textContent="در حال آماده‌سازی بازی...";}
+ });
  let busy=false;
  const isHome=()=>!document.body.classList.contains("playing")&&!loading?.classList.contains("visible");
  const show=()=>{if(!isHome()||!gate||!errorPanel)return;gate.hidden=false;gate.style.display="flex";if(gateCard)gateCard.hidden=true;errorPanel.hidden=false;errorPanel.classList.add("visible");};
@@ -1671,7 +1676,6 @@ async function enterOrientationGate(){
  connect();
 }
 window.__mmStartGame=()=>{clearTimeout(window.__mmStartWaitTimer);window.__mmStartRequested=false;enterOrientationGate();};
-$("orientationGateStart").addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();else{window.__mmStartRequested=true;$("orientationGateStart").disabled=true;$("orientationGateStart").textContent="در حال آماده‌سازی بازی...";}});
 if(window.__mmStartRequested)window.__mmStartGame();
 async function retryConnection(){
  stopHomeRealtimeMonitor();
