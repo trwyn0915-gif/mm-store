@@ -1123,16 +1123,24 @@ function sayToast(t){$("toast").textContent=t;$("toast").classList.add("show");c
 function status(t){$("status").textContent=t;}
 let loadingProgressCurrent=0,loadingProgressTimer=null,loadingProgressComplete=false;
 let connectionAttempt=0,connectionWatchdogTimer=null,startupNetworkMonitor=null;
- let gameRoomHandlers=null,gameReconnectTimer=null,gameReconnectBusy=false,gameConnectionLost=false;
+ let gameRoomHandlers=null,gameReconnectTimer=null,gameReconnectBusy=false,gameConnectionLost=false,gameConnectionPending=false;
  function showGameConnectionAlert(){
-  if(!connected||gameConnectionLost)return;
+  if(!connected)return;
+  if(!$("loadingScreen").classList.contains("visible")&&!document.body.classList.contains("playing"))return;
+  if($("loadingScreen").classList.contains("visible")){gameConnectionPending=true;return;}
+  if(gameConnectionLost)return;
   gameConnectionLost=true;player.moving=false;resetJoy();Object.keys(keys).forEach(k=>keys[k]=false);
   $("gameConnectionAlert").classList.add("visible");
   scheduleGameReconnect(0);
  }
  function hideGameConnectionAlert(){
-  gameConnectionLost=false;clearTimeout(gameReconnectTimer);gameReconnectTimer=null;
+  gameConnectionPending=false;gameConnectionLost=false;clearTimeout(gameReconnectTimer);gameReconnectTimer=null;
   $("gameConnectionAlert").classList.remove("visible");
+ }
+ function showPendingGameConnectionAlert(){
+  if(!gameConnectionPending)return;
+  gameConnectionPending=false;
+  showGameConnectionAlert();
  }
  function scheduleGameReconnect(delay=2500){
   if(!connected||!gameConnectionLost||gameReconnectBusy||gameReconnectTimer!==null)return;
@@ -1149,7 +1157,7 @@ let connectionAttempt=0,connectionWatchdogTimer=null,startupNetworkMonitor=null;
  }
  function handleGameRoomStatus(state){
   if(!connected)return;
-  if(state==="SUBSCRIBED"){if(gameConnectionLost)hideGameConnectionAlert();return;}
+  if(state==="SUBSCRIBED"){gameConnectionPending=false;if(gameConnectionLost)hideGameConnectionAlert();return;}
   if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"||state==="CLOSED")showGameConnectionAlert();
  }
  window.addEventListener("offline",()=>{if(connected)showGameConnectionAlert();});
@@ -1165,8 +1173,8 @@ function cleanupConnectionNonBlocking(connection,label){
 function paintLoadingProgress(){ $("loadingFill").style.width=loadingProgressCurrent+"%";$("loadingPercent").textContent=new Intl.NumberFormat("fa-IR").format(loadingProgressCurrent)+"٪"; }
 function advanceLoadingProgress(){loadingProgressTimer=null;loadingProgressCurrent=Math.min(loadingProgressComplete?100:99,loadingProgressCurrent+1);paintLoadingProgress();if(loadingProgressCurrent<100)loadingProgressTimer=setTimeout(advanceLoadingProgress,300);}
 function setLoadingProgress(value,message){if(Number(value)>=100){loadingProgressComplete=true;if(loadingProgressTimer===null)loadingProgressTimer=setTimeout(advanceLoadingProgress,300);}}
-function showLoading(){clearTimeout(loadingProgressTimer);loadingProgressTimer=null;loadingProgressCurrent=0;loadingProgressComplete=false;const ui=document.querySelector("#loadingScreen .loading-ui");ui.classList.remove("has-error");$("loadingErrorPanel").hidden=true;$("loadingRetryButton").disabled=false;paintLoadingProgress();$("loadingScreen").classList.add("visible");loadingProgressTimer=setTimeout(advanceLoadingProgress,300);}
-function hideLoading(){ $("loadingScreen").classList.remove("visible");clearTimeout(loadingProgressTimer);loadingProgressTimer=null;}
+function showLoading(){clearTimeout(loadingProgressTimer);loadingProgressTimer=null;loadingProgressCurrent=0;loadingProgressComplete=false;gameConnectionPending=false;gameConnectionLost=false;clearTimeout(gameReconnectTimer);gameReconnectTimer=null;$("gameConnectionAlert").classList.remove("visible");const ui=document.querySelector("#loadingScreen .loading-ui");ui.classList.remove("has-error");$("loadingErrorPanel").hidden=true;$("loadingRetryButton").disabled=false;paintLoadingProgress();$("loadingScreen").classList.add("visible");loadingProgressTimer=setTimeout(advanceLoadingProgress,300);}
+function hideLoading(){ $("loadingScreen").classList.remove("visible");clearTimeout(loadingProgressTimer);loadingProgressTimer=null;requestAnimationFrame(showPendingGameConnectionAlert);}
 function showLoadingError(message){
  clearTimeout(loadingProgressTimer);loadingProgressTimer=null;
  connected=false;document.body.classList.remove("playing");
