@@ -880,6 +880,53 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  #hudWallet.hud-wallet strong{font-size:17px!important}
 }
 
+
+/* v291: rebuild coin HUD as a centered, fully visible trapezoid with a separate white rim. */
+#hudWallet.hud-wallet{
+  position:absolute!important;top:14px!important;left:50%!important;right:auto!important;
+  transform:translateX(-50%)!important;
+  width:min(76vw,430px)!important;min-width:0!important;
+  height:clamp(76px,22vw,120px)!important;min-height:0!important;
+  box-sizing:border-box!important;padding:0 9%!important;
+  display:flex!important;flex-direction:row!important;
+  align-items:center!important;justify-content:center!important;gap:12px!important;
+  background:transparent!important;border:0!important;border-radius:0!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+  clip-path:none!important;overflow:visible!important;
+  isolation:isolate!important;
+}
+#hudWallet.hud-wallet::before,
+#hudWallet.hud-wallet::after{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+}
+#hudWallet.hud-wallet::before{
+  background:#fff;
+  clip-path:polygon(0 0,100% 0,88% 100%,12% 100%);
+}
+#hudWallet.hud-wallet::after{
+  inset:5px 6px 6px;
+  background:#050505;
+  clip-path:polygon(0 0,100% 0,87.5% 100%,12.5% 100%);
+}
+#hudWallet.hud-wallet svg{
+  position:relative!important;left:0!important;top:0!important;
+  width:clamp(30px,8vw,48px)!important;height:clamp(30px,8vw,48px)!important;
+  flex:0 0 clamp(30px,8vw,48px)!important;
+}
+#hudWallet.hud-wallet strong{
+  position:relative!important;left:0!important;top:0!important;
+  flex:0 1 auto!important;width:auto!important;min-width:0!important;
+  color:#fff!important;text-align:center!important;
+  font-size:clamp(20px,5vw,34px)!important;font-weight:1000!important;
+  line-height:1!important;white-space:nowrap!important;text-shadow:none!important;
+}
+@media(max-width:520px){
+ #hudWallet.hud-wallet{top:10px!important;width:76vw!important;height:clamp(76px,22vw,96px)!important;gap:8px!important;padding:0 9%!important}
+ #hudWallet.hud-wallet::after{inset:4px 5px 5px}
+ #hudWallet.hud-wallet svg{width:clamp(29px,8vw,38px)!important;height:clamp(29px,8vw,38px)!important;flex-basis:clamp(29px,8vw,38px)!important}
+ #hudWallet.hud-wallet strong{font-size:clamp(19px,5vw,25px)!important}
+}
+
 </style>
 </head>
 <body>
