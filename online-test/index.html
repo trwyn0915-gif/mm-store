@@ -861,7 +861,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
   if(!reachable)show();
  };
  window.addEventListener("offline",show);
- window.addEventListener("online",()=>window.dispatchEvent(new Event("mm-home-network-online")));
+ window.addEventListener("online",()=>{window.__mmHomeNetworkOnlinePending=true;window.dispatchEvent(new Event("mm-home-network-online"));});
  window.addEventListener("pageshow",()=>{if(!navigator.onLine)show();});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!navigator.onLine)show();});
  if(!navigator.onLine)show();
@@ -1670,7 +1670,9 @@ async function enterOrientationGate(){
  showLoading();setLoadingProgress(8,"در حال آماده‌سازی محیط سه‌بعدی...");
  connect();
 }
-window.__mmStartGame=()=>{clearTimeout(window.__mmStartWaitTimer);window.__mmStartRequested=false;enterOrientationGate();};if(window.__mmStartRequested)window.__mmStartGame();
+window.__mmStartGame=()=>{clearTimeout(window.__mmStartWaitTimer);window.__mmStartRequested=false;enterOrientationGate();};
+$("orientationGateStart").addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();else{window.__mmStartRequested=true;$("orientationGateStart").disabled=true;$("orientationGateStart").textContent="در حال آماده‌سازی بازی...";}});
+if(window.__mmStartRequested)window.__mmStartGame();
 async function retryConnection(){
  stopHomeRealtimeMonitor();
  connectionAttempt++;clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
@@ -1795,7 +1797,15 @@ function handleStartupOffline(){
  cleanupConnectionNonBlocking(failedConnection,"Offline connection cleanup failed:");
 }
 window.addEventListener("offline",handleStartupOffline);
-window.addEventListener("pageshow",()=>{if(!connected&&!$("loadingScreen").classList.contains("visible")){checkHomeConnectivity();startHomeRealtimeMonitor();}});
+window.addEventListener("mm-home-network-online",()=>{
+ if(connected||$("loadingScreen").classList.contains("visible")){window.__mmHomeNetworkOnlinePending=false;return;}
+ window.__mmHomeNetworkOnlinePending=false;
+ homeProbeVersion++;
+ homeRecoveryRequested=true;
+ if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
+ checkHomeConnectivity();
+});
+window.addEventListener("pageshow",()=>{if(!connected&&!$("loadingScreen").classList.contains("visible")){if(!navigator.onLine)handleStartupOffline();else checkHomeConnectivity();startHomeRealtimeMonitor();}});
 
 $("loadingRetryButton").addEventListener("click",retryConnection);
 $("startLandscape").addEventListener("click",retryConnection);
