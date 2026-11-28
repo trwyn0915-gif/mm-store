@@ -1201,7 +1201,7 @@ let connectionAttempt=0,connectionWatchdogTimer=null,startupNetworkMonitor=null;
  window.addEventListener("offline",()=>{if(connected)showGameConnectionAlert();});
  window.addEventListener("online",()=>{
  if(connected&&gameConnectionLost){scheduleGameReconnect(0);return;}
- if(!connected&&!$("loadingScreen").classList.contains("visible")){checkHomeConnectivity();startHomeRealtimeMonitor();}
+ if(!connected&&!$("loadingScreen").classList.contains("visible")){if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}checkHomeConnectivity();startHomeRealtimeMonitor();}
 });
  $("gameConnectionExit").addEventListener("click",()=>confirmExitSite());
 function cleanupConnectionNonBlocking(connection,label){
@@ -1705,11 +1705,10 @@ function clearHomeConnectionError(){
 }
 async function checkHomeConnectivity(){
  if(connected||$("loadingScreen").classList.contains("visible"))return;
- const reachable=await probeHomeConnection();
+ const reachable=navigator.onLine&&await probeHomeConnection();
  if(connected||$("loadingScreen").classList.contains("visible"))return;
- // Only a failed HTTP probe may raise the alert; a successful probe does not
- // clear it while Realtime is still reconnecting. Stable SUBSCRIBED clears it.
- if(!reachable)showHomeConnectionError();
+ // The home card reflects internet reachability, not Realtime subscription state.
+ if(reachable)clearHomeConnectionError();else showHomeConnectionError();
 }
 let homeRealtimeMonitorActive=false,homeRealtimeStatusTimer=null,homeRealtimeStatusVersion=0;
 function stopHomeRealtimeMonitor(){
