@@ -1726,11 +1726,15 @@ async function checkHomeConnectivity(){
  if(connected||$("loadingScreen").classList.contains("visible"))return;
  const reachable=await probeHomeConnection();
  if(connected||$("loadingScreen").classList.contains("visible"))return;
- if(reachable)clearHomeConnectionError();else showHomeConnectionError();
+ // Only a failed HTTP probe may raise the alert; a successful probe does not
+ // clear it while Realtime is still reconnecting. Stable SUBSCRIBED clears it.
+ if(!reachable)showHomeConnectionError();
 }
-let homeRealtimeMonitorActive=false;
+let homeRealtimeMonitorActive=false,homeRealtimeStatusTimer=null,homeRealtimeStatusVersion=0;
 function stopHomeRealtimeMonitor(){
  homeRealtimeMonitorActive=false;
+ homeRealtimeStatusVersion++;
+ clearTimeout(homeRealtimeStatusTimer);homeRealtimeStatusTimer=null;
  try{online?.stopHomeConnectivityMonitor?.();}catch(error){console.warn("Home realtime monitor stop failed:",error);}
 }
 function startHomeRealtimeMonitor(){
@@ -1738,8 +1742,14 @@ function startHomeRealtimeMonitor(){
  homeRealtimeMonitorActive=true;
  online.startHomeConnectivityMonitor({onStatus(state){
   if(!homeRealtimeMonitorActive||connected||$("loadingScreen").classList.contains("visible"))return;
-  if(state==="SUBSCRIBED"){clearHomeConnectionError();return;}
-  if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"||state==="CLOSED")showHomeConnectionError();
+  const isConnected=state==="SUBSCRIBED";
+  if(!isConnected&&state!=="CHANNEL_ERROR"&&state!=="TIMED_OUT"&&state!=="CLOSED")return;
+  const version=++homeRealtimeStatusVersion;
+  clearTimeout(homeRealtimeStatusTimer);
+  homeRealtimeStatusTimer=setTimeout(()=>{
+   if(version!==homeRealtimeStatusVersion||!homeRealtimeMonitorActive||connected||$("loadingScreen").classList.contains("visible"))return;
+   if(isConnected)clearHomeConnectionError();else showHomeConnectionError();
+  },isConnected?2500:1800);
  }});
 }
 // Detect an actual browser offline transition immediately instead of waiting
