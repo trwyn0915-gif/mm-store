@@ -861,7 +861,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
   if(!reachable)show();
  };
  window.addEventListener("offline",show);
- window.addEventListener("online",()=>{window.dispatchEvent(new Event("mm-home-network-online"));check();});
+ window.addEventListener("online",()=>window.dispatchEvent(new Event("mm-home-network-online")));
  window.addEventListener("pageshow",()=>{if(!navigator.onLine)show();});
  document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!navigator.onLine)show();});
  if(!navigator.onLine)show();
@@ -1201,12 +1201,16 @@ let connectionAttempt=0,connectionWatchdogTimer=null,startupNetworkMonitor=null;
  window.addEventListener("offline",()=>{if(connected)showGameConnectionAlert();});
  window.addEventListener("mm-home-network-online",()=>{
  if(connected||$("loadingScreen").classList.contains("visible"))return;
+ homeProbeVersion++;
+ homeRecoveryRequested=true;
  if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
  checkHomeConnectivity();
 });
 window.addEventListener("online",()=>{
  if(connected&&gameConnectionLost){scheduleGameReconnect(0);return;}
  if(!connected&&!$("loadingScreen").classList.contains("visible")){
+  homeProbeVersion++;
+  homeRecoveryRequested=true;
   if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
   checkHomeConnectivity();
  }
@@ -1711,26 +1715,36 @@ function clearHomeConnectionError(){
  gate.querySelector(".orientation-gate-card").hidden=false;
  $("homeConnectionError").hidden=true;$("homeConnectionError").classList.remove("visible");
 }
-let homeRecoveryTimer=null,homeRecoveryInFlight=false;
+let homeRecoveryTimer=null,homeRecoveryInFlight=false,homeRecoveryRequested=false,homeProbeVersion=0;
 function scheduleHomeRecoveryCheck(){
  if(homeRecoveryTimer||connected||$("loadingScreen").classList.contains("visible"))return;
- homeRecoveryTimer=setTimeout(()=>{homeRecoveryTimer=null;checkHomeConnectivity();},2500);
+ homeRecoveryTimer=setTimeout(()=>{homeRecoveryTimer=null;checkHomeConnectivity();},1200);
 }
 async function checkHomeConnectivity(){
- if(connected||$("loadingScreen").classList.contains("visible")||homeRecoveryInFlight)return;
- homeRecoveryInFlight=true;
- const reachable=navigator.onLine&&await probeHomeConnection();
- homeRecoveryInFlight=false;
  if(connected||$("loadingScreen").classList.contains("visible"))return;
- // Retry only while the warning is visible; a successful server probe clears it.
- if(reachable){
-  clearTimeout(homeRecoveryTimer);homeRecoveryTimer=null;
-  clearHomeConnectionError();
-  if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
-  startHomeRealtimeMonitor();
- }else{
-  showHomeConnectionError();
-  scheduleHomeRecoveryCheck();
+ homeRecoveryRequested=true;
+ if(homeRecoveryInFlight)return;
+ homeRecoveryInFlight=true;
+ try{
+  while(homeRecoveryRequested&&!connected&&!$("loadingScreen").classList.contains("visible")){
+   homeRecoveryRequested=false;
+   const version=++homeProbeVersion;
+   const reachable=navigator.onLine&&await probeHomeConnection();
+   if(version!==homeProbeVersion)continue;
+   if(connected||$("loadingScreen").classList.contains("visible"))break;
+   if(reachable){
+    clearTimeout(homeRecoveryTimer);homeRecoveryTimer=null;
+    clearHomeConnectionError();
+    if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
+    startHomeRealtimeMonitor();
+   }else{
+    showHomeConnectionError();
+    scheduleHomeRecoveryCheck();
+   }
+  }
+ }finally{
+  homeRecoveryInFlight=false;
+  if(homeRecoveryRequested)checkHomeConnectivity();
  }
 }
 let homeRealtimeMonitorActive=false,homeRealtimeStatusTimer=null,homeRealtimeStatusVersion=0;
@@ -1764,6 +1778,8 @@ function startHomeRealtimeMonitor(){
 // for a Supabase request or the connection watchdog to time out.
 function handleStartupOffline(){
  if(connected)return;
+ homeProbeVersion++;
+ homeRecoveryRequested=false;
  clearTimeout(homeRecoveryTimer);homeRecoveryTimer=null;
  if(!$("loadingScreen").classList.contains("visible"))stopHomeRealtimeMonitor();
  connectionAttempt++;
