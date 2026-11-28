@@ -972,6 +972,19 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 #hudWallet.hud-wallet::after{
   clip-path:url(#mmCoinRoundedTrap)!important;
 }
+
+/* v295: remove neon glow from coin and balance; add a crisp black number outline. */
+#hudWallet.hud-wallet{filter:none!important;box-shadow:none!important}
+#hudWallet.hud-wallet svg{
+  top:-2.5px!important;
+  filter:none!important;
+}
+#hudWallet.hud-wallet strong{
+  text-shadow:none!important;
+  -webkit-text-stroke:1px #050505!important;
+  paint-order:stroke fill!important;
+}
+
 </style>
 </head>
 <body>
