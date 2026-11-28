@@ -771,6 +771,20 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .hud-wallet strong{font-size:14px!important}
 
 
+
+/* v263: top-attached inverted trapezoid coin tab, plain black with no outline/glow. */
+.hud-wallet{
+  top:0!important;
+  width:116px!important;height:52px!important;min-height:52px!important;
+  box-sizing:border-box!important;padding:5px 8px 8px!important;
+  gap:5px!important;justify-content:center!important;align-items:flex-start!important;
+  background:#080b0e!important;border:0!important;border-radius:0 0 16px 16px!important;
+  box-shadow:none!important;backdrop-filter:none!important;
+  clip-path:polygon(0 0,100% 0,86% 100%,14% 100%)!important;
+}
+.hud-wallet svg{width:20px!important;height:20px!important;flex:0 0 20px!important}
+.hud-wallet strong{font-size:14px!important}
+
 </style>
 </head>
 <body>
@@ -1835,7 +1849,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=286",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=287",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
