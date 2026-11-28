@@ -15,6 +15,28 @@ export function createRipOnline() {
   });
 
   let channel = null;
+  let currentUser = null;
+  let currentRoom = "mm-world-main";
+  let serverClockOffsetMs = 0;
+  let lastClockSyncMono = 0;
+
+  async function syncServerClock() {
+    const wallBefore = Date.now();
+    const monoBefore = performance.now();
+    const { data, error } = await supabase.rpc("mm_get_server_clock");
+    const monoAfter = performance.now();
+    const wallAfter = Date.now();
+    if (error) throw error;
+    const serverMs = Date.parse(data);
+    if (!Number.isFinite(serverMs)) throw new Error("زمان سرور دریافت نشد.");
+    serverClockOffsetMs = serverMs - ((wallBefore + wallAfter) / 2);
+    lastClockSyncMono = monoAfter;
+    return { offsetMs: serverClockOffsetMs, roundTripMs: monoAfter - monoBefore };
+  }
+
+  function getClockStatus() {
+    return { offsetMs: serverClockOffsetMs, serverNowMs: Date.now() + serverClockOffsetMs };
+  }
   async function connect() {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
