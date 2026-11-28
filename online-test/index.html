@@ -835,14 +835,13 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  <div id="rotatePrompt" class="hidden" hidden><section class="connection-retry-card" role="alert"><strong>ورود به بازی انجام نشد</strong><p id="connectionError"></p><button type="button" id="startLandscape">تلاش دوباره برای ورود آنلاین</button></section></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
-// Home connectivity check runs independently of the Three.js module, so it still
-// works if the game's CDN imports fail while the device has no internet.
+// Fallback connectivity detector: react to real browser network events only.
+// The module/Reatime monitor handles normal home-screen recovery; no 5s UI polling.
 (()=>{
  const endpoint="https://ncdbhxttxqxsygsbsyyc.supabase.co/auth/v1/health";
  const gate=document.getElementById("orientationGate");
  const gateCard=gate?.querySelector(".orientation-gate-card");
  const errorPanel=document.getElementById("homeConnectionError");
- const retry=document.getElementById("homeConnectionRetry");
  const loading=document.getElementById("loadingScreen");
  let busy=false;
  const isHome=()=>!document.body.classList.contains("playing")&&!loading?.classList.contains("visible");
@@ -863,35 +862,10 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  };
  window.addEventListener("offline",show);
  window.addEventListener("online",check);
- window.addEventListener("pageshow",check);
- document.addEventListener("visibilitychange",()=>{if(!document.hidden)check();});
- retry?.addEventListener("click",async()=>{retry.disabled=true;retry.textContent="در حال بررسی اتصال...";await check();retry.disabled=false;retry.textContent="تلاش مجدد";});
- check();setInterval(()=>{if(!document.hidden)check();},5000);
+ window.addEventListener("pageshow",()=>{if(!navigator.onLine)show();});
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!navigator.onLine)show();});
+ if(!navigator.onLine)show();
 })();
-/* Load the short click WAV from this site so playback does not wait on another domain. */
-(()=>{
- const clickSoundUrl="./click.wav";
- const clickPlayers=Array.from({length:4},()=>{
-  const audio=new Audio();
-  audio.preload="auto";
-  audio.volume=.19;
-  audio.src=clickSoundUrl;
-  audio.load();
-  return audio;
- });
- let clickPlayerIndex=0;
- document.addEventListener("click",event=>{
-  if(!(event.target instanceof Element)||!event.target.closest("button"))return;
-  const audio=clickPlayers[clickPlayerIndex++%clickPlayers.length];
-  try{
-   audio.pause();
-   audio.currentTime=0;
-   const playback=audio.play();
-   if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
-  }catch(error){console.debug("Button click sound unavailable:",error);}
- },true);
-})();
-(()=>{const btn=document.getElementById("orientationGateStart");if(!btn)return;btn.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();if(btn.dataset.started==="1")return;btn.dataset.started="1";btn.disabled=true;btn.textContent="در حال آماده‌سازی بازی...";const root=document.documentElement;try{if(!document.fullscreenElement&&root.requestFullscreen){const p=root.requestFullscreen();p?.catch(()=>{});}}catch(_){}try{const p=screen.orientation?.lock?.("landscape");p?.catch(()=>{});}catch(_){}window.__mmStartRequested=true;const gate=document.getElementById("orientationGate");if(gate){gate.hidden=true;gate.style.display="none";}document.body.classList.remove("exit-to-page");const loading=document.getElementById("loadingScreen");if(loading)loading.classList.add("visible");if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}clearTimeout(window.__mmStartWaitTimer);window.__mmStartWaitTimer=setTimeout(()=>{if(window.__mmStartRequested){window.__mmStartRequested=false;const panel=document.getElementById("loadingErrorPanel");const ui=loading?.querySelector(".loading-ui");if(ui)ui.classList.add("has-error");const title=panel?.querySelector("strong");if(title)title.textContent="خطا در برقراری ارتباط";if(panel)panel.hidden=false;const retry=document.getElementById("loadingRetryButton");if(retry)retry.disabled=false;if(loading)loading.classList.add("visible");if(gate){gate.hidden=true;gate.style.display="none";}btn.dataset.started="";btn.disabled=false;btn.textContent="شروع بازی";}},20000);},{passive:false});})();
 </script>
 <script type="module">
 import { createRipOnline } from "../online/multiplayer.js?v=37";
@@ -1753,9 +1727,14 @@ function startHomeRealtimeMonitor(){
   if(!isConnected&&state!=="CHANNEL_ERROR"&&state!=="TIMED_OUT"&&state!=="CLOSED")return;
   const version=++homeRealtimeStatusVersion;
   clearTimeout(homeRealtimeStatusTimer);
-  homeRealtimeStatusTimer=setTimeout(()=>{
+  homeRealtimeStatusTimer=setTimeout(async()=>{
    if(version!==homeRealtimeStatusVersion||!homeRealtimeMonitorActive||connected||$("loadingScreen").classList.contains("visible"))return;
-   if(isConnected)clearHomeConnectionError();else showHomeConnectionError();
+   if(isConnected){clearHomeConnectionError();return;}
+   // Realtime can briefly reconnect without the internet being down.
+   // Show the warning only when the independent HTTP reachability probe also fails.
+   const reachable=navigator.onLine&&await probeHomeConnection();
+   if(version!==homeRealtimeStatusVersion||!homeRealtimeMonitorActive||connected||$("loadingScreen").classList.contains("visible"))return;
+   if(!reachable)showHomeConnectionError();
   },isConnected?2500:1800);
  }});
 }
