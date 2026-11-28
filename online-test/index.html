@@ -824,7 +824,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 }
 #hudWallet.hud-wallet strong{
   flex:0 0 auto!important;width:auto!important;min-width:0!important;
-  text-align:center!important;font-size:15px!important;line-height:1!important;
+  text-align:center!important;font-size:17px!important;line-height:1!important;
 }
 
 /* v266: move only the coin icon and balance 7px left; keep the trapezoid fixed. */
@@ -1905,7 +1905,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=293",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=294",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
