@@ -698,6 +698,9 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .home-connection-error{background:#fff!important;border:1px solid #dbeafe!important;box-shadow:0 18px 60px #00104455!important;color:#111827!important}
 .home-connection-error strong{color:#111827!important}
 .home-connection-error p{color:#374151!important}
+.home-connection-spinner{width:64px;height:64px;margin:22px auto 4px;border:7px solid #dbeafe;border-top-color:#2563eb;border-right-color:#3b82f6;border-radius:50%;animation:homeConnectionSpin .85s linear infinite}
+@keyframes homeConnectionSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.home-connection-spinner{animation-duration:2.5s}}
 
 /* One-time player-name setup, shown over the already-loaded game world. */
 #playerNameSetup{position:fixed;inset:0;z-index:25000;display:none;align-items:center;justify-content:center;padding:20px;direction:rtl;background:radial-gradient(ellipse at 50% 42%,#1e3e62 0%,#102943 48%,#0b192c 100%);color:#fff}
@@ -813,10 +816,10 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
    <p class="orientation-wait-note">ممکن است دکمه‌ها در لحظات اول کار نکنند. لطفاً حدود ۳۰ ثانیه صبر کنید؛ شاید دستگاه شما هنوز در حال بارگذاری بازی باشد.</p>
    <a id="panelServicesLink" href="https://rubika.ir/AnimalRush_MM" target="_blank" rel="noopener noreferrer">چنل روبیکا</a>
   </div>
-  <section id="homeConnectionError" class="home-connection-error" role="alert" aria-live="assertive" hidden>
-   <strong>خطا در برقراری ارتباط</strong>
-   <p>اتصال اینترنت برقرار نیست. لطفاً اینترنت را بررسی کنید.</p>
-   <button type="button" id="homeConnectionRetry">تلاش مجدد</button>
+  <section id="homeConnectionError" class="home-connection-error" role="status" aria-live="polite" hidden>
+   <strong>درحال برقراری ارتباط</strong>
+   <p>لطفاً تا برقراری اتصال کمی صبر کنید.</p>
+   <div class="home-connection-spinner" role="img" aria-label="درحال برقراری ارتباط"></div>
   </section>
  </div>
  <div id="gameConnectionAlert" role="alertdialog" aria-modal="true" aria-labelledby="gameConnectionTitle" aria-describedby="gameConnectionMessage">
