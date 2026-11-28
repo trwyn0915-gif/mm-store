@@ -1588,7 +1588,7 @@ async function connect(){
   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
   hideLoading();
   stats();persist();
-  if(!saved?.name_setup_completed)showPlayerNameSetup();else sayToast("با موفقیت وارد دنیای آنلاین شدی");
+  if(!saved?.name_setup_completed)showPlayerNameSetup();
  }catch(e){
   if(attemptId!==connectionAttempt)return;
   clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
