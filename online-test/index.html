@@ -689,19 +689,6 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 #rotatePrompt.hidden{display:none!important}
 #loadingScreen.visible{display:flex!important}
 @media(min-width:761px){.orientation-gate-card{width:min(500px,80vw)}}
-.home-connection-error{display:none;width:min(440px,92vw);padding:30px 22px;border:1px solid #58cfff88;border-radius:22px;background:linear-gradient(145deg,#082d78ee,#07194fee);box-shadow:0 18px 60px #00104499;text-align:center;color:#fff}
-.home-connection-error.visible{display:block!important}
-.home-connection-error strong{display:block;font-size:clamp(20px,5vw,26px);font-weight:1000;color:#fff}
-.home-connection-error p{margin:12px 0 20px;font-size:15px;line-height:1.9;color:#d7eaff}
-.home-connection-error button{width:100%;min-height:54px;border:0;border-radius:14px;background:linear-gradient(135deg,#3987ff,#174bd5);color:#fff;font:inherit;font-size:17px;font-weight:950}
-/* White surface for the home-screen connection error card. */
-.home-connection-error{background:#fff!important;border:1px solid #dbeafe!important;box-shadow:0 18px 60px #00104455!important;color:#111827!important}
-.home-connection-error strong{color:#111827!important}
-.home-connection-error p{color:#374151!important}
-.home-connection-spinner{width:64px;height:64px;margin:22px auto 4px;border:7px solid #dbeafe;border-top-color:#2563eb;border-right-color:#3b82f6;border-radius:50%;animation:homeConnectionSpin .85s linear infinite}
-@keyframes homeConnectionSpin{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.home-connection-spinner{animation-duration:2.5s}}
-
 /* One-time player-name setup, shown over the already-loaded game world. */
 #playerNameSetup{position:fixed;inset:0;z-index:25000;display:none;align-items:center;justify-content:center;padding:20px;direction:rtl;background:radial-gradient(ellipse at 50% 42%,#1e3e62 0%,#102943 48%,#0b192c 100%);color:#fff}
 #playerNameSetup.open{display:flex!important}
@@ -816,11 +803,6 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
    <p class="orientation-wait-note">ممکن است دکمه‌ها در لحظات اول کار نکنند. لطفاً حدود ۳۰ ثانیه صبر کنید؛ شاید دستگاه شما هنوز در حال بارگذاری بازی باشد.</p>
    <a id="panelServicesLink" href="https://rubika.ir/AnimalRush_MM" target="_blank" rel="noopener noreferrer">چنل روبیکا</a>
   </div>
-  <section id="homeConnectionError" class="home-connection-error" role="status" aria-live="polite" hidden>
-   <strong>درحال برقراری ارتباط</strong>
-   <p>لطفاً تا برقراری اتصال کمی صبر کنید.</p>
-   <div class="home-connection-spinner" role="img" aria-label="درحال برقراری ارتباط"></div>
-  </section>
  </div>
  <div id="gameConnectionAlert" role="alertdialog" aria-modal="true" aria-labelledby="gameConnectionTitle" aria-describedby="gameConnectionMessage">
   <section class="game-connection-card">
@@ -835,58 +817,8 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  <div id="rotatePrompt" class="hidden" hidden><section class="connection-retry-card" role="alert"><strong>ورود به بازی انجام نشد</strong><p id="connectionError"></p><button type="button" id="startLandscape">تلاش دوباره برای ورود آنلاین</button></section></div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script>
-// Fallback connectivity detector: react to real browser network events only.
-// The module/Reatime monitor handles normal home-screen recovery; no 5s UI polling.
-(()=>{
- const endpoint="https://ncdbhxttxqxsygsbsyyc.supabase.co/auth/v1/health";
- const gate=document.getElementById("orientationGate");
- const gateCard=gate?.querySelector(".orientation-gate-card");
- const errorPanel=document.getElementById("homeConnectionError");
- const loading=document.getElementById("loadingScreen");
- const startButton=document.getElementById("orientationGateStart");
- startButton?.addEventListener("click",()=>{
-  if(typeof window.__mmStartGame==="function")window.__mmStartGame();
-  else{window.__mmStartRequested=true;startButton.disabled=true;startButton.textContent="در حال آماده‌سازی بازی...";}
- });
- let busy=false,retryTimer=null,probeVersion=0,checkQueued=false;
- const isHome=()=>!document.body.classList.contains("playing")&&!loading?.classList.contains("visible");
- const show=()=>{if(!isHome()||!gate||!errorPanel)return;gate.hidden=false;gate.style.display="flex";if(gateCard)gateCard.hidden=true;errorPanel.hidden=false;errorPanel.classList.add("visible");};
- const clear=()=>{if(!isHome()||!gate||!errorPanel)return;gate.hidden=false;gate.style.display="flex";if(gateCard)gateCard.hidden=false;errorPanel.hidden=true;errorPanel.classList.remove("visible");};
- const probe=async()=>{
-  if(!navigator.onLine)return false;
-  const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),2500);
-  try{const response=await fetch(endpoint,{method:"GET",cache:"no-store",mode:"cors",signal:controller.signal});return response.status<500;}
-  catch(_){return false;}finally{clearTimeout(timeout);}
- };
- const scheduleCheck=()=>{
-  if(retryTimer||!isHome())return;
-  retryTimer=setTimeout(()=>{retryTimer=null;check();},1200);
- };
- const check=async()=>{
-  if(!isHome())return;
-  if(busy){checkQueued=true;return;}
-  busy=true;const version=++probeVersion;
-  const reachable=await probe();
-  busy=false;
-  if(version!==probeVersion||!isHome()){
-   if(checkQueued&&isHome()){checkQueued=false;check();}
-   return;
-  }
-  if(reachable){clearTimeout(retryTimer);retryTimer=null;clear();}
-  else{show();scheduleCheck();}
-  if(checkQueued&&isHome()){checkQueued=false;clearTimeout(retryTimer);retryTimer=null;check();}
- };
- window.addEventListener("offline",()=>{probeVersion++;show();scheduleCheck();});
- window.addEventListener("online",()=>{
-  probeVersion++;
-  window.__mmHomeNetworkOnlinePending=true;
-  window.dispatchEvent(new Event("mm-home-network-online"));
-  clearTimeout(retryTimer);retryTimer=null;check();
- });
- window.addEventListener("pageshow",()=>{if(isHome())check();});
- document.addEventListener("visibilitychange",()=>{if(!document.hidden&&isHome())check();});
- if(!navigator.onLine){show();scheduleCheck();}else check();
-})();
+// Preserve the start button handler without a home connection overlay.
+(()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();else{window.__mmStartRequested=true;startButton.disabled=true;startButton.textContent="در حال آماده‌سازی بازی...";}});})();
 </script>
 <script type="module">
 import { createRipOnline } from "../online/multiplayer.js?v=37";
@@ -1220,22 +1152,7 @@ let connectionAttempt=0,connectionWatchdogTimer=null,startupNetworkMonitor=null;
   if(state==="CHANNEL_ERROR"||state==="TIMED_OUT"||state==="CLOSED")showGameConnectionAlert();
  }
  window.addEventListener("offline",()=>{if(connected)showGameConnectionAlert();});
- window.addEventListener("mm-home-network-online",()=>{
- if(connected||$("loadingScreen").classList.contains("visible"))return;
- homeProbeVersion++;
- homeRecoveryRequested=true;
- if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
- checkHomeConnectivity();
-});
-window.addEventListener("online",()=>{
- if(connected&&gameConnectionLost){scheduleGameReconnect(0);return;}
- if(!connected&&!$("loadingScreen").classList.contains("visible")){
-  homeProbeVersion++;
-  homeRecoveryRequested=true;
-  if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
-  checkHomeConnectivity();
- }
-});
+ window.addEventListener("online",()=>{if(connected&&gameConnectionLost)scheduleGameReconnect(0);});
  $("gameConnectionExit").addEventListener("click",()=>confirmExitSite());
 function cleanupConnectionNonBlocking(connection,label){
  if(!connection||typeof connection.leave!=="function")return;
@@ -1673,7 +1590,7 @@ function startBackgroundMusic(){
 document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected)startBackgroundMusic();});
 async function enterOrientationGate(){
  if(desktopDevice){document.body.classList.add("desktop-blocked");return;}
- stopHomeRealtimeMonitor();
+ 
  const gate=$("orientationGate"),gateBtn=$("orientationGateStart");
  gateBtn.disabled=true;gateBtn.textContent="در حال آماده‌سازی بازی...";
  exitFlowActive=true;exitApproved=false;installExitGuard();startBackgroundMusic();
@@ -1694,7 +1611,7 @@ async function enterOrientationGate(){
 window.__mmStartGame=()=>{clearTimeout(window.__mmStartWaitTimer);window.__mmStartRequested=false;enterOrientationGate();};
 if(window.__mmStartRequested)window.__mmStartGame();
 async function retryConnection(){
- stopHomeRealtimeMonitor();
+ 
  connectionAttempt++;clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
  const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
  $("connectionError").textContent="";$("connectionError").classList.remove("visible");clearLoadingError();
@@ -1715,118 +1632,20 @@ async function retryConnection(){
 window.__mmRetryConnection=retryConnection;
 // The home screen is orientationGate (not rotatePrompt). Probe Supabase itself,
 // because navigator.onLine can remain true when mobile data has no internet access.
-async function probeHomeConnection(){
- if(!navigator.onLine)return false;
- const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),4500);
- try{
-  const response=await fetch(SUPABASE_URL+"/auth/v1/health",{method:"GET",cache:"no-store",mode:"cors",signal:controller.signal});
-  return response.status<500;
- }catch(_){return false;}
- finally{clearTimeout(timeout);}
-}
-function showHomeConnectionError(){
- if(connected||$("loadingScreen").classList.contains("visible"))return;
- const gate=$("orientationGate");gate.hidden=false;gate.style.display="flex";
- gate.querySelector(".orientation-gate-card").hidden=true;
- $("homeConnectionError").hidden=false;$("homeConnectionError").classList.add("visible");
-}
-function clearHomeConnectionError(){
- if(connected||$("loadingScreen").classList.contains("visible"))return;
- const gate=$("orientationGate");gate.hidden=false;gate.style.display="flex";
- gate.querySelector(".orientation-gate-card").hidden=false;
- $("homeConnectionError").hidden=true;$("homeConnectionError").classList.remove("visible");
-}
-let homeRecoveryTimer=null,homeRecoveryInFlight=false,homeRecoveryRequested=false,homeProbeVersion=0;
-function scheduleHomeRecoveryCheck(){
- if(homeRecoveryTimer||connected||$("loadingScreen").classList.contains("visible"))return;
- homeRecoveryTimer=setTimeout(()=>{homeRecoveryTimer=null;checkHomeConnectivity();},1200);
-}
-async function checkHomeConnectivity(){
- if(connected||$("loadingScreen").classList.contains("visible"))return;
- homeRecoveryRequested=true;
- if(homeRecoveryInFlight)return;
- homeRecoveryInFlight=true;
- try{
-  while(homeRecoveryRequested&&!connected&&!$("loadingScreen").classList.contains("visible")){
-   homeRecoveryRequested=false;
-   const version=++homeProbeVersion;
-   const reachable=navigator.onLine&&await probeHomeConnection();
-   if(version!==homeProbeVersion)continue;
-   if(connected||$("loadingScreen").classList.contains("visible"))break;
-   if(reachable){
-    clearTimeout(homeRecoveryTimer);homeRecoveryTimer=null;
-    clearHomeConnectionError();
-    if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
-    startHomeRealtimeMonitor();
-   }else{
-    showHomeConnectionError();
-    scheduleHomeRecoveryCheck();
-   }
-  }
- }finally{
-  homeRecoveryInFlight=false;
-  if(homeRecoveryRequested)checkHomeConnectivity();
- }
-}
-let homeRealtimeMonitorActive=false,homeRealtimeStatusTimer=null,homeRealtimeStatusVersion=0;
-function stopHomeRealtimeMonitor(){
- homeRealtimeMonitorActive=false;
- homeRealtimeStatusVersion++;
- clearTimeout(homeRealtimeStatusTimer);homeRealtimeStatusTimer=null;
- try{online?.stopHomeConnectivityMonitor?.();}catch(error){console.warn("Home realtime monitor stop failed:",error);}
-}
-function startHomeRealtimeMonitor(){
- if(homeRealtimeMonitorActive||connected||$("loadingScreen").classList.contains("visible")||!online?.startHomeConnectivityMonitor)return;
- homeRealtimeMonitorActive=true;
- online.startHomeConnectivityMonitor({onStatus(state){
-  if(!homeRealtimeMonitorActive||connected||$("loadingScreen").classList.contains("visible"))return;
-  const isConnected=state==="SUBSCRIBED";
-  if(!isConnected&&state!=="CHANNEL_ERROR"&&state!=="TIMED_OUT"&&state!=="CLOSED")return;
-  const version=++homeRealtimeStatusVersion;
-  clearTimeout(homeRealtimeStatusTimer);
-  homeRealtimeStatusTimer=setTimeout(async()=>{
-   if(version!==homeRealtimeStatusVersion||!homeRealtimeMonitorActive||connected||$("loadingScreen").classList.contains("visible"))return;
-   if(isConnected){clearHomeConnectionError();return;}
-   // Realtime can briefly reconnect without the internet being down.
-   // Show the warning only when the independent HTTP reachability probe also fails.
-   const reachable=navigator.onLine&&await probeHomeConnection();
-   if(version!==homeRealtimeStatusVersion||!homeRealtimeMonitorActive||connected||$("loadingScreen").classList.contains("visible"))return;
-   if(!reachable)showHomeConnectionError();
-  },isConnected?2500:1800);
- }});
-}
-// Detect an actual browser offline transition immediately instead of waiting
-// for a Supabase request or the connection watchdog to time out.
 function handleStartupOffline(){
  if(connected)return;
- homeProbeVersion++;
- homeRecoveryRequested=false;
- clearTimeout(homeRecoveryTimer);homeRecoveryTimer=null;
- if(!$("loadingScreen").classList.contains("visible"))stopHomeRealtimeMonitor();
  connectionAttempt++;
- clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
+ clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;
+ clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
  const failedConnection=online;online=null;
  const btn=$("connect");if(btn){btn.disabled=false;btn.textContent="تلاش دوباره برای ورود آنلاین";}
  if($("loadingScreen").classList.contains("visible")){
   $("startLandscape").disabled=false;$("startLandscape").textContent="تلاش دوباره برای ورود آنلاین";
   showLoadingError("خطا در برقراری ارتباط");
- }else{
-  showHomeConnectionError();
  }
  cleanupConnectionNonBlocking(failedConnection,"Offline connection cleanup failed:");
 }
 window.addEventListener("offline",handleStartupOffline);
-window.addEventListener("mm-home-network-online",()=>{
- if(connected||$("loadingScreen").classList.contains("visible")){window.__mmHomeNetworkOnlinePending=false;return;}
- window.__mmHomeNetworkOnlinePending=false;
- homeProbeVersion++;
- homeRecoveryRequested=true;
- if(!online){try{online=createRipOnline();}catch(error){console.warn("Could not restore home realtime monitor:",error);}}
- checkHomeConnectivity();
-});
-window.addEventListener("pageshow",()=>{if(!connected&&!$("loadingScreen").classList.contains("visible")){if(!navigator.onLine)handleStartupOffline();else checkHomeConnectivity();startHomeRealtimeMonitor();}});
-
 $("loadingRetryButton").addEventListener("click",retryConnection);
 $("startLandscape").addEventListener("click",retryConnection);
 $("hudCoinPlus").addEventListener("click",()=>openCharacterShop());
@@ -1885,7 +1704,7 @@ window.addEventListener("fullscreenchange",()=>{if(exitFlowActive&&!document.ful
 // Portrait devices use a rotated landscape game viewport; no physical rotation is required.
 async function stayInGame(){if(!document.fullscreenElement){const root=document.documentElement;if(!root.requestFullscreen){sayToast("این مرورگر امکان بازگشت به تمام‌صفحه را نمی‌دهد");return;}try{await root.requestFullscreen();}catch(e){sayToast("برای ادامه، حالت تمام‌صفحه را از مرورگر فعال کن");return;}}try{await screen.orientation?.lock?.("landscape");}catch(_){}hideExitConfirm();if(gameConnectionLost)$("gameConnectionAlert").classList.add("visible");if(nameSetupRequired)showPlayerNameSetup();}
 $("stayInGame").addEventListener("click",stayInGame);
-async function confirmExitSite(){hideGameConnectionAlert();clearTimeout(gameReconnectTimer);gameReconnectTimer=null;gameRoomHandlers=null;gameReconnectBusy=false;exitFlowActive=false;closeChatPanel();backgroundMusic.pause();backgroundMusic.currentTime=0;exitApproved=true;closeCharacterShop();hideExitConfirm();hideLoading();hideLoading();try{if(online)await online.leave();}catch(e){console.warn("Could not leave online room cleanly:",e);}connected=false;players={};userId="";resetJoy();Object.keys(keys).forEach(k=>keys[k]=false);document.body.classList.remove("playing","exit-to-page");const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");const gate=$("orientationGate");gate.hidden=false;gate.style.display="flex";const gateBtn=$("orientationGateStart");gateBtn.dataset.started="";gateBtn.disabled=false;gateBtn.textContent="شروع بازی";const connectBtn=$("connect");connectBtn.disabled=false;connectBtn.textContent="ورود به دنیای آنلاین";$("connectionError").textContent="";$("connectionError").classList.remove("visible");status("برای ورود، دکمه شروع بازی را بزن");try{await screen.orientation?.unlock?.();}catch(_){}if(document.fullscreenElement){try{await document.exitFullscreen();}catch(e){console.info("Could not leave fullscreen:",e);}}stats();startHomeRealtimeMonitor();}
+async function confirmExitSite(){hideGameConnectionAlert();clearTimeout(gameReconnectTimer);gameReconnectTimer=null;gameRoomHandlers=null;gameReconnectBusy=false;exitFlowActive=false;closeChatPanel();backgroundMusic.pause();backgroundMusic.currentTime=0;exitApproved=true;closeCharacterShop();hideExitConfirm();hideLoading();hideLoading();try{if(online)await online.leave();}catch(e){console.warn("Could not leave online room cleanly:",e);}connected=false;players={};userId="";resetJoy();Object.keys(keys).forEach(k=>keys[k]=false);document.body.classList.remove("playing","exit-to-page");const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");const gate=$("orientationGate");gate.hidden=false;gate.style.display="flex";const gateBtn=$("orientationGateStart");gateBtn.dataset.started="";gateBtn.disabled=false;gateBtn.textContent="شروع بازی";const connectBtn=$("connect");connectBtn.disabled=false;connectBtn.textContent="ورود به دنیای آنلاین";$("connectionError").textContent="";$("connectionError").classList.remove("visible");status("برای ورود، دکمه شروع بازی را بزن");try{await screen.orientation?.unlock?.();}catch(_){}if(document.fullscreenElement){try{await document.exitFullscreen();}catch(e){console.info("Could not leave fullscreen:",e);}}stats();}
 $("confirmExit").addEventListener("click",confirmExitSite);
 function toggleChat(){if(chatPanel.classList.contains("chat-floating")){closeChatPanel();return;}openChatPanel(false);}
 $("chatToggle").addEventListener("click",toggleChat);
@@ -1919,7 +1738,7 @@ function showFatalGameError(message){
  showLoadingError(message||"خطایی هنگام آماده‌سازی بازی رخ داد. دوباره تلاش کنید.");
 }
 stats();
-try{online=createRipOnline();startHomeRealtimeMonitor();checkHomeConnectivity();}catch(error){console.error("Game client initialization failed:",error);}
+try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=282",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
