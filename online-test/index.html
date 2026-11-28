@@ -1460,7 +1460,24 @@ async function connect(){
  if(connected)return;
  const attemptId=++connectionAttempt;
  clearTimeout(connectionWatchdogTimer);clearInterval(startupNetworkMonitor);
- startupNetworkMonitor=setInterval(()=>{if(attemptId===connectionAttempt&&!navigator.onLine)handleStartupOffline();},100);
+ let startupProbeBusy=false;
+ const probeStartupReachability=async()=>{
+  if(attemptId!==connectionAttempt||connected||startupProbeBusy)return;
+  if(!navigator.onLine){handleStartupOffline();return;}
+  startupProbeBusy=true;
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),3500);
+  try{
+   // Any HTTP response (including 401) proves the Supabase host is reachable.
+   await fetch(SUPABASE_URL+"/auth/v1/health",{method:"GET",cache:"no-store",mode:"cors",signal:controller.signal});
+  }catch(error){
+   if(attemptId===connectionAttempt&&!connected)handleStartupOffline();
+  }finally{
+   clearTimeout(timeout);startupProbeBusy=false;
+  }
+ };
+ startupNetworkMonitor=setInterval(probeStartupReachability,2500);
+ probeStartupReachability();
  let stage="auth";
  const armCriticalWatchdog=expectedStage=>{
   clearTimeout(connectionWatchdogTimer);
