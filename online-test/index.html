@@ -840,8 +840,10 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 }
 
 @media(max-width:520px){
- #hudWallet.hud-wallet{right:18px!important;width:88px!important;height:38px!important;min-height:38px!important}
+ #hudWallet.hud-wallet{right:18px!important;width:var(--coin-wallet-width,88px)!important;height:38px!important;min-height:38px!important}
 }
+/* Expand the coin tab automatically as the balance gains digits. */
+#hudWallet.hud-wallet{width:var(--coin-wallet-width,88px)!important;clip-path:polygon(0 0,100% 0,87% 88%,84% 100%,16% 100%,13% 88%)!important;}
 
 </style>
 </head>
@@ -1037,7 +1039,7 @@ function updateAvatarNameTag(record,name){
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
  if(record.nameTag){record.group.remove(record.nameTag);record.nameTag.material.map?.dispose();record.nameTag.material.dispose();}
  const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false});
- const sprite=new THREE.Sprite(material);sprite.position.set(0,record.characterId==="robot"?4.30:record.characterId==="knight"?4.225:4.21,0);sprite.scale.set(3.15,.79,1);sprite.renderOrder=20;
+ const sprite=new THREE.Sprite(material);sprite.position.set(0,record.characterId==="robot"?4.30:record.characterId==="knight"?4.245:4.21,0);sprite.scale.set(3.15,.79,1);sprite.renderOrder=20;
  record.group.add(sprite);record.nameTag=sprite;record.nameTagText=label;
 }
 async function ensureAvatar(id,characterId){
@@ -1418,7 +1420,7 @@ $("playerNameExit").addEventListener("click",()=>{hidePlayerNameSetup();showExit
 
 function waitForLoadingProgress(target=100){return new Promise(resolve=>{const check=()=>{if(loadingProgressCurrent>=target){resolve();return;}setTimeout(check,50);};check();});}
 
-function updateCoinDisplays(){const value=new Intl.NumberFormat("fa-IR").format(coins);$("coins").textContent=value;const hud=$("hudCoinBalance");if(hud)hud.textContent=value;}
+function updateCoinDisplays(){const value=new Intl.NumberFormat("fa-IR").format(coins);$("coins").textContent=value;const hud=$("hudCoinBalance");if(hud)hud.textContent=value;const wallet=$("hudWallet");if(wallet){const digits=Array.from(value).length;const width=Math.max(88,78+Math.max(0,digits-3)*11);wallet.style.setProperty("--coin-wallet-width",width+"px");}}
 function stats(){ $("onlineCount").textContent=String(Object.keys(players).length+ (connected?1:0));$("level").textContent=player.level;$("xp").textContent=player.xp+" / "+(player.level*100);updateCoinDisplays();$("quest").textContent=questDone?"ماموریت تکمیل شد":questStarted?("گیاه جمع کن: "+herbs+" / ۳"):"با نگهبان دهکده صحبت کن"; }
 function scrollChatToLatest(){const log=$("chatlog");if(!log)return;const scroll=()=>{if(!log.isConnected||!log.getClientRects().length)return;const bottom=Math.max(0,log.scrollHeight-log.clientHeight);log.scrollTop=bottom;if(typeof log.scrollTo==="function"){try{log.scrollTo({top:bottom,behavior:"instant"});}catch(_){log.scrollTop=bottom;}}};scroll();requestAnimationFrame(()=>{scroll();requestAnimationFrame(scroll);});setTimeout(scroll,120);setTimeout(scroll,260);}
 function addChat(name,message,id=null){if(id!==null&&id!==undefined){const key=String(id);if(seenChatIds.has(key))return;seenChatIds.add(key);}const log=$("chatlog");const row=document.createElement("div");row.className="chatline";const b=document.createElement("b");b.textContent=name+": ";row.append(b,document.createTextNode(message));log.append(row);while(log.children.length>60)log.firstElementChild.remove();scrollChatToLatest();}
@@ -1911,7 +1913,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=294",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=295",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
