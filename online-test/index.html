@@ -1596,7 +1596,7 @@ async function connect(){
  if(connected)return;
  const attemptId=++connectionAttempt;
  clearTimeout(connectionWatchdogTimer);clearInterval(startupNetworkMonitor);
- let startupProbeBusy=false;
+ let startupProbeBusy=false,startupProbeFailures=0;
  const probeStartupReachability=async()=>{
   if(attemptId!==connectionAttempt||connected||startupProbeBusy)return;
   if(!navigator.onLine){handleStartupOffline();return;}
@@ -1606,8 +1606,12 @@ async function connect(){
   try{
    // Any HTTP response (including 401) proves the Supabase host is reachable.
    await fetch(SUPABASE_URL+"/auth/v1/health",{method:"GET",cache:"no-store",mode:"cors",signal:controller.signal});
+   startupProbeFailures=0;
   }catch(error){
-   if(attemptId===connectionAttempt&&!connected)handleStartupOffline();
+   startupProbeFailures++;
+   // Ignore a single transient probe failure; only repeated failures indicate
+   // that the startup connection is actually unreachable.
+   if(startupProbeFailures>=3&&attemptId===connectionAttempt&&!connected)handleStartupOffline();
   }finally{
    clearTimeout(timeout);startupProbeBusy=false;
   }
@@ -1623,7 +1627,7 @@ async function connect(){
    const stalledConnection=online;online=null;
    showLoadingError(getFriendlyConnectionError("timeout"));
    cleanupConnectionNonBlocking(stalledConnection,"Timed-out connection cleanup failed:");
-  },8000);
+  },20000);
  };
  armCriticalWatchdog("auth");
  const btn=$("connect");btn.disabled=true;status("در حال اتصال به دنیای آنلاین...");setLoadingProgress(12,"در حال اتصال به سرور بازی...");
@@ -1636,12 +1640,12 @@ async function connect(){
     return await Promise.race([Promise.resolve(task),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out")),timeoutMs);})]);
    }finally{clearTimeout(timer);}
   };
-  stage="economy";
+  stage="economy";armCriticalWatchdog("economy");
   const economy=await requiredStartup("Economy loading",online.loadEconomy());
   if(attemptId!==connectionAttempt)return;
   if(!economy||typeof economy!=="object")throw new Error("Economy data was not loaded");
   applyEconomy(economy);
-  stage="character";
+  stage="character";armCriticalWatchdog("character");
   const saved=await requiredStartup("Character loading",online.loadCharacter());
   if(attemptId!==connectionAttempt)return;setLoadingProgress(52,"اطلاعات بازیکن آماده شد...");
   player.name=saved?.name_setup_completed?saved.display_name:makeDefaultPlayerName(auth.userId);
@@ -1654,14 +1658,14 @@ async function connect(){
   }else{player.skin="hero";}
   persist();
   setLoadingProgress(60,"در حال بارگذاری کاراکتر سه‌بعدی...");
-  stage="avatar";
+  stage="avatar";armCriticalWatchdog("avatar");
   const selfAvatar=await requiredStartup("Avatar loading",ensureAvatar("self",player.skin),15000);
   if(attemptId!==connectionAttempt)return;
   if(!selfAvatar)throw new Error("Player character model could not be loaded");
   setLoadingProgress(68,"در حال ورود به دنیای MM...");
   // The initial room list is part of startup; a failed or stalled request must not
   // let the game appear partially loaded.
-  stage="room_players";
+  stage="room_players";armCriticalWatchdog("room_players");
   const roomPlayers=await requiredStartup("Room player list loading",online.loadRoomPlayers(ROOM),12000);
   if(!Array.isArray(roomPlayers))throw new Error("Room player list was not loaded");
   if(attemptId!==connectionAttempt)return;
@@ -1901,7 +1905,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=291",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=292",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
