@@ -809,6 +809,27 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  #hudWallet.hud-wallet{right:34px!important;width:88px!important;height:38px!important;min-height:38px!important}
 }
 
+
+/* v265: shift coin tab right and center the complete icon-and-balance group. */
+#hudWallet.hud-wallet{
+  right:18px!important;left:auto!important;
+  width:88px!important;height:38px!important;min-height:38px!important;
+  padding:3px 4px 5px!important;
+  display:flex!important;flex-direction:row!important;
+  align-items:center!important;justify-content:center!important;gap:4px!important;
+  clip-path:path("M 0 0 H 88 L 77 32 Q 76 38 70 38 H 18 Q 12 38 11 32 Z")!important;
+}
+#hudWallet.hud-wallet svg{
+  width:17px!important;height:17px!important;flex:0 0 17px!important;
+}
+#hudWallet.hud-wallet strong{
+  flex:0 0 auto!important;width:auto!important;min-width:0!important;
+  text-align:center!important;font-size:12px!important;line-height:1!important;
+}
+@media(max-width:520px){
+ #hudWallet.hud-wallet{right:18px!important;width:88px!important;height:38px!important;min-height:38px!important}
+}
+
 </style>
 </head>
 <body>
@@ -1873,7 +1894,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=288",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=289",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
