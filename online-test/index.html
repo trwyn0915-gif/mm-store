@@ -1301,7 +1301,7 @@ function updateAvatarNameTag(record,name){
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
  if(record.nameTag){record.group.remove(record.nameTag);record.nameTag.material.map?.dispose();record.nameTag.material.dispose();}
  const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false});
- const sprite=new THREE.Sprite(material);sprite.position.set(0,record.characterId==="robot"?4.30:record.characterId==="knight"?4.495:4.21,0);sprite.scale.set(3.15,.79,1);sprite.renderOrder=20;
+ const sprite=new THREE.Sprite(material);sprite.position.set(0,4.21,0);sprite.scale.set(3.15,.79,1);sprite.renderOrder=20;
  record.group.add(sprite);record.nameTag=sprite;record.nameTagText=label;
 }
 async function ensureAvatar(id,characterId){
@@ -1315,8 +1315,15 @@ async function ensureAvatar(id,characterId){
   const gltf=await loadCharacterModel(chosen);
   if(avatarLoading.get(id)!==loadToken||(!players[id]&&id!=="self"))return null;
   const model=cloneSkinned(gltf.scene);
+  // Normalize differing GLB up-axes first, then fit every avatar to the same world-space height.
+  model.rotation.set(0,0,0);model.updateMatrixWorld(true);
+  const rawBounds=new THREE.Box3().setFromObject(model),rawSize=rawBounds.getSize(new THREE.Vector3());
+  if(rawSize.x>rawSize.y*1.2&&rawSize.x>=rawSize.z)model.rotation.z=Math.PI/2;
+  else if(rawSize.z>rawSize.y*1.2&&rawSize.z>rawSize.x)model.rotation.x=-Math.PI/2;
+  model.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
-  model.scale.setScalar(1.716/(size.y||1));model.updateMatrixWorld(true);
+  const modelHeight=Math.max(size.x,size.y,size.z,0.001);
+  model.scale.setScalar(1.716/modelHeight);model.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
   model.position.x-=center.x;model.position.y-=fitted.min.y;model.position.z-=center.z;
   const group=new THREE.Group();group.add(model);
@@ -2290,7 +2297,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=333",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=334",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
