@@ -1228,7 +1228,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=45";
+import { createRipOnline } from "../online/multiplayer.js?v=46";
 import { SUPABASE_URL } from "../online/config.js";
 const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
 const { GLTFLoader } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
@@ -2110,8 +2110,14 @@ window.__mmStartGame=async()=>{
     return;
    }
   }
-  // Always let the player explicitly choose an account/sign-in method.
-  // A remembered device preference must not silently skip the account chooser.
+  // Reuse an existing authenticated session on this device.
+  // Show the sign-in chooser only when no active session exists.
+  const activeMethod=await online.getActiveAuthMethod();
+  if(activeMethod){
+   saveDeviceAuthChoice(activeMethod);
+   await enterOrientationGate(activeMethod);
+   return;
+  }
   $("authChoice").classList.add("open");
  }catch(error){
   console.warn("Could not resume sign-in on this device:",error);
@@ -2298,7 +2304,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=341",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=342",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
