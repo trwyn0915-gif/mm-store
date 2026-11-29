@@ -1002,14 +1002,14 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 
 
 /* Player ID: simple, compact, non-neon game HUD badge. */
-.player-id-badge{position:absolute;top:max(48px,calc(env(safe-area-inset-top) + 48px));right:max(98px,calc(env(safe-area-inset-right) + 98px));z-index:1051;display:none;align-items:center;gap:9px;width:160px;min-height:34px;padding:4px 7px;border:1px solid #53656c;border-radius:10px;background:#14232aee;color:#f4f7f5;box-shadow:0 2px 7px #0006;direction:ltr;cursor:pointer;touch-action:manipulation}
+.player-id-badge{position:absolute;top:max(48px,calc(env(safe-area-inset-top) + 48px));right:max(198px,calc(env(safe-area-inset-right) + 198px));z-index:1051;display:none;align-items:center;gap:9px;width:160px;min-height:34px;padding:4px 7px;border:1px solid #53656c;border-radius:10px;background:#14232aee;color:#f4f7f5;box-shadow:0 2px 7px #0006;direction:ltr;cursor:pointer;touch-action:manipulation}
 .player-id-badge.visible{display:flex}
 .player-id-badge:active{background:#1b3039}
 .player-id-badge:focus-visible{outline:2px solid #dce8e5;outline-offset:2px}
 .player-id-user{width:22px;height:22px;flex:0 0 22px;color:#dce7e8}
 .player-id-value{flex:1;min-width:0;text-align:center;white-space:nowrap;font:800 13px/1.2 Vazirmatn,Tahoma,sans-serif;letter-spacing:.1px;font-variant-numeric:tabular-nums}
 .player-id-copy{width:19px;height:19px;flex:0 0 19px;color:#dce7e8}
-@media(max-width:520px){.player-id-badge{top:max(43px,calc(env(safe-area-inset-top) + 43px));right:max(92px,calc(env(safe-area-inset-right) + 92px));width:148px;min-height:30px;padding:3px 6px;gap:6px}.player-id-value{font-size:12px}.player-id-user{width:20px;height:20px;flex-basis:20px}}
+@media(max-width:520px){.player-id-badge{top:max(43px,calc(env(safe-area-inset-top) + 43px));right:max(192px,calc(env(safe-area-inset-right) + 192px));width:148px;min-height:30px;padding:3px 6px;gap:6px}.player-id-value{font-size:12px}.player-id-user{width:20px;height:20px;flex-basis:20px}}
 </style>
 </head>
 <body>
@@ -2209,7 +2209,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=318",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=319",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
