@@ -1316,7 +1316,7 @@ async function ensureAvatar(id,characterId){
   if(avatarLoading.get(id)!==loadToken||(!players[id]&&id!=="self"))return null;
   const model=cloneSkinned(gltf.scene);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
-  model.scale.setScalar((chosen==="hero"?1.716:chosen==="wizard"?3.45:2.15)/(size.y||1));model.updateMatrixWorld(true);
+  model.scale.setScalar((chosen==="hero"?1.716:chosen==="wizard"?3.45:chosen==="pirate"?1.85:2.15)/(size.y||1));model.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
   model.position.x-=center.x;model.position.y-=fitted.min.y+(chosen==="wizard"?.70:0);model.position.z-=center.z;
   const group=new THREE.Group();group.add(model);
@@ -1351,7 +1351,7 @@ async function renderHomeCharacter(characterId=player.skin){
   model.updateMatrixWorld(true);
   const orientedBox=new THREE.Box3().setFromObject(model),orientedSize=orientedBox.getSize(new THREE.Vector3());
   const modelHeight=Math.max(orientedSize.x,orientedSize.y,orientedSize.z,0.001);
-  model.scale.setScalar(1.9/modelHeight);model.updateMatrixWorld(true);
+  model.scale.setScalar((chosen==="pirate"?1.6:1.9)/modelHeight);model.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
   const platformTopY=.05;
   model.position.x-=center.x;
@@ -2313,7 +2313,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=344",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=345",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
