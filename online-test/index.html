@@ -1447,7 +1447,7 @@ $("openShop").addEventListener("click",openCharacterShop);$("closeShop").addEven
 function sayToast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2100);}
 async function copyPlayerId(){
  const value=$("playerIdText")?.textContent?.trim();
- if(!value||!/^MM-\d{10}$/.test(value))return;
+ if(!value||!/^MM-\d{8}$/.test(value))return;
  try{
   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);
   else{
@@ -1880,7 +1880,7 @@ async function connect(){
   stage="player_id";armCriticalWatchdog("player_id");
   const playerId=await requiredStartup("Player ID loading",online.loadPlayerId(),10000);
   if(attemptId!==connectionAttempt)return;
-  if(!/^MM-\d{10}$/.test(String(playerId||"")))throw new Error("Player ID was not loaded");
+  if(!/^MM-\d{8}$/.test(String(playerId||"")))throw new Error("Player ID was not loaded");
   $("playerIdText").textContent=playerId;
   $("playerIdBadge").classList.add("visible");
   if(canonicalPlayer?.display_name){player.name=canonicalPlayer.display_name;$("playerName").value=player.name;}
@@ -2209,7 +2209,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=314",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=315",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
