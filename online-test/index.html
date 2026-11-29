@@ -1316,7 +1316,7 @@ async function ensureAvatar(id,characterId){
   if(avatarLoading.get(id)!==loadToken||(!players[id]&&id!=="self"))return null;
   const model=cloneSkinned(gltf.scene);
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
-  model.scale.setScalar((chosen==="hero"?1.716:2.15)/(size.y||1));model.updateMatrixWorld(true);
+  model.scale.setScalar((chosen==="hero"?1.716:chosen==="wizard"?2.45:2.15)/(size.y||1));model.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
   model.position.x-=center.x;model.position.y-=fitted.min.y;model.position.z-=center.z;
   const group=new THREE.Group();group.add(model);
