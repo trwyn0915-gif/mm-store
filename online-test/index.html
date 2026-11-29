@@ -1134,7 +1134,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=40";
+import { createRipOnline } from "../online/multiplayer.js?v=41";
 import { SUPABASE_URL } from "../online/config.js";
 const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
 const { GLTFLoader } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
@@ -1962,7 +1962,28 @@ async function enterOrientationGate(method="guest"){
  showLoading();setLoadingProgress(8,"در حال آماده‌سازی محیط سه‌بعدی...");
  connect();
 }
-window.__mmStartGame=()=>{clearTimeout(window.__mmStartWaitTimer);$("authChoice").classList.add("open");};
+let startChoiceCheckInProgress=false;
+window.__mmStartGame=async()=>{
+ clearTimeout(window.__mmStartWaitTimer);
+ if(startChoiceCheckInProgress)return;
+ startChoiceCheckInProgress=true;
+ const startBtn=$("orientationGateStart");
+ try{
+  online=online||createRipOnline();
+  const hasSession=await online.hasActiveSession();
+  if(hasSession){
+   await enterOrientationGate("guest");
+   return;
+  }
+  $("authChoice").classList.add("open");
+ }catch(error){
+  console.warn("Could not check existing sign-in session:",error);
+  $("authChoice").classList.add("open");
+ }finally{
+  startChoiceCheckInProgress=false;
+  if(startBtn&&!startBtn.disabled)startBtn.textContent="شروع بازی";
+ }
+};
 async function beginWithAuth(method){
  const choice=$("authChoice"),googleBtn=$("chooseGoogle"),guestBtn=$("chooseGuest");
  googleBtn.disabled=true;guestBtn.disabled=true;
@@ -2121,7 +2142,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=305",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=306",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
