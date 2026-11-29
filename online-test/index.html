@@ -2053,7 +2053,7 @@ async function enterOrientationGate(method="guest"){
  gateBtn.disabled=true;gateBtn.textContent="در حال آماده‌سازی بازی...";
  try{
   online=online||createRipOnline();
-  const authState=method==="google"?await online.ensureGoogleSignIn(true):await online.ensureGuestSignIn();
+  const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
   if(authState?.redirecting)return;
  }catch(error){
   console.warn("Selected sign-in could not start:",error);
@@ -2304,7 +2304,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=342",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=343",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
