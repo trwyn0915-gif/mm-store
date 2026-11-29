@@ -705,11 +705,14 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .auth-choice-card p{font-size:13px;line-height:1.9;color:#fff;margin:8px 0}
 .auth-choice-warning{padding:0;border:0;border-radius:0;background:transparent;color:#fff!important}
 #cancelAuthChoice{background:transparent;border:0;color:#fff;min-height:40px}
-.auth-choice-actions{display:grid;gap:9px;margin-top:14px}
-.auth-choice-actions button{width:100%;min-height:49px;font-weight:900}
-#chooseGoogle{background:#16a34a;color:#fff;border:1px solid #22c55e}
-#chooseGuest{background:#dc2626;color:#fff;border:1px solid #ef4444}
-#cancelAuthChoice{background:transparent;border:0;color:#c9d6e5;min-height:40px}
+.auth-choice-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:20px}
+.auth-choice-actions button{position:relative;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:76px;padding:12px 14px;border-radius:17px;color:#fff;font-weight:900;font-size:clamp(14px,2.2vw,18px);line-height:1.45;box-shadow:inset 0 3px 2px #ffffff35,inset 0 -5px 0 #00000020,0 5px 10px #0008;text-shadow:0 1px 2px #0005;transition:filter .15s,transform .15s}
+.auth-choice-actions button:active{transform:translateY(2px);filter:brightness(.94)}
+.auth-choice-actions button svg{width:27px;height:27px;flex:0 0 27px;fill:currentColor}
+#chooseGoogle{background:linear-gradient(180deg,#28c98b 0%,#0b9f70 100%);border:1px solid #39e0a2}
+#chooseGuest{background:linear-gradient(180deg,#ff842b 0%,#ef5b08 100%);border:1px solid #ff9a4e}
+#cancelAuthChoice{grid-column:1/-1;background:transparent;border:0;box-shadow:none;text-shadow:none;color:#fff;min-height:42px;padding:6px}
+@media(max-width:420px){.auth-choice-actions{grid-template-columns:1fr}.auth-choice-actions button{min-height:62px}.auth-choice-actions #cancelAuthChoice{grid-column:auto}}
 #orientationGate .orientation-gate-card{position:relative}
 #panelServicesLink{position:static;display:flex;width:max-content;max-width:100%;min-height:46px;margin:12px auto 0;padding:11px 22px;align-items:center;justify-content:center;border:0;border-radius:10px;background:#c62828;color:#fff;text-decoration:none;font:inherit;font-size:16px;font-weight:900;box-shadow:none;cursor:pointer}
 #rotatePrompt.hidden{display:none!important}
@@ -1078,8 +1081,8 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
      <p>می‌توانی با حساب گوگل یا به‌صورت مهمان وارد بازی شوی.</p>
      <p class="auth-choice-warning">هشدار: در حالت مهمان، اطلاعات بازی ممکن است با پاک شدن داده‌های مرورگر، حذف حافظه برنامه یا تعویض دستگاه از دسترس خارج شود. اگر بعداً به گوگل تغییر بدهی، اطلاعات حساب مهمان به‌صورت خودکار منتقل نمی‌شود. برای محافظت بهتر از اطلاعات، ورود با گوگل پیشنهاد می‌شود.</p>
      <div class="auth-choice-actions">
-      <button type="button" id="chooseGoogle">ورود با حساب گوگل</button>
-      <button type="button" id="chooseGuest">ادامه به‌صورت مهمان</button>
+      <button type="button" id="chooseGoogle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6.5A2.5 2.5 0 0 1 5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5zm2 .1 7 5.2 7-5.2V6l-7 5.2L5 6z"/></svg><span>ورود با حساب گوگل</span></button>
+      <button type="button" id="chooseGuest"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9m0 2c-4.4 0-8 2.25-8 5v2h16v-2c0-2.75-3.6-5-8-5"/></svg><span>ادامه به‌صورت مهمان</span></button>
       <button type="button" id="cancelAuthChoice">انصراف</button>
      </div>
     </section>
@@ -2118,7 +2121,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=304",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=305",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
