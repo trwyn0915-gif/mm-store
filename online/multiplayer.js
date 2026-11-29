@@ -37,14 +37,21 @@ export function createRipOnline() {
   function getClockStatus() {
     return { offsetMs: serverClockOffsetMs, serverNowMs: Date.now() + serverClockOffsetMs };
   }
-  async function ensureGoogleSignIn() {
+  async function ensureGoogleSignIn(forceAccountSelection = false) {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
     const existingUser = sessionData.session?.user;
+    const hasGoogleIdentity = existingUser &&
+      existingUser.is_anonymous !== true &&
+      (existingUser.app_metadata?.provider === "google" ||
+        existingUser.identities?.some(identity => identity.provider === "google"));
 
-    // The player explicitly chose Google: sign out this browser's current
-    // session so Google can show the account chooser (select email).
-    // This is local sign-out only; it never deletes the account or game data.
+    if (hasGoogleIdentity && !forceAccountSelection) {
+      return { signedIn: true, userId: existingUser.id };
+    }
+
+    // Only an explicit tap on "Google" forces the account chooser.
+    // Sign-out is local to this browser and never deletes account/game data.
     if (existingUser) {
       const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
       if (signOutError) throw signOutError;
