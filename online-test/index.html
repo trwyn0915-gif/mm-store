@@ -1147,7 +1147,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=42";
+import { createRipOnline } from "../online/multiplayer.js?v=43";
 import { SUPABASE_URL } from "../online/config.js";
 const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
 const { GLTFLoader } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
@@ -1447,7 +1447,7 @@ $("openShop").addEventListener("click",openCharacterShop);$("closeShop").addEven
 function sayToast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2100);}
 async function copyPlayerId(){
  const value=$("playerIdText")?.textContent?.trim();
- if(!value||!/^MM-\\d{10}$/.test(value))return;
+ if(!value||!/^MM-\d{10}$/.test(value))return;
  try{
   if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(value);
   else{
@@ -1880,7 +1880,7 @@ async function connect(){
   stage="player_id";armCriticalWatchdog("player_id");
   const playerId=await requiredStartup("Player ID loading",online.loadPlayerId(),10000);
   if(attemptId!==connectionAttempt)return;
-  if(!/^MM-\\d{10}$/.test(String(playerId||"")))throw new Error("Player ID was not loaded");
+  if(!/^MM-\d{10}$/.test(String(playerId||"")))throw new Error("Player ID was not loaded");
   $("playerIdText").textContent=playerId;
   $("playerIdBadge").classList.add("visible");
   if(canonicalPlayer?.display_name){player.name=canonicalPlayer.display_name;$("playerName").value=player.name;}
@@ -1937,7 +1937,7 @@ async function connect(){
   btn.disabled=false;btn.textContent="تلاش دوباره برای ورود آنلاین";
   $("startLandscape").disabled=false;$("startLandscape").textContent="تلاش دوباره برای ورود آنلاین";
   const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
-  const stageNames={auth:"ورود امن به سرور",economy:"دریافت اطلاعات سکه",character:"دریافت اطلاعات بازیکن",avatar:"بارگذاری کاراکتر",room_players:"دریافت فهرست بازیکنان",save:"ذخیره بازیکن",join_room:"ورود به اتاق بازی"};
+  const stageNames={auth:"ورود امن به سرور",economy:"دریافت اطلاعات سکه",character:"دریافت اطلاعات بازیکن",avatar:"بارگذاری کاراکتر",room_players:"دریافت فهرست بازیکنان",save:"ذخیره بازیکن",player_id:"دریافت شناسه بازیکن",join_room:"ورود به اتاق بازی"};
   showLoadingError((stageNames[stage]||"خطا در برقراری ارتباط")+"؛ لطفاً دوباره تلاش کن");
   ctx.clearRect(0,0,canvas.width,canvas.height);stats();
  }
