@@ -698,6 +698,17 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .orientation-gate-card p{margin:12px 0 22px;font-size:15px;line-height:1.9;color:#d7eaff}
 #orientationGateStart{width:100%;min-height:58px;border:0;border-radius:15px;background:#f2c400;color:#fff;-webkit-text-stroke:0;text-shadow:0 1px 2px #111,0 0 1px #111;font:inherit;font-size:18px;font-weight:1000;box-shadow:none;cursor:pointer}
 #orientationGateStart:disabled{opacity:.7;cursor:wait}
+#authChoice{position:fixed;inset:0;z-index:31000;display:none;align-items:center;justify-content:center;padding:18px;background:#020b20d9;backdrop-filter:blur(5px)}
+#authChoice.open{display:flex}
+.auth-choice-card{width:min(420px,94vw);padding:22px;border:1px solid #d5bd71;border-radius:18px;background:#10243a;color:#fff;text-align:center;box-shadow:0 16px 55px #0009}
+.auth-choice-card h2{margin:0 0 9px;color:#ffe08a;font-size:21px}
+.auth-choice-card p{font-size:13px;line-height:1.9;color:#d9e6f4;margin:8px 0}
+.auth-choice-warning{padding:10px 12px;border:1px solid #a87c36;border-radius:11px;background:#3a2c19;color:#ffe3a3!important}
+.auth-choice-actions{display:grid;gap:9px;margin-top:14px}
+.auth-choice-actions button{width:100%;min-height:49px;font-weight:900}
+#chooseGoogle{background:#f2c400;color:#17233a;border:0}
+#chooseGuest{background:#263e50;color:#fff;border:1px solid #7890a0}
+#cancelAuthChoice{background:transparent;border:0;color:#c9d6e5;min-height:40px}
 #orientationGate .orientation-gate-card{position:relative}
 #panelServicesLink{position:static;display:flex;width:max-content;max-width:100%;min-height:46px;margin:12px auto 0;padding:11px 22px;align-items:center;justify-content:center;border:0;border-radius:10px;background:#c62828;color:#fff;text-decoration:none;font:inherit;font-size:16px;font-weight:900;box-shadow:none;cursor:pointer}
 #rotatePrompt.hidden{display:none!important}
@@ -1060,6 +1071,18 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
    <strong>آماده ورود به دنیای MM هستی؟</strong>
    <p>برای نمایش درست بازی، ابتدا صفحه را افقی می‌کنیم.</p>
    <button type="button" id="orientationGateStart">شروع بازی</button>
+   <div id="authChoice" role="dialog" aria-modal="true" aria-labelledby="authChoiceTitle">
+    <section class="auth-choice-card">
+     <h2 id="authChoiceTitle">روش ورود به MM WORLD</h2>
+     <p>می‌توانی با حساب گوگل یا به‌صورت مهمان وارد بازی شوی.</p>
+     <p class="auth-choice-warning">هشدار: در حالت مهمان، اطلاعات بازی ممکن است با پاک شدن داده‌های مرورگر، حذف حافظه برنامه یا تعویض دستگاه از دسترس خارج شود. برای محافظت بهتر از اطلاعات، ورود با گوگل پیشنهاد می‌شود.</p>
+     <div class="auth-choice-actions">
+      <button type="button" id="chooseGoogle">ورود با حساب گوگل</button>
+      <button type="button" id="chooseGuest">ادامه به‌صورت مهمان</button>
+      <button type="button" id="cancelAuthChoice">انصراف</button>
+     </div>
+    </section>
+   </div>
    <p class="orientation-wait-note">ممکن است دکمه‌ها در لحظات اول کار نکنند. لطفاً حدود ۳۰ ثانیه صبر کنید؛ شاید دستگاه شما هنوز در حال بارگذاری بازی باشد.</p>
    <a id="panelServicesLink" href="https://rubika.ir/AnimalRush_MM" target="_blank" rel="noopener noreferrer">چنل روبیکا</a>
   </div>
@@ -1107,7 +1130,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=39";
+import { createRipOnline } from "../online/multiplayer.js?v=40";
 import { SUPABASE_URL } from "../online/config.js";
 const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
 const { GLTFLoader } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
@@ -1903,23 +1926,23 @@ function startBackgroundMusic(){
  backgroundMusic.play().catch(error=>console.info("Background music could not start:",error));
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected)startBackgroundMusic();});
-async function enterOrientationGate(){
+async function enterOrientationGate(method="guest"){
  if(desktopDevice){document.body.classList.add("desktop-blocked");return;}
  
  const gate=$("orientationGate"),gateBtn=$("orientationGateStart");
- gateBtn.disabled=true;gateBtn.textContent="در حال ورود با گوگل...";
+ gateBtn.disabled=true;gateBtn.textContent="در حال آماده‌سازی بازی...";
  try{
   online=online||createRipOnline();
-  const authState=await online.ensureGoogleSignIn();
+  const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
   if(authState?.redirecting)return;
  }catch(error){
-  console.warn("Google sign-in could not start:",error);
+  console.warn("Selected sign-in could not start:",error);
   gateBtn.disabled=false;gateBtn.textContent="شروع بازی";
-  status("ورود گوگل انجام نشد؛ اتصال و تنظیمات ورود را بررسی کن");
-  sayToast("ورود با گوگل ناموفق بود؛ دوباره تلاش کن");
+  status("ورود انجام نشد؛ روش ورود را دوباره انتخاب کن");
+  sayToast("ورود ناموفق بود؛ دوباره تلاش کن");
+  $("authChoice").classList.add("open");
   return;
  }
- gateBtn.textContent="در حال آماده‌سازی بازی...";
  exitFlowActive=true;exitApproved=false;installExitGuard();startBackgroundMusic();
  try{
   const root=document.documentElement;
@@ -1935,12 +1958,31 @@ async function enterOrientationGate(){
  showLoading();setLoadingProgress(8,"در حال آماده‌سازی محیط سه‌بعدی...");
  connect();
 }
-window.__mmStartGame=()=>{clearTimeout(window.__mmStartWaitTimer);enterOrientationGate();};
+window.__mmStartGame=()=>{clearTimeout(window.__mmStartWaitTimer);$("authChoice").classList.add("open");};
+async function beginWithAuth(method){
+ const choice=$("authChoice"),googleBtn=$("chooseGoogle"),guestBtn=$("chooseGuest");
+ googleBtn.disabled=true;guestBtn.disabled=true;
+ try{
+  online=online||createRipOnline();
+  const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
+  if(authState?.redirecting)return;
+  choice.classList.remove("open");
+  await enterOrientationGate(method);
+ }catch(error){
+  console.warn("Selected sign-in method failed:",error);
+  sayToast(method==="google"?"ورود با گوگل ناموفق بود؛ دوباره تلاش کن":"ورود مهمان ناموفق بود؛ اتصال اینترنت را بررسی کن");
+ }finally{
+  googleBtn.disabled=false;guestBtn.disabled=false;
+ }
+}
+$("chooseGoogle").addEventListener("click",()=>beginWithAuth("google"));
+$("chooseGuest").addEventListener("click",()=>beginWithAuth("guest"));
+$("cancelAuthChoice").addEventListener("click",()=>$("authChoice").classList.remove("open"));
 async function retryConnection(){
  
  try{
   online=online||createRipOnline();
-  const authState=await online.ensureGoogleSignIn();
+  const authState=await online.ensureGuestSignIn();
   if(authState?.redirecting)return;
  }catch(error){
   console.warn("Google sign-in retry failed:",error);
@@ -2075,7 +2117,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=300",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=301",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
