@@ -1492,7 +1492,7 @@ function showLoadingError(message){
  const screen=$("loadingScreen");screen.classList.add("visible");
  const ui=screen.querySelector(".loading-ui");ui.classList.add("has-error");
  const errorTitle=$("loadingErrorPanel").querySelector("strong");
- if(errorTitle)errorTitle.textContent="خطا در برقراری ارتباط";
+ if(errorTitle)errorTitle.textContent=String(message||"خطا در برقراری ارتباط").slice(0,100);
  $("loadingErrorPanel").hidden=false;
  $("loadingRetryButton").disabled=false;
  status("خطا در برقراری ارتباط");
@@ -1800,16 +1800,16 @@ async function connect(){
    if(attemptId!==connectionAttempt||connected||stage!==expectedStage)return;
    connectionAttempt++;
    const stalledConnection=online;online=null;
-   showLoadingError(getFriendlyConnectionError("timeout"));
+   showLoadingError("پاسخ سرور در زمان آماده‌سازی بازی دیر رسید؛ دوباره تلاش کن");
    cleanupConnectionNonBlocking(stalledConnection,"Timed-out connection cleanup failed:");
-  },20000);
+  },45000);
  };
  armCriticalWatchdog("auth");
  const btn=$("connect");btn.disabled=true;status("در حال اتصال به دنیای آنلاین...");setLoadingProgress(12,"در حال اتصال به سرور بازی...");
  try{
   online=online||createRipOnline();
   const auth=await online.connect();if(attemptId!==connectionAttempt)return;userId=auth.userId;if(Math.abs(auth.offsetMs)>120000)showClockWarning();setLoadingProgress(34,"اتصال برقرار شد؛ در حال دریافت اطلاعات بازیکن...");
-  const requiredStartup=async(label,task,timeoutMs=12000)=>{
+  const requiredStartup=async(label,task,timeoutMs=20000)=>{
    let timer=null;
    try{
     return await Promise.race([Promise.resolve(task),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out")),timeoutMs);})]);
@@ -1834,14 +1834,14 @@ async function connect(){
   persist();
   setLoadingProgress(60,"در حال بارگذاری کاراکتر سه‌بعدی...");
   stage="avatar";armCriticalWatchdog("avatar");
-  const selfAvatar=await requiredStartup("Avatar loading",ensureAvatar("self",player.skin),15000);
+  const selfAvatar=await requiredStartup("Avatar loading",ensureAvatar("self",player.skin),30000);
   if(attemptId!==connectionAttempt)return;
   if(!selfAvatar)throw new Error("Player character model could not be loaded");
   setLoadingProgress(68,"در حال ورود به دنیای MM...");
   // The initial room list is part of startup; a failed or stalled request must not
   // let the game appear partially loaded.
   stage="room_players";armCriticalWatchdog("room_players");
-  const roomPlayers=await requiredStartup("Room player list loading",online.loadRoomPlayers(ROOM),12000);
+  const roomPlayers=await requiredStartup("Room player list loading",online.loadRoomPlayers(ROOM),20000);
   if(!Array.isArray(roomPlayers))throw new Error("Room player list was not loaded");
   if(attemptId!==connectionAttempt)return;
   if(!saved){const spawnPoint=chooseSpawnPoint(roomPlayers);player.x=spawnPoint.x;player.y=spawnPoint.y;}
@@ -1902,7 +1902,7 @@ async function connect(){
   $("startLandscape").disabled=false;$("startLandscape").textContent="تلاش دوباره برای ورود آنلاین";
   const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
   const stageNames={auth:"ورود امن به سرور",economy:"دریافت اطلاعات سکه",character:"دریافت اطلاعات بازیکن",avatar:"بارگذاری کاراکتر",room_players:"دریافت فهرست بازیکنان",save:"ذخیره بازیکن",join_room:"ورود به اتاق بازی"};
-  showLoadingError("خطا در برقراری ارتباط");
+  showLoadingError((stageNames[stage]||"خطا در برقراری ارتباط")+"؛ لطفاً دوباره تلاش کن");
   ctx.clearRect(0,0,canvas.width,canvas.height);stats();
  }
 }
@@ -2141,7 +2141,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=308",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=309",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
