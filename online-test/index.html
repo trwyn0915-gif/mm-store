@@ -1010,6 +1010,23 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .player-id-value{flex:1;min-width:0;text-align:center;white-space:nowrap;font:800 13px/1.2 Vazirmatn,Tahoma,sans-serif;letter-spacing:.1px;font-variant-numeric:tabular-nums}
 .player-id-copy{width:19px;height:19px;flex:0 0 19px;color:#dce7e8}
 @media(max-width:520px){.player-id-badge{top:calc(env(safe-area-inset-top) + 14px);right:max(122px,calc(env(safe-area-inset-right) + 122px));width:148px;min-height:30px;padding:3px 6px;gap:6px}.player-id-value{font-size:12px}.player-id-user{width:20px;height:20px;flex-basis:20px}}
+
+ 
+/* v328: match the in-game coin counter backing to the player ID badge. */
+#hudWallet.hud-wallet{
+  background:#14232aee!important;
+  border:0!important;
+  border-radius:10px!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  clip-path:none!important;
+  isolation:auto!important;
+}
+#hudWallet.hud-wallet::before,
+#hudWallet.hud-wallet::after{
+  content:none!important;
+  display:none!important;
+}
 </style>
 </head>
 <body>
@@ -2209,7 +2226,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=327",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=328",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
