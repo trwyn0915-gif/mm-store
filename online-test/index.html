@@ -1961,6 +1961,18 @@ async function enterOrientationGate(method="guest"){
  showLoading();setLoadingProgress(8,"در حال آماده‌سازی محیط سه‌بعدی...");
  connect();
 }
+const DEVICE_AUTH_CHOICE_KEY="mm-world-device-auth-choice-v1";
+function getDeviceAuthChoice(){
+ try{
+  const choice=localStorage.getItem(DEVICE_AUTH_CHOICE_KEY);
+  return choice==="google"||choice==="guest"?choice:null;
+ }catch(error){console.warn("Device auth choice storage unavailable:",error);return null;}
+}
+function saveDeviceAuthChoice(method){
+ if(method!=="google"&&method!=="guest")return;
+ try{localStorage.setItem(DEVICE_AUTH_CHOICE_KEY,method);}
+ catch(error){console.warn("Could not save device auth choice:",error);}
+}
 let startChoiceCheckInProgress=false;
 window.__mmStartGame=async()=>{
  clearTimeout(window.__mmStartWaitTimer);
@@ -1969,15 +1981,22 @@ window.__mmStartGame=async()=>{
  const startBtn=$("orientationGateStart");
  try{
   online=online||createRipOnline();
+  const savedChoice=getDeviceAuthChoice();
+  if(savedChoice){
+   await enterOrientationGate(savedChoice);
+   return;
+  }
   const hasActiveSession=await online.hasActiveSession();
   if(hasActiveSession){
+   // Existing installations that signed in before this per-device marker existed.
+   saveDeviceAuthChoice("guest");
    await enterOrientationGate("guest");
    return;
   }
   $("authChoice").classList.add("open");
  }catch(error){
-  console.warn("Could not check existing sign-in session:",error);
-  $("authChoice").classList.add("open");
+  console.warn("Could not resume sign-in on this device:",error);
+  if(!getDeviceAuthChoice())$("authChoice").classList.add("open");
  }finally{
   startChoiceCheckInProgress=false;
   if(startBtn&&!startBtn.disabled)startBtn.textContent="شروع بازی";
@@ -1989,6 +2008,8 @@ async function beginWithAuth(method){
  try{
   online=online||createRipOnline();
   const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
+  // Remember the choice on this browser/device, including before Google's OAuth redirect.
+  saveDeviceAuthChoice(method);
   if(authState?.redirecting)return;
   choice.classList.remove("open");
   await enterOrientationGate(method);
@@ -2152,7 +2173,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=312",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=313",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
