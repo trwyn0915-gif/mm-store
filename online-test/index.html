@@ -1907,7 +1907,19 @@ async function enterOrientationGate(){
  if(desktopDevice){document.body.classList.add("desktop-blocked");return;}
  
  const gate=$("orientationGate"),gateBtn=$("orientationGateStart");
- gateBtn.disabled=true;gateBtn.textContent="در حال آماده‌سازی بازی...";
+ gateBtn.disabled=true;gateBtn.textContent="در حال ورود با گوگل...";
+ try{
+  online=online||createRipOnline();
+  const authState=await online.ensureGoogleSignIn();
+  if(authState?.redirecting)return;
+ }catch(error){
+  console.warn("Google sign-in could not start:",error);
+  gateBtn.disabled=false;gateBtn.textContent="شروع بازی";
+  status("ورود گوگل انجام نشد؛ اتصال و تنظیمات ورود را بررسی کن");
+  sayToast("ورود با گوگل ناموفق بود؛ دوباره تلاش کن");
+  return;
+ }
+ gateBtn.textContent="در حال آماده‌سازی بازی...";
  exitFlowActive=true;exitApproved=false;installExitGuard();startBackgroundMusic();
  try{
   const root=document.documentElement;
@@ -1926,6 +1938,15 @@ async function enterOrientationGate(){
 window.__mmStartGame=()=>{clearTimeout(window.__mmStartWaitTimer);enterOrientationGate();};
 async function retryConnection(){
  
+ try{
+  online=online||createRipOnline();
+  const authState=await online.ensureGoogleSignIn();
+  if(authState?.redirecting)return;
+ }catch(error){
+  console.warn("Google sign-in retry failed:",error);
+  showLoadingError("ورود با گوگل انجام نشد؛ دوباره تلاش کن");
+  return;
+ }
  connectionAttempt++;clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
  const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
  $("connectionError").textContent="";$("connectionError").classList.remove("visible");clearLoadingError();
