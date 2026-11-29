@@ -2103,13 +2103,9 @@ window.__mmStartGame=async()=>{
    await enterOrientationGate(savedChoice);
    return;
   }
-  const hasActiveSession=await online.hasActiveSession();
-  if(hasActiveSession){
-   // Existing installations that signed in before this per-device marker existed.
-   saveDeviceAuthChoice("guest");
-   await enterOrientationGate("guest");
-   return;
-  }
+  // Do not infer a player's choice from an existing Supabase session.
+  // A session may be left over from an older build; without an explicit
+  // per-device choice, always show Google/Guest selection first.
   $("authChoice").classList.add("open");
  }catch(error){
   console.warn("Could not resume sign-in on this device:",error);
@@ -2290,7 +2286,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=338",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=339",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
