@@ -1969,8 +1969,8 @@ window.__mmStartGame=async()=>{
  const startBtn=$("orientationGateStart");
  try{
   online=online||createRipOnline();
-  const hasGoogleSession=await online.hasGoogleSession();
-  if(hasGoogleSession){
+  const hasActiveSession=await online.hasActiveSession();
+  if(hasActiveSession){
    await enterOrientationGate("guest");
    return;
   }
