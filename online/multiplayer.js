@@ -100,6 +100,17 @@ export function createRipOnline() {
     return data;
   }
 
+  async function loadPlayerId() {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const { data, error } = await supabase
+      .from("world_players")
+      .select("player_id")
+      .eq("user_id", currentUser.id)
+      .single();
+    if (error) throw error;
+    return data?.player_id || null;
+  }
+
   async function loadEconomy() {
     if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
     const { data, error } = await supabase.rpc("mm_get_economy");
@@ -348,5 +359,5 @@ export function createRipOnline() {
     positionPersistInFlight = false;
   }
 
-  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await supabase.auth.getSession(); if (error) throw error; return Boolean(data.session?.user); }, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadEconomy, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await supabase.auth.getSession(); if (error) throw error; return Boolean(data.session?.user); }, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, sendChat, loadRecentChat, leave };
 }
