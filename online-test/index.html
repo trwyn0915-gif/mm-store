@@ -1228,7 +1228,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=43";
+import { createRipOnline } from "../online/multiplayer.js?v=44";
 import { SUPABASE_URL } from "../online/config.js";
 const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
 const { GLTFLoader } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
@@ -2098,14 +2098,20 @@ window.__mmStartGame=async()=>{
  const startBtn=$("orientationGateStart");
  try{
   online=online||createRipOnline();
-  const savedChoice=getDeviceAuthChoice();
-  if(savedChoice){
-   await enterOrientationGate(savedChoice);
-   return;
+  // Complete a Google sign-in only when returning from its account chooser.
+  let oauthPending=false;
+  try{oauthPending=localStorage.getItem("mm-world-google-oauth-pending-v1")==="1";}catch(_){}
+  if(oauthPending){
+   const hasSession=await online.hasActiveSession();
+   try{localStorage.removeItem("mm-world-google-oauth-pending-v1");}catch(_){}
+   if(hasSession){
+    saveDeviceAuthChoice("google");
+    await enterOrientationGate("google");
+    return;
+   }
   }
-  // Do not infer a player's choice from an existing Supabase session.
-  // A session may be left over from an older build; without an explicit
-  // per-device choice, always show Google/Guest selection first.
+  // Always let the player explicitly choose an account/sign-in method.
+  // A remembered device preference must not silently skip the account chooser.
   $("authChoice").classList.add("open");
  }catch(error){
   console.warn("Could not resume sign-in on this device:",error);
@@ -2120,10 +2126,16 @@ async function beginWithAuth(method){
  googleBtn.disabled=true;guestBtn.disabled=true;
  try{
   online=online||createRipOnline();
+  if(method==="google"){
+   try{localStorage.setItem("mm-world-google-oauth-pending-v1","1");}catch(_){}
+  }
   const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
   // Remember the choice on this browser/device, including before Google's OAuth redirect.
   saveDeviceAuthChoice(method);
   if(authState?.redirecting)return;
+  if(method==="google"){
+   try{localStorage.removeItem("mm-world-google-oauth-pending-v1");}catch(_){}
+  }
   choice.classList.remove("open");
   await enterOrientationGate(method);
  }catch(error){
@@ -2286,7 +2298,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=339",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=340",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
