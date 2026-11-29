@@ -2075,6 +2075,13 @@ function closeChatPanel(){
 $("closeChat").addEventListener("click",closeChatPanel);
 document.querySelector(".quick-chat").addEventListener("click",e=>{const btn=e.target.closest("[data-chat-text]");if(!btn)return;$("chatinput").value=btn.dataset.chatText;$("chatinput").focus({preventScroll:true});});
 let previousChatKeyboardInset=0;
+function restoreChatPanelNormalMode(){
+ if(!chatPanel.classList.contains("chat-floating"))return;
+ chatPanel.classList.remove("chat-floating");
+ if(chatPanel.parentElement!==chatHome)chatHome.insertBefore(chatPanel,chatHome.firstChild);
+ document.documentElement.style.setProperty("--chat-keyboard-inset","0px");
+ syncChatViewport();
+}
 function syncChatViewport(){
  const vv=window.visualViewport;
  const height=vv?.height||window.innerHeight;
@@ -2083,10 +2090,11 @@ function syncChatViewport(){
  document.documentElement.style.setProperty("--chat-vv-height",height+"px");
  document.documentElement.style.setProperty("--chat-keyboard-inset",keyboardInset+"px");
  document.documentElement.style.setProperty("--chat-vv-top",offsetTop+"px");
- // Android Back can hide the keyboard without reliably blurring the input.
- // When the visual viewport returns to its normal height, leave typing mode.
- if(previousChatKeyboardInset>100&&keyboardInset<80&&document.activeElement===$("chatinput")){
-  $("chatinput").blur();
+ // Android Back may hide the keyboard while the input remains focused.
+ // Return the chat panel to its normal in-game position as soon as the keyboard closes.
+ if(previousChatKeyboardInset>100&&keyboardInset<80){
+  if(document.activeElement===$("chatinput"))$("chatinput").blur();
+  restoreChatPanelNormalMode();
  }
  previousChatKeyboardInset=keyboardInset;
 }
@@ -2094,7 +2102,10 @@ window.visualViewport?.addEventListener("resize",syncChatViewport);
 window.visualViewport?.addEventListener("scroll",syncChatViewport);
 window.addEventListener("resize",syncChatViewport);
 $("chatinput").addEventListener("focus",()=>{if(!chatPanel.classList.contains("chat-floating"))openChatPanel(false);syncChatViewport();});
-$("chatinput").addEventListener("blur",()=>{setTimeout(syncChatViewport,120);});
+$("chatinput").addEventListener("blur",()=>{setTimeout(()=>{
+ syncChatViewport();
+ if(document.activeElement!==$("chatinput"))restoreChatPanelNormalMode();
+},120);});
 let exitGuardInstalled=false,exitApproved=false,exitFlowActive=false;
 function installExitGuard(){if(exitGuardInstalled)return;exitGuardInstalled=true;history.pushState({mmWorldGuard:true},"",location.href);}
 function showExitConfirm(){if(nameSetupOpen)hidePlayerNameSetup();$("gameConnectionAlert").classList.remove("visible");const modal=$("exitConfirm");modal.classList.add("open");modal.setAttribute("aria-hidden","false");$("stayInGame").focus();}
@@ -2141,7 +2152,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=309",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=310",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
