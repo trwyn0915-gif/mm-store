@@ -37,15 +37,28 @@ export function createRipOnline() {
   function getClockStatus() {
     return { offsetMs: serverClockOffsetMs, serverNowMs: Date.now() + serverClockOffsetMs };
   }
+  async function ensureGoogleSignIn() {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    if (sessionData.session?.user) return { signedIn: true, userId: sessionData.session.user.id };
+
+    const redirectTo = new URL("./", window.location.href).href;
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: {
+        redirectTo,
+        queryParams: { prompt: "select_account" }
+      }
+    });
+    if (error) throw error;
+    return { signedIn: false, redirecting: true };
+  }
+
   async function connect() {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
-    let user = sessionData.session?.user;
-    if (!user) {
-      const { data, error } = await supabase.auth.signInAnonymously();
-      if (error) throw error;
-      user = data.user;
-    }
+    const user = sessionData.session?.user;
+    if (!user) throw new Error("برای ورود به MM WORLD ابتدا با حساب گوگل وارد شو.");
     currentUser = user;
     await syncServerClock();
     return { userId: user.id, ...getClockStatus() };
@@ -310,5 +323,5 @@ export function createRipOnline() {
     positionPersistInFlight = false;
   }
 
-  return { connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadEconomy, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadEconomy, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, sendChat, loadRecentChat, leave };
 }
