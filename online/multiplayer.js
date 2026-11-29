@@ -69,11 +69,21 @@ export function createRipOnline() {
     return { signedIn: false, redirecting: true };
   }
 
+  async function ensureGuestSignIn() {
+    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    if (sessionError) throw sessionError;
+    const existingUser = sessionData.session?.user;
+    if (existingUser) return { signedIn: true, userId: existingUser.id, guest: existingUser.is_anonymous === true };
+    const { data, error } = await supabase.auth.signInAnonymously();
+    if (error) throw error;
+    return { signedIn: true, userId: data.user.id, guest: true };
+  }
+
   async function connect() {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
     const user = sessionData.session?.user;
-    if (!user) throw new Error("برای ورود به MM WORLD ابتدا با حساب گوگل وارد شو.");
+    if (!user) throw new Error("برای ورود به MM WORLD ابتدا یکی از روش‌های ورود را انتخاب کن.");
     currentUser = user;
     await syncServerClock();
     return { userId: user.id, ...getClockStatus() };
@@ -338,5 +348,5 @@ export function createRipOnline() {
     positionPersistInFlight = false;
   }
 
-  return { ensureGoogleSignIn, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadEconomy, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, ensureGuestSignIn, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadEconomy, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, sendChat, loadRecentChat, leave };
 }
