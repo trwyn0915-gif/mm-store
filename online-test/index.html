@@ -2118,6 +2118,15 @@ window.__mmStartGame=async()=>{
    await enterOrientationGate(activeMethod);
    return;
   }
+  // If the browser still remembers the player's chosen method but the auth
+  // session is temporarily missing, resume that method instead of showing
+  // the chooser again. Google will re-authenticate; guest will restore/create
+  // its anonymous session.
+  const savedMethod=getDeviceAuthChoice();
+  if(savedMethod){
+   await enterOrientationGate(savedMethod);
+   return;
+  }
   $("authChoice").classList.add("open");
  }catch(error){
   console.warn("Could not resume sign-in on this device:",error);
@@ -2304,7 +2313,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=343",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=344",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
