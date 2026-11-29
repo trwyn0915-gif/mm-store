@@ -40,7 +40,22 @@ export function createRipOnline() {
   async function ensureGoogleSignIn() {
     const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
     if (sessionError) throw sessionError;
-    if (sessionData.session?.user) return { signedIn: true, userId: sessionData.session.user.id };
+    const existingUser = sessionData.session?.user;
+    const hasGoogleIdentity = existingUser &&
+      existingUser.is_anonymous !== true &&
+      (existingUser.app_metadata?.provider === "google" ||
+        existingUser.identities?.some(identity => identity.provider === "google"));
+
+    if (hasGoogleIdentity) {
+      return { signedIn: true, userId: existingUser.id };
+    }
+
+    // Clear any old guest/non-Google session from this browser only.
+    // This does not delete the user's account or any database records.
+    if (existingUser) {
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+      if (signOutError) throw signOutError;
+    }
 
     const redirectTo = new URL("./", window.location.href).href;
     const { error } = await supabase.auth.signInWithOAuth({
