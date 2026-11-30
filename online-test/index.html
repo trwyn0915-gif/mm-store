@@ -1296,19 +1296,19 @@ const laserWallHeight3D=72;
 const laserWallGeometry3D=new THREE.PlaneGeometry(laserWorldEdge3D*2,laserWallHeight3D);
 function addLaserWall3D(x,z,rotationY,name){
  const wall=new THREE.Mesh(laserWallGeometry3D,laserMaterial3D);
- wall.position.set(x,laserWallHeight3D/2-.01,z);
+ wall.position.set(x,laserWallHeight3D/2-.04,z);
  wall.rotation.y=rotationY;
  wall.name=name;
  scene3D.add(wall);
  const edgePoints=[
-  new THREE.Vector3(-laserWorldEdge3D,0.005,0),
-  new THREE.Vector3(laserWorldEdge3D,0.005,0),
+  new THREE.Vector3(-laserWorldEdge3D,-0.035,0),
+  new THREE.Vector3(laserWorldEdge3D,-0.035,0),
   new THREE.Vector3(laserWorldEdge3D,laserWallHeight3D,0),
   new THREE.Vector3(-laserWorldEdge3D,laserWallHeight3D,0),
   new THREE.Vector3(-laserWorldEdge3D,0.08,0)
  ];
  const edge=new THREE.Line(new THREE.BufferGeometry().setFromPoints(edgePoints),laserEdgeMaterial3D);
- edge.position.set(x,0,z);
+ edge.position.set(x,0,z+0.03);
  edge.rotation.y=rotationY;
  edge.name=name+" glowing frame";
  scene3D.add(edge);
@@ -2018,7 +2018,7 @@ function move(dt){
  const speed=40.55265,worldSpeed=speed/8;
  const dx=(Math.sin(lookYaw)*smoothForward+Math.cos(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
- const playerCollisionRadius=4; // 0.375 world units; a small clearance around the avatar.
+ const playerCollisionRadius=5; // 0.625 world units; slightly increased clearance around the avatar.
  const canMoveTo=(x,y)=>{
   const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
   const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
@@ -2545,7 +2545,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=426",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=427",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
