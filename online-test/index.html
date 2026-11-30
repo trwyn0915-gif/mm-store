@@ -1471,7 +1471,7 @@ function applyRemotePlayer(row){
  const facingYaw={up:Math.PI,down:0,left:-Math.PI/2,right:Math.PI/2}[facing];
  const monoNow=performance.now();
  const serverNow=online?.getServerNowMs?.()??Date.now();
- // Treat sender timestamps as untrusted and reject implausible or teleport-like updates.
+ // Validate sender timestamps; newer samples are authoritative for remote positions.
  if(Math.abs(serverNow-stamp)>10000)return false;
  // A newer server-timestamped sample is authoritative; do not reject valid
  // respawns or large position corrections as impossible movement.
