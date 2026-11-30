@@ -1225,7 +1225,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 <script>
 // Ignore early taps until the game module has finished initializing.
 // The button stays available; a later tap starts the normal loading flow.
-(()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();}else{window.__mmStartRequested=true;startButton.disabled=true;startButton.textContent="در حال آماده‌سازی بازی...";}});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;const button=document.getElementById("orientationGateStart");if(button){button.disabled=false;button.textContent="شروع بازی";}window.__mmStartGame();}});})();
+(()=>{const startButton=document.getElementById("orientationGateStart");let waitTimer=null;const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;startButton.disabled=false;startButton.textContent="شروع بازی";};startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}window.__mmStartRequested=true;startButton.disabled=false;startButton.textContent="در حال آماده‌سازی بازی...";if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested){window.__mmStartRequested=false;reset();const status=document.getElementById("status");if(status)status.textContent="بازی بارگذاری نشد؛ صفحه را تازه‌سازی کن و دوباره تلاش کن.";console.error("MM World startup module did not become ready.");}},12000);});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(window.__mmStartRequested){window.__mmStartRequested=false;reset();const status=document.getElementById("status");if(status)status.textContent="خطا در بارگذاری بازی؛ صفحه را تازه‌سازی کن.";}});})();
 </script>
 <script type="module">
 import { createRipOnline } from "../online/multiplayer.js?v=50";
@@ -2452,7 +2452,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=390",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=391",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
