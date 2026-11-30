@@ -1775,14 +1775,18 @@ function setAvatarTypingBubble(record,expiresAt){
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;
  const group=new THREE.Group(),base=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:false,depthWrite:false}));
  base.scale.set(width/160,height/160,1);base.renderOrder=30;group.add(base);
- const dotCanvas=document.createElement("canvas");dotCanvas.width=64;dotCanvas.height=64;
- const dg=dotCanvas.getContext("2d");dg.fillStyle="#172127";dg.beginPath();dg.arc(32,32,23,0,Math.PI*2);dg.fill();
- const dotTexture=new THREE.CanvasTexture(dotCanvas);dotTexture.colorSpace=THREE.SRGBColorSpace;
- group.userData.dotMaterials=[];
- for(let i=0;i<3;i++){
-  const material=new THREE.SpriteMaterial({map:dotTexture,transparent:true,opacity:.25,depthTest:false,depthWrite:false});
-  const dot=new THREE.Sprite(material);dot.scale.set(.18,.18,1);dot.position.set((i-1)*.34,.12,.02);dot.renderOrder=31;group.add(dot);group.userData.dotMaterials.push(material);
- }
+ group.userData.bubbleCanvas=canvas;group.userData.bubbleContext=g;group.userData.bubbleTexture=texture;group.userData.lastDotFrame=0;
+ group.userData.drawDots=(time)=>{
+  g.clearRect(0,0,width,height);
+  g.fillStyle="#fffdf7";g.strokeStyle="#18242a";g.lineWidth=12;g.lineJoin="round";
+  g.beginPath();g.moveTo(48,top);g.lineTo(right-36,top);g.quadraticCurveTo(right,top,right,top+36);g.lineTo(right,bottom-30);g.quadraticCurveTo(right,bottom,right-30,bottom);g.lineTo(width*.58,bottom);g.lineTo(width*.5,height-8);g.lineTo(width*.42,bottom);g.lineTo(left+30,bottom);g.quadraticCurveTo(left,bottom,left,bottom-30);g.lineTo(left,top+36);g.quadraticCurveTo(left,top,48,top);g.closePath();g.fill();g.stroke();
+  for(let i=0;i<3;i++){
+   const pulse=.18+.82*(.5+.5*Math.sin(time/260-i*.9));
+   g.globalAlpha=pulse;g.fillStyle="#172127";g.beginPath();g.arc(width/2+(i-1)*43,height*.43,19,0,Math.PI*2);g.fill();
+  }
+  g.globalAlpha=1;texture.needsUpdate=true;
+ };
+ group.userData.drawDots(performance.now());
  group.position.set(0,4.55+base.scale.y/2,0);group.renderOrder=31;record.group.add(group);
  record.typingBubble=group;record.typingBubbleExpiresAt=Number(expiresAt)||0;
 }
@@ -1855,7 +1859,7 @@ function drawWorld(dt=0){
   if(record.chatBubble&&record.chatBubbleExpiresAt<=serverNowForBubbles){record.group.remove(record.chatBubble);record.chatBubble.material.map?.dispose();record.chatBubble.material.dispose();record.chatBubble=null;record.chatBubbleExpiresAt=0;}
   if(record.typingBubble){
    if(record.typingBubbleExpiresAt<=serverNowForBubbles)clearAvatarTypingBubble(record);
-   else record.typingBubble.userData.dotMaterials?.forEach((material,index)=>{material.opacity=.18+.82*(.5+.5*Math.sin(performance.now()/260-index*.9));});
+   else if(serverNowForBubbles-record.typingBubble.userData.lastDotFrame>45){record.typingBubble.userData.lastDotFrame=serverNowForBubbles;record.typingBubble.userData.drawDots?.(performance.now());}
   }
  }
  renderer3D.render(scene3D,camera3D);
@@ -2389,7 +2393,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=381",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=382",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
