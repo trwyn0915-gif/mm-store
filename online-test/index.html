@@ -2205,6 +2205,10 @@ function saveDeviceAuthChoice(method){
  catch(error){console.warn("Could not save device auth choice:",error);}
 }
 let startChoiceCheckInProgress=false;
+function withStartupTimeout(promise,ms,label){
+ let timer;
+ return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out")),ms);})]).finally(()=>clearTimeout(timer));
+}
 window.__mmStartGame=async()=>{
  clearTimeout(window.__mmStartWaitTimer);
  if(startChoiceCheckInProgress)return;
@@ -2216,7 +2220,7 @@ window.__mmStartGame=async()=>{
   let oauthPending=false;
   try{oauthPending=localStorage.getItem("mm-world-google-oauth-pending-v1")==="1";}catch(_){}
   if(oauthPending){
-   const hasSession=await online.hasActiveSession();
+   const hasSession=await withStartupTimeout(online.hasActiveSession(),7000,"Session check");
    try{localStorage.removeItem("mm-world-google-oauth-pending-v1");}catch(_){}
    if(hasSession){
     saveDeviceAuthChoice("google");
@@ -2226,7 +2230,7 @@ window.__mmStartGame=async()=>{
   }
   // Reuse an existing authenticated session on this device.
   // Show the sign-in chooser only when no active session exists.
-  const activeMethod=await online.getActiveAuthMethod();
+  let activeMethod=null;try{activeMethod=await withStartupTimeout(online.getActiveAuthMethod(),7000,"Auth method check");}catch(error){console.warn("Auth session check timed out; showing sign-in options:",error);}
   if(activeMethod){
    saveDeviceAuthChoice(activeMethod);
    await enterOrientationGate(activeMethod);
@@ -2448,7 +2452,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=389",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=390",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
