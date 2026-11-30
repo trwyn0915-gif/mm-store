@@ -2017,9 +2017,13 @@ function move(dt){
    const maxZ=townBankCollisionBounds3D.max.z+playerCollisionRadius/8;
    const insideNext=worldX>minX&&worldX<maxX&&worldZ>minZ&&worldZ<maxZ;
    const insideCurrent=currentWorldX>minX&&currentWorldX<maxX&&currentWorldZ>minZ&&currentWorldZ<maxZ;
-   // If the player spawned or became trapped inside the bank bounds, allow movement
-   // until they get out; once outside, the bank blocks re-entry normally.
+   // Restore solid bank-body collision. If already inside due to a saved
+   // position or a prior collision bug, only allow movement that approaches an exit.
    if(insideNext&&!insideCurrent)return false;
+   if(insideNext&&insideCurrent){
+    const exitDepth=(px,pz)=>Math.min(px-minX,maxX-px,pz-minZ,maxZ-pz);
+    if(exitDepth(worldX,worldZ)>=exitDepth(currentWorldX,currentWorldZ))return false;
+   }
   }
   for(const post of townBankFrontPostColliders3D){
    const minDistance=post.radius+playerCollisionRadius/8;
@@ -2537,7 +2541,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=419",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=420",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
