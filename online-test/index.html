@@ -1391,25 +1391,26 @@ async function loadTownBank3D(){
   // Recalculate bounds AFTER the final position and rotation so collision
   // geometry follows the visible bank instead of its original load position.
   bankBounds3D.setFromObject(bank);
-  // Keep the solid bank body separate from its open front porch.
-  const bankSize3D=bankBounds3D.getSize(new THREE.Vector3());
-  townBankCollisionBounds3D=bankBounds3D.clone();
-  // Keep the collider close to the visible outer walls; the old 0.65-unit
-  // inset left gaps that let the edge of a character clip through the bank.
-  townBankCollisionBounds3D.min.x+=0.15;
-  townBankCollisionBounds3D.max.x-=0.15;
-  townBankCollisionBounds3D.min.z+=0.2;
-  // Stop at the porch line so the central front approach remains accessible.
-  townBankCollisionBounds3D.max.z-=Math.max(1.15,bankSize3D.z*0.12);
-  // Two rectangular support-post colliders, placed on the road-facing edge.
-  // Rectangles are more reliable than small circles for narrow square pillars.
-  const postFrontZ3D=bankBounds3D.max.z-Math.min(0.2,bankSize3D.z*0.025);
-  const postHalfWidth3D=Math.max(0.48,bankSize3D.x*0.035);
-  const postDepth3D=Math.max(0.55,bankSize3D.z*0.025);
-  townBankFrontPostColliders3D=[
-   {minX:bankBounds3D.min.x+bankSize3D.x*0.16-postHalfWidth3D,maxX:bankBounds3D.min.x+bankSize3D.x*0.16+postHalfWidth3D,minZ:postFrontZ3D-postDepth3D,maxZ:postFrontZ3D+postDepth3D},
-   {minX:bankBounds3D.max.x-bankSize3D.x*0.16-postHalfWidth3D,maxX:bankBounds3D.max.x-bankSize3D.x*0.16+postHalfWidth3D,minZ:postFrontZ3D-postDepth3D,maxZ:postFrontZ3D+postDepth3D}
-  ];
+  // Build ground-level colliders from each visible mesh separately.
+  // This preserves real gaps (including the entrance) instead of blocking
+  // the entire bank with one oversized rectangle.
+  townBankMeshColliders3D=[];
+  bank.traverse(node=>{
+   if(!node.isMesh)return;
+   node.castShadow=true;
+   node.receiveShadow=true;
+   node.updateWorldMatrix(true,false);
+   const meshBounds=new THREE.Box3().setFromObject(node);
+   if(meshBounds.isEmpty())return;
+   const size=meshBounds.getSize(new THREE.Vector3());
+   // Ignore roof/high decorations and paper-thin details outside player height.
+   if(meshBounds.max.y<0.05||meshBounds.min.y>2.35||size.y<0.16)return;
+   if(size.x<0.12||size.z<0.12)return;
+   townBankMeshColliders3D.push({
+    minX:meshBounds.min.x,maxX:meshBounds.max.x,
+    minZ:meshBounds.min.z,maxZ:meshBounds.max.z
+   });
+  });
   bank.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
   scene3D.add(bank);
   const signSway=gltf.animations.find(clip=>/sign-sway/i.test(clip.name));
@@ -2016,7 +2017,7 @@ function move(dt){
  const speed=40.55265,worldSpeed=speed/8;
  const dx=(Math.sin(lookYaw)*smoothForward+Math.cos(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
- const playerCollisionRadius=12; // 1.5 world units; cover the visible character footprint.
+ const playerCollisionRadius=3; // 0.375 world units; a small clearance around the avatar.
  const canMoveTo=(x,y)=>{
   const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
   const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
@@ -2027,17 +2028,13 @@ function move(dt){
    const nextDepth=Math.min(px-(box.minX-radius),(box.maxX+radius)-px,pz-(box.minZ-radius),(box.maxZ+radius)-pz);
    return nextDepth<currentDepth;
   };
-  if(townBankCollisionBounds3D){
-   const body={
-    minX:townBankCollisionBounds3D.min.x,maxX:townBankCollisionBounds3D.max.x,
-    minZ:townBankCollisionBounds3D.min.z,maxZ:townBankCollisionBounds3D.max.z
-   };
-   if(overlaps(worldX,worldZ,body)&&!overlaps(currentWorldX,currentWorldZ,body))return false;
-   if(overlaps(worldX,worldZ,body)&&overlaps(currentWorldX,currentWorldZ,body)&&!movingOut(worldX,worldZ,currentWorldX,currentWorldZ,body))return false;
-  }
-  for(const post of townBankFrontPostColliders3D){
-   if(overlaps(worldX,worldZ,post)&&!overlaps(currentWorldX,currentWorldZ,post))return false;
-   if(overlaps(worldX,worldZ,post)&&overlaps(currentWorldX,currentWorldZ,post)&&!movingOut(worldX,worldZ,currentWorldX,currentWorldZ,post))return false;
+  // Each collider follows an individual visible bank mesh; no full-building box.
+  for(const part of townBankMeshColliders3D){
+   const nextInside=overlaps(worldX,worldZ,part);
+   if(!nextInside)continue;
+   const currentInside=overlaps(currentWorldX,currentWorldZ,part);
+   if(!currentInside)return false;
+   if(!movingOut(worldX,worldZ,currentWorldX,currentWorldZ,part))return false;
   }
   for(const other of Object.values(players)){
    const ox=Number(other.x),oy=Number(other.y);
@@ -2547,7 +2544,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=424",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=425",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
