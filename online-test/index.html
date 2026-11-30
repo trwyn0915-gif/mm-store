@@ -1254,7 +1254,7 @@ renderer3D.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer3D.outputColor
 threeRoot.appendChild(renderer3D.domElement);
 const hemi3D=new THREE.HemisphereLight(0xffffff,0x557044,1.15);scene3D.add(hemi3D);
 const sun3D=new THREE.DirectionalLight(0xffffff,0.85);sun3D.position.set(-35,70,25);scene3D.add(sun3D);
-const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=144");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,roughness:1});const groundGeometry3D=new THREE.PlaneGeometry(875,875);const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)*100,groundUV3D.getY(i)*100);groundUV3D.needsUpdate=true;const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
+const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=144");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,roughness:1});const groundGeometry3D=new THREE.PlaneGeometry(625,625);const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)*100,groundUV3D.getY(i)*100);groundUV3D.needsUpdate=true;const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
 
 
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.04;scene3D.add(ground3D);
@@ -1265,6 +1265,8 @@ laserPatternCanvas3D.width=4096;
 laserPatternCanvas3D.height=512;
 const laserPatternCtx3D=laserPatternCanvas3D.getContext("2d");
 laserPatternCtx3D.clearRect(0,0,4096,512);
+laserPatternCtx3D.fillStyle="rgba(15,110,220,.55)";
+laserPatternCtx3D.fillRect(0,0,4096,512);
 laserPatternCtx3D.lineCap="round";
 laserPatternCtx3D.lineWidth=9;
 laserPatternCtx3D.strokeStyle="rgba(40,145,255,.52)";
@@ -1287,7 +1289,7 @@ laserTexture3D.minFilter=THREE.LinearMipmapLinearFilter;
 laserTexture3D.magFilter=THREE.LinearFilter;
 laserTexture3D.colorSpace=THREE.SRGBColorSpace;
 laserTexture3D.needsUpdate=true;
-const laserMaterial3D=new THREE.MeshBasicMaterial({map:laserTexture3D,color:0x9acfff,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false,depthTest:true});
+const laserMaterial3D=new THREE.MeshBasicMaterial({map:laserTexture3D,color:0x9acfff,transparent:true,opacity:.82,side:THREE.DoubleSide,depthWrite:true,depthTest:true});
 const laserEdgeMaterial3D=new THREE.LineBasicMaterial({color:0x48aaff,transparent:true,opacity:.9});
 const laserWorldEdge3D=5000/16; // Match the 5000-unit playable map edge without reading W before its declaration.
 const laserWallHeight3D=72;
@@ -2458,7 +2460,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=394",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=395",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
