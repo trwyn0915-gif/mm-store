@@ -1318,7 +1318,7 @@ async function ensureAvatar(id,characterId){
   const bounds=new THREE.Box3().setFromObject(model),size=bounds.getSize(new THREE.Vector3());
   model.scale.setScalar((chosen==="hero"?1.716:chosen==="wizard"?3.45:chosen==="pirate"?2.04:chosen==="astronaut"?2.70:2.15)/(size.y||1));model.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
-  model.position.x-=center.x;model.position.y-=fitted.min.y+(chosen==="wizard"?.70:chosen==="astronaut"?.25:chosen==="princess"?.02:chosen==="zombie"?.02:0);model.position.z-=center.z;
+  model.position.x-=center.x;model.position.y-=fitted.min.y+(chosen==="wizard"?.70:chosen==="astronaut"?.25:chosen==="princess"?.01:chosen==="zombie"?.01:0);model.position.z-=center.z;
   const group=new THREE.Group();group.add(model);
   const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
   const idleClip=gltf.animations.find(a=>/idle|stand/i.test(a.name))||gltf.animations[0]||null;
@@ -2313,7 +2313,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=363",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=364",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
