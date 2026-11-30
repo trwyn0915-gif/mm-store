@@ -1259,8 +1259,8 @@ roadTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const roadMaterial3D=new THREE.MeshBasicMaterial({map:roadTexture3D,transparent:true,alphaTest:.02,side:THREE.DoubleSide,depthWrite:false});
 const roadMesh3D=new THREE.Mesh(new THREE.PlaneGeometry(34,9.3),roadMaterial3D);
 roadMesh3D.rotation.x=-Math.PI/2;
-roadMesh3D.scale.set(4,1,4); // Double the current road length and width again.
-roadMesh3D.position.set(0,0,-22); // Raise it another 1.5 cm above its previous position.
+roadMesh3D.scale.set(8,1,4); // Double the road width only; the plane width runs along local X.
+roadMesh3D.position.set(0,.01,-22); // Raise it another 1 cm.
 roadMesh3D.name="MM World Dirt Road - Single Test";
 scene3D.add(roadMesh3D);
 
@@ -2327,7 +2327,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=372",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=373",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
