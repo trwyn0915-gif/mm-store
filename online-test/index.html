@@ -1095,7 +1095,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 /* MM World bank and secure coin-transfer interface. */
 .bank-interact{position:absolute;right:clamp(22px,7vw,110px);top:43%;width:78px;height:78px;display:flex;align-items:center;justify-content:center;padding:0;border:3px solid #dce8f4;border-radius:50%;background:#102b3de8;box-shadow:0 6px 22px #0008;color:#fff;pointer-events:auto;touch-action:manipulation;z-index:620}
 .bank-interact svg{width:48px;height:48px;display:block;filter:drop-shadow(0 2px 2px #0008)}
-.bank-interact[hidden]{display:none!important}.bank-tabs[hidden],.bank-own-id[hidden]{display:none!important}
+.bank-interact[hidden]{display:none!important}.bank-tabs[hidden],.bank-own-id[hidden],.bank-guest-notice[hidden]{display:none!important}
 .bank-overlay{position:fixed;inset:0;z-index:24000;display:none;align-items:center;justify-content:center;padding:clamp(8px,2vw,22px);background:linear-gradient(180deg,#13045beF,#6522aeeF 48%,#17094dF);direction:rtl;color:#fff}
 .bank-overlay.open{display:flex!important}
 .bank-dialog{width:min(1080px,97vw);height:min(760px,94dvh);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #bba8ef66;border-radius:22px;background:linear-gradient(160deg,#37158e,#7b39d4 52%,#251078);box-shadow:0 20px 70px #080021aa}
@@ -1190,6 +1190,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
    <strong class="bank-balance"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#ffcf22" stroke="#e99b00" stroke-width="3"/><circle cx="32" cy="32" r="22" fill="#f5a900" stroke="#ffe36b" stroke-width="3"/><path d="M32 13l5.6 11.4 12.6 1.8-9.1 8.9 2.2 12.6L32 41.8l-11.3 5.9 2.2-12.6-9.1-8.9 12.6-1.8Z" fill="#fff08a" stroke="#d98500" stroke-width="1.5"/></svg><span id="bankBalance">۰</span></strong>
   </header>
   <div class="bank-own-id" id="bankOwnIdWrap" hidden>شناسه شما <code id="bankOwnId">—</code><button type="button" id="bankCopyId">کپی</button></div>
+  <div class="bank-empty bank-guest-notice" id="bankGuestNotice" hidden>حساب مهمان امکان واریز سکه ندارد. برای فعال شدن این قابلیت، ابتدا حساب گوگل را متصل کن.</div>
   <nav class="bank-tabs" id="bankTabs">
    <button type="button" class="bank-tab active" data-bank-tab="online">واریز به بازیکنان آنلاین</button>
    <button type="button" class="bank-tab" data-bank-tab="id">واریز با شناسه</button>
@@ -1860,10 +1861,16 @@ async function submitBankTransfer(){
 }
 async function openBankTransfer(){
  if(!connected||!online){sayToast("ابتدا وارد دنیای آنلاین شو");return;}
+ let canTransfer=false;
+ try{canTransfer=await online.getActiveAuthMethod()==="google";}
+ catch(error){console.warn("Could not verify bank account type:",error);sayToast("وضعیت حساب تأیید نشد؛ انتقال سکه موقتاً غیرفعال است.");return;}
+ const guestNotice=$("bankGuestNotice");guestNotice.hidden=canTransfer;
+ document.querySelector('[data-bank-tab="online"]').hidden=!canTransfer;
+ document.querySelector('[data-bank-tab="id"]').hidden=!canTransfer;
  $("bankTransfer").classList.add("open");$("bankTransfer").setAttribute("aria-hidden","false");
  $("bankBalance").textContent=bankNumber(coins);bankSelectedRecipient=null;
  $("bankAmountView").classList.remove("active");$("bankTabs").hidden=false;
- setBankTab("online");
+ setBankTab(canTransfer?"online":"history");
  try{await ensureBankOwnId();}catch(error){console.warn("Could not load own bank player ID:",error);}
 }
 function closeBankTransfer(){
