@@ -1228,7 +1228,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=48";
+import { createRipOnline } from "../online/multiplayer.js?v=49";
 import { SUPABASE_URL } from "../online/config.js";
 const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
 const { GLTFLoader } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
@@ -1456,11 +1456,9 @@ function removeRemotePlayer(id){
  delete players[id];
 }
 function reconcileRemotePresence(state){
- const activeIds=new Set(Object.keys(state||{}));
- remotePresenceIds=activeIds;
- for(const id of Object.keys(players)){
-  if(id!==userId&&!activeIds.has(id))removeRemotePlayer(id);
- }
+ // Presence snapshots can briefly omit a connected player during reconnects.
+ // Keep avatars until their authoritative position heartbeat actually expires.
+ remotePresenceIds=new Set(Object.keys(state||{}));
  stats();
 }
 function applyRemotePlayer(row){
@@ -1475,11 +1473,8 @@ function applyRemotePlayer(row){
  const serverNow=online?.getServerNowMs?.()??Date.now();
  // Treat sender timestamps as untrusted and reject implausible or teleport-like updates.
  if(Math.abs(serverNow-stamp)>10000)return false;
- if(Number.isFinite(previous.x)&&Number.isFinite(previous.y)&&Number.isFinite(previous.receivedAtMono)){
-  const elapsed=Math.max(.1,Math.min(5,(monoNow-previous.receivedAtMono)/1000));
-  const maxStep=Math.max(75,Math.min(220,elapsed*55+35));
-  if(Math.hypot(x-previous.x,y-previous.y)>maxStep)return false;
- }
+ // A newer server-timestamped sample is authoritative; do not reject valid
+ // respawns or large position corrections as impossible movement.
  const ageMs=Math.max(0,Math.min(5000,serverNow-stamp));
  const sampleTime=serverNow-ageMs;
  const samples=Array.isArray(previous.samples)?previous.samples.slice(-5):[];
@@ -2382,7 +2377,7 @@ $("full").addEventListener("click",()=>{if(!document.fullscreenElement)enterImme
 window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="w"||k==="arrowup")keys.up=true;if(k==="s"||k==="arrowdown")keys.down=true;if(k==="a"||k==="arrowleft")keys.left=true;if(k==="d"||k==="arrowright")keys.right=true;if(k==="e"||k===" ")interact();});
 window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="w"||k==="arrowup")keys.up=false;if(k==="s"||k==="arrowdown")keys.down=false;if(k==="a"||k==="arrowleft")keys.left=false;if(k==="d"||k==="arrowright")keys.right=false;});
 window.addEventListener("blur",()=>{Object.keys(keys).forEach(k=>keys[k]=false);resetJoy();});window.addEventListener("pagehide",()=>{if(online)online.leave().catch(()=>{});});
-function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;if(connected){const remoteNow=performance.now();if(remoteNow-lastRemoteRefresh>=5000&&!remoteRefreshInFlight){lastRemoteRefresh=remoteNow;remoteRefreshInFlight=true;online.loadRoomPlayers(ROOM).then(rows=>{const activeIds=new Set();for(const row of rows){if(!row.user_id||row.user_id===userId)continue;activeIds.add(row.user_id);if(!players[row.user_id])applyRemotePlayer(row);}stats();}).catch(error=>console.warn("Room player refresh failed:",error)).finally(()=>{remoteRefreshInFlight=false;});}if(remoteNow-lastRemoteCleanup>=3000){lastRemoteCleanup=remoteNow;for(const [id,p] of Object.entries(players)){if(!p.lastActivityAtMono||remoteNow-p.lastActivityAtMono>20000)removeRemotePlayer(id);}}const yawDelta=Math.atan2(Math.sin(lookYawTarget-lookYaw),Math.cos(lookYawTarget-lookYaw));lookYaw+=yawDelta*(1-Math.exp(-7*dt));move(dt);camera.x=clamp(player.x-480,0,W-960);camera.y=clamp(player.y-270,0,H-540);if(t-lastSend>80){lastSend=t;online.publishMove({x:player.x,y:player.y,facing:player.face}).then(result=>{if(result?.accepted===false&&result.position){player.x=Number(result.position.x);player.y=Number(result.position.y);}}).catch(console.error);}if(t-lastSave>10000){lastSave=t;online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp}).then(saved=>{if(saved?.display_name&&saved.display_name!==player.name){player.name=saved.display_name;$("playerName").value=player.name;persist();}}).catch(console.error);}drawWorld(dt);}else{ctx.clearRect(0,0,canvas.width,canvas.height);}requestAnimationFrame(frame);}
+function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;if(connected){const remoteNow=performance.now();if(remoteNow-lastRemoteRefresh>=5000&&!remoteRefreshInFlight){lastRemoteRefresh=remoteNow;remoteRefreshInFlight=true;online.loadRoomPlayers(ROOM).then(rows=>{const activeIds=new Set();for(const row of rows){if(!row.user_id||row.user_id===userId)continue;activeIds.add(row.user_id);applyRemotePlayer(row);}stats();}).catch(error=>console.warn("Room player refresh failed:",error)).finally(()=>{remoteRefreshInFlight=false;});}if(remoteNow-lastRemoteCleanup>=3000){lastRemoteCleanup=remoteNow;for(const [id,p] of Object.entries(players)){if(!p.lastActivityAtMono||remoteNow-p.lastActivityAtMono>20000)removeRemotePlayer(id);}}const yawDelta=Math.atan2(Math.sin(lookYawTarget-lookYaw),Math.cos(lookYawTarget-lookYaw));lookYaw+=yawDelta*(1-Math.exp(-7*dt));move(dt);camera.x=clamp(player.x-480,0,W-960);camera.y=clamp(player.y-270,0,H-540);if(t-lastSend>80){lastSend=t;online.publishMove({x:player.x,y:player.y,facing:player.face,displayName:player.name,skin:player.skin,level:player.level,experience:player.xp}).then(result=>{if(result?.accepted===false&&result.position){player.x=Number(result.position.x);player.y=Number(result.position.y);}}).catch(console.error);}if(t-lastSave>10000){lastSave=t;online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp}).then(saved=>{if(saved?.display_name&&saved.display_name!==player.name){player.name=saved.display_name;$("playerName").value=player.name;persist();}}).catch(console.error);}drawWorld(dt);}else{ctx.clearRect(0,0,canvas.width,canvas.height);}requestAnimationFrame(frame);}
 function getFriendlyConnectionError(error){
  return "خطا در برقراری ارتباط";
 }
@@ -2393,7 +2388,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=382",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=383",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
