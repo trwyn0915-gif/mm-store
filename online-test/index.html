@@ -1326,13 +1326,13 @@ roadTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 // Alpha-test the transparent edges but write depth, so terrain/other surfaces cannot flicker over the road.
 const roadMaterial3D=new THREE.MeshBasicMaterial({map:roadTexture3D,transparent:false,alphaTest:.02,side:THREE.DoubleSide,depthTest:true,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 const roadGeometry3D=new THREE.PlaneGeometry(34,9.3);
-const roadSegmentLength3D=34*3;
+const roadSegmentLength3D=34*1.8;
 for(let roadIndex3D=0;roadIndex3D<5;roadIndex3D++){
  const roadMesh3D=new THREE.Mesh(roadGeometry3D,roadMaterial3D);
- roadMesh3D.rotation.x=-Math.PI/2;
- roadMesh3D.scale.set(3,3,1);
- // Continue each section along the road's long axis (world X), not sideways across its width.
- roadMesh3D.position.set((roadIndex3D-2)*roadSegmentLength3D,.03,roadIndex3D===4?22:-22);
+ roadMesh3D.rotation.set(-Math.PI/2,Math.PI/2,0);
+ roadMesh3D.scale.set(1.8,3,1);
+ // Five connected sections now run straight ahead from the player's position toward the far boundary.
+ roadMesh3D.position.set(0,.03,-(roadIndex3D+.5)*roadSegmentLength3D);
  roadMesh3D.name="MM World Dirt Road Segment "+(roadIndex3D+1);
  scene3D.add(roadMesh3D);
 }
@@ -2460,7 +2460,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=397",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=398",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
