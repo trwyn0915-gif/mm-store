@@ -2008,26 +2008,26 @@ function move(dt){
  const dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const playerCollisionRadius=4; // 0.5 world units of player clearance.
  const canMoveTo=(x,y)=>{
+  const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
+  const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
   if(townBankCollisionBounds3D){
    const minX=townBankCollisionBounds3D.min.x-playerCollisionRadius/8;
    const maxX=townBankCollisionBounds3D.max.x+playerCollisionRadius/8;
    const minZ=townBankCollisionBounds3D.min.z-playerCollisionRadius/8;
    const maxZ=townBankCollisionBounds3D.max.z+playerCollisionRadius/8;
-   const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
-   const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
    const insideNext=worldX>minX&&worldX<maxX&&worldZ>minZ&&worldZ<maxZ;
    const insideCurrent=currentWorldX>minX&&currentWorldX<maxX&&currentWorldZ>minZ&&currentWorldZ<maxZ;
+   // If the player spawned or became trapped inside the bank bounds, allow movement
+   // until they get out; once outside, the bank blocks re-entry normally.
    if(insideNext&&!insideCurrent)return false;
-   if(insideNext&&insideCurrent){
-    const penetrationDepth=(px,pz)=>Math.min(px-minX,maxX-px,pz-minZ,maxZ-pz);
-    if(penetrationDepth(worldX,worldZ)>=penetrationDepth(currentWorldX,currentWorldZ))return false;
-   }
   }
   for(const post of townBankFrontPostColliders3D){
    const minDistance=post.radius+playerCollisionRadius/8;
    const currentDistance=Math.hypot(currentWorldX-post.x,currentWorldZ-post.z);
    const nextDistance=Math.hypot(worldX-post.x,worldZ-post.z);
-   if(nextDistance<minDistance&&nextDistance<=currentDistance)return false;
+   // Let a player already overlapping a pillar move away freely.
+   if(nextDistance<minDistance&&currentDistance>=minDistance)return false;
+   if(nextDistance<minDistance&&currentDistance<minDistance&&nextDistance<currentDistance)return false;
   }
   for(const other of Object.values(players)){
    const ox=Number(other.x),oy=Number(other.y);
@@ -2537,7 +2537,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=417",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=418",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
