@@ -1376,9 +1376,14 @@ async function loadTownBank3D(){
   const gltf=await gltfLoader.loadAsync(TOWN_BANK_ASSET_URL3D);
   const bank=gltf.scene;
   bank.name="MM World Medieval Town Bank";
-  bank.scale.setScalar(2); // Five times smaller than the previous 10x scale.
+  bank.scale.setScalar(2.5); // Slightly larger than the previous 2x scale.
   // The model's +Z entrance faces the dirt road at z=-22.
   bank.position.set(22,-0.04,-49);
+  bank.updateMatrixWorld(true);
+  const bankBounds3D=new THREE.Box3().setFromObject(bank);
+  const roadNearEdgeZ3D=-22-(9.3*3)/2;
+  bank.position.z+=roadNearEdgeZ3D-bankBounds3D.max.z;
+  bank.updateMatrixWorld(true);
   bank.rotation.y=0;
   bank.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
   scene3D.add(bank);
@@ -2495,7 +2500,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=410",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=411",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
