@@ -1401,11 +1401,14 @@ async function loadTownBank3D(){
   townBankCollisionBounds3D.min.z+=0.2;
   // Stop at the porch line so the central front approach remains accessible.
   townBankCollisionBounds3D.max.z-=Math.max(1.15,bankSize3D.z*0.12);
-  // Solid circular colliders for both visible front porch support pillars.
-  const postFrontZ3D=bankBounds3D.max.z-Math.min(0.35,bankSize3D.z*0.06);
+  // Two rectangular support-post colliders, placed on the road-facing edge.
+  // Rectangles are more reliable than small circles for narrow square pillars.
+  const postFrontZ3D=bankBounds3D.max.z-Math.min(0.2,bankSize3D.z*0.025);
+  const postHalfWidth3D=Math.max(0.48,bankSize3D.x*0.035);
+  const postDepth3D=Math.max(0.55,bankSize3D.z*0.025);
   townBankFrontPostColliders3D=[
-   {x:bankBounds3D.min.x+bankSize3D.x*0.16,z:postFrontZ3D,radius:0.8},
-   {x:bankBounds3D.max.x-bankSize3D.x*0.16,z:postFrontZ3D,radius:0.8}
+   {minX:bankBounds3D.min.x+bankSize3D.x*0.16-postHalfWidth3D,maxX:bankBounds3D.min.x+bankSize3D.x*0.16+postHalfWidth3D,minZ:postFrontZ3D-postDepth3D,maxZ:postFrontZ3D+postDepth3D},
+   {minX:bankBounds3D.max.x-bankSize3D.x*0.16-postHalfWidth3D,maxX:bankBounds3D.max.x-bankSize3D.x*0.16+postHalfWidth3D,minZ:postFrontZ3D-postDepth3D,maxZ:postFrontZ3D+postDepth3D}
   ];
   bank.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
   scene3D.add(bank);
@@ -2013,32 +2016,28 @@ function move(dt){
  const speed=40.55265,worldSpeed=speed/8;
  const dx=(Math.sin(lookYaw)*smoothForward+Math.cos(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
- const playerCollisionRadius=8; // 1.0 world unit of clearance, matching the character footprint.
+ const playerCollisionRadius=12; // 1.5 world units; cover the visible character footprint.
  const canMoveTo=(x,y)=>{
   const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
   const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
+  const radius=playerCollisionRadius/8;
+  const overlaps=(px,pz,box)=>px>box.minX-radius&&px<box.maxX+radius&&pz>box.minZ-radius&&pz<box.maxZ+radius;
+  const movingOut=(px,pz,cx,cz,box)=>{
+   const currentDepth=Math.min(cx-(box.minX-radius),(box.maxX+radius)-cx,cz-(box.minZ-radius),(box.maxZ+radius)-cz);
+   const nextDepth=Math.min(px-(box.minX-radius),(box.maxX+radius)-px,pz-(box.minZ-radius),(box.maxZ+radius)-pz);
+   return nextDepth<currentDepth;
+  };
   if(townBankCollisionBounds3D){
-   const minX=townBankCollisionBounds3D.min.x-playerCollisionRadius/8;
-   const maxX=townBankCollisionBounds3D.max.x+playerCollisionRadius/8;
-   const minZ=townBankCollisionBounds3D.min.z-playerCollisionRadius/8;
-   const maxZ=townBankCollisionBounds3D.max.z+playerCollisionRadius/8;
-   const insideNext=worldX>minX&&worldX<maxX&&worldZ>minZ&&worldZ<maxZ;
-   const insideCurrent=currentWorldX>minX&&currentWorldX<maxX&&currentWorldZ>minZ&&currentWorldZ<maxZ;
-   // Restore solid bank-body collision. If already inside due to a saved
-   // position or a prior collision bug, only allow movement that approaches an exit.
-   if(insideNext&&!insideCurrent)return false;
-   if(insideNext&&insideCurrent){
-    const exitDepth=(px,pz)=>Math.min(px-minX,maxX-px,pz-minZ,maxZ-pz);
-    if(exitDepth(worldX,worldZ)>=exitDepth(currentWorldX,currentWorldZ))return false;
-   }
+   const body={
+    minX:townBankCollisionBounds3D.min.x,maxX:townBankCollisionBounds3D.max.x,
+    minZ:townBankCollisionBounds3D.min.z,maxZ:townBankCollisionBounds3D.max.z
+   };
+   if(overlaps(worldX,worldZ,body)&&!overlaps(currentWorldX,currentWorldZ,body))return false;
+   if(overlaps(worldX,worldZ,body)&&overlaps(currentWorldX,currentWorldZ,body)&&!movingOut(worldX,worldZ,currentWorldX,currentWorldZ,body))return false;
   }
   for(const post of townBankFrontPostColliders3D){
-   const minDistance=post.radius+playerCollisionRadius/8;
-   const currentDistance=Math.hypot(currentWorldX-post.x,currentWorldZ-post.z);
-   const nextDistance=Math.hypot(worldX-post.x,worldZ-post.z);
-   // Let a player already overlapping a pillar move away freely.
-   if(nextDistance<minDistance&&currentDistance>=minDistance)return false;
-   if(nextDistance<minDistance&&currentDistance<minDistance&&nextDistance<currentDistance)return false;
+   if(overlaps(worldX,worldZ,post)&&!overlaps(currentWorldX,currentWorldZ,post))return false;
+   if(overlaps(worldX,worldZ,post)&&overlaps(currentWorldX,currentWorldZ,post)&&!movingOut(worldX,worldZ,currentWorldX,currentWorldZ,post))return false;
   }
   for(const other of Object.values(players)){
    const ox=Number(other.x),oy=Number(other.y);
@@ -2548,7 +2547,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=423",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=424",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
