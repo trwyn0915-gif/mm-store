@@ -309,14 +309,11 @@ export function createRipOnline() {
     } catch (error) {
       const detail = String(error?.message || "");
       if (/too frequent/i.test(detail)) return { accepted: true, skipped: true };
-      console.warn("Server rejected player movement:", error);
-      try {
-        const authoritative = await loadCharacter();
-        return { accepted: false, position: authoritative };
-      } catch (readError) {
-        console.warn("Could not reload authoritative player position:", readError);
-        return { accepted: false };
-      }
+      // Keep local movement responsive when a position write fails.
+      // Reloading the database here can return an older saved position and
+      // snap the moving player backwards; the next movement tick retries.
+      console.warn("Position save failed; keeping local movement and retrying:", error);
+      return { accepted: true, skipped: true, persistenceFailed: true };
     } finally {
       positionPersistInFlight = false;
     }
