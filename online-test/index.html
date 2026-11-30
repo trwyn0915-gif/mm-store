@@ -1259,12 +1259,13 @@ roadTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 // Alpha-test the transparent edges but write depth, so terrain/other surfaces cannot flicker over the road.
 const roadMaterial3D=new THREE.MeshBasicMaterial({map:roadTexture3D,transparent:false,alphaTest:.02,side:THREE.DoubleSide,depthTest:true,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 const roadGeometry3D=new THREE.PlaneGeometry(34,9.3);
-const roadSegmentLength3D=9.3*3;
+const roadSegmentLength3D=34*3;
 for(let roadIndex3D=0;roadIndex3D<5;roadIndex3D++){
  const roadMesh3D=new THREE.Mesh(roadGeometry3D,roadMaterial3D);
  roadMesh3D.rotation.x=-Math.PI/2;
  roadMesh3D.scale.set(3,3,1);
- roadMesh3D.position.set(0,.03,-22+roadIndex3D*roadSegmentLength3D);
+ // Continue each section along the road's long axis (world X), not sideways across its width.
+ roadMesh3D.position.set(roadIndex3D*roadSegmentLength3D,.03,-22);
  roadMesh3D.name="MM World Dirt Road Segment "+(roadIndex3D+1);
  scene3D.add(roadMesh3D);
 }
@@ -2332,7 +2333,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=376",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=377",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
