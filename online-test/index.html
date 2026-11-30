@@ -1373,6 +1373,7 @@ const TOWN_BANK_ASSET_URL3D="https://cdn.3dassets.dev/assets/28750/v1/model.glb"
 let townBankMixer3D=null;
 let townBankCollisionBounds3D=null;
 let townBankFrontPostColliders3D=[];
+let townBankMeshColliders3D=[];
 async function loadTownBank3D(){
  try{
   const gltf=await gltfLoader.loadAsync(TOWN_BANK_ASSET_URL3D);
