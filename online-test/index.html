@@ -1381,7 +1381,7 @@ async function loadTownBank3D(){
   bank.position.set(22,-0.04,-49);
   bank.updateMatrixWorld(true);
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
-  const roadNearEdgeZ3D=-22-(9.3*3)/2+0.4; // Move the bank 0.4 world units toward the road.
+  const roadNearEdgeZ3D=-22-(9.3*3)/2+1.4; // Move the bank 1.0 additional world unit toward the road.
   bank.position.z+=roadNearEdgeZ3D-bankBounds3D.max.z;
   bank.updateMatrixWorld(true);
   bank.rotation.y=0;
@@ -2500,7 +2500,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=412",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=413",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
