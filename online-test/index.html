@@ -1251,51 +1251,6 @@ const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp
 
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.04;scene3D.add(ground3D);
 
-// MM_WORLD_CENTRAL_ROUNDABOUT: central four-way road circle; keep the island open for the future tower.
-const mmRoundabout3D=new THREE.Group();
-const mmRoadMat3D=new THREE.MeshStandardMaterial({color:0x343b40,roughness:1});
-const mmRoadMark3D=new THREE.MeshStandardMaterial({color:0xe8e4d7,roughness:1});
-const mmCurbMat3D=new THREE.MeshStandardMaterial({color:0xc6c4b8,roughness:.92});
-const mmIslandMat3D=new THREE.MeshStandardMaterial({color:0x568b43,roughness:1});
-function mmRoadPlane3D(width,length,x,z,rotationY=0){
- const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,length),mmRoadMat3D);
- mesh.rotation.x=-Math.PI/2;mesh.rotation.y=rotationY;mesh.position.set(x,.012,z);
- mmRoundabout3D.add(mesh);return mesh;
-}
-// Four approach roads stop at the circular lane and leave the central island clear.
-mmRoadPlane3D(7,22,0,22);
-mmRoadPlane3D(7,22,0,-22);
-mmRoadPlane3D(7,22,22,0,Math.PI/2);
-mmRoadPlane3D(7,22,-22,0,Math.PI/2);
-// Continuous asphalt ring around the future landmark island.
-const mmRoundLane3D=new THREE.Mesh(new THREE.RingGeometry(6.7,12.1,128),mmRoadMat3D);
-mmRoundLane3D.rotation.x=-Math.PI/2;mmRoundLane3D.position.y=.018;mmRoundabout3D.add(mmRoundLane3D);
-for(const radius of [6.68,12.12]){
- const edge=new THREE.Mesh(new THREE.TorusGeometry(radius,.105,8,128),mmCurbMat3D);
- edge.rotation.x=Math.PI/2;edge.position.y=.07;mmRoundabout3D.add(edge);
-}
-const mmIsland3D=new THREE.Mesh(new THREE.CylinderGeometry(6.45,6.45,.18,96),mmIslandMat3D);
-mmIsland3D.position.y=.04;mmRoundabout3D.add(mmIsland3D);
-const mmIslandRim3D=new THREE.Mesh(new THREE.TorusGeometry(6.42,.16,10,96),mmCurbMat3D);
-mmIslandRim3D.rotation.x=Math.PI/2;mmIslandRim3D.position.y=.15;mmRoundabout3D.add(mmIslandRim3D);
-// Short center dashes on the four approach lanes, outside the circle.
-function mmLaneDash3D(x,z,rotationY=0){
- const dash=new THREE.Mesh(new THREE.BoxGeometry(.14,.025,1.15),mmRoadMark3D);
- dash.position.set(x,.045,z);dash.rotation.y=rotationY;mmRoundabout3D.add(dash);
-}
-for(const sign of [-1,1]){
- for(let i=0;i<7;i++){
-  const offset=14.2+i*2.15;
-  mmLaneDash3D(0,sign*offset);
-  mmLaneDash3D(sign*offset,0,Math.PI/2);
- }
-}
-mmRoundabout3D.name="MM World Central Roundabout";
-mmRoundabout3D.scale.set(3,1,3); // Triple the roundabout footprint while preserving vertical proportions.
-mmRoundabout3D.position.y=.01; // Raise the road assembly by one centimeter.
-scene3D.add(mmRoundabout3D);
-
-
 let skyDome3D=null;
 fetch("./assets/mm-world-clear-sky.webp.b64?v=153").then(response=>{if(!response.ok)throw new Error("Clear sky panorama file unavailable");return response.text();}).then(encoded=>{
  const skyImage3D=new Image();
@@ -2359,7 +2314,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=367",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=368",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
