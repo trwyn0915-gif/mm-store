@@ -1384,9 +1384,14 @@ async function loadTownBank3D(){
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
   const roadNearEdgeZ3D=-22-(9.3*3)/2+2.9; // Move the bank 1.5 additional world units toward the road.
   bank.position.z+=roadNearEdgeZ3D-bankBounds3D.max.z;
-  bank.position.y-=1.3; // Raise the bank 0.2 world units from its previous position.
+  bank.position.y-=1.1; // Raise the bank another 0.2 world units.
   bank.updateMatrixWorld(true);
   townBankCollisionBounds3D=new THREE.Box3().setFromObject(bank);
+  // Trim roof/ornament overhang from the walk-blocking footprint.
+  townBankCollisionBounds3D.min.x+=0.65;
+  townBankCollisionBounds3D.max.x-=0.65;
+  townBankCollisionBounds3D.min.z+=0.65;
+  townBankCollisionBounds3D.max.z-=0.65;
   bank.rotation.y=0;
   bank.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
   scene3D.add(bank);
@@ -1993,7 +1998,7 @@ function move(dt){
  const speed=40.55265,worldSpeed=speed/8;
  const dx=(Math.sin(lookYaw)*smoothForward+Math.cos(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
- const playerCollisionRadius=10;
+ const playerCollisionRadius=4; // 0.5 world units of player clearance.
  const canMoveTo=(x,y)=>{
   if(townBankCollisionBounds3D){
    const minX=townBankCollisionBounds3D.min.x-playerCollisionRadius/8;
@@ -2518,7 +2523,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=415",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=416",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
