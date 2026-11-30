@@ -61,8 +61,7 @@ export function createRipOnline() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo,
-        queryParams: { prompt: "select_account" }
+        redirectTo
       }
     });
     if (error) throw error;
