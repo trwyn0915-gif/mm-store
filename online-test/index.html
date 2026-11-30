@@ -1201,7 +1201,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
    <section class="bank-view" id="bankIdView">
     <div class="bank-id-form">
      <label for="bankIdInput">شناسه بازیکن مقصد</label>
-     <input id="bankIdInput" type="text" inputmode="text" autocomplete="off" maxlength="40" placeholder="MM_0000000061">
+     <input id="bankIdInput" type="text" inputmode="text" autocomplete="off" maxlength="40" placeholder="MM-00000061">
      <button type="button" class="bank-primary" id="bankLookupButton">بررسی شناسه</button>
      <div class="bank-message" id="bankLookupMessage" role="status"></div>
     </div>
@@ -2798,7 +2798,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=433",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=434",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
