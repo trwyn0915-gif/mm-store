@@ -1376,7 +1376,7 @@ async function loadTownBank3D(){
   const gltf=await gltfLoader.loadAsync(TOWN_BANK_ASSET_URL3D);
   const bank=gltf.scene;
   bank.name="MM World Medieval Town Bank";
-  bank.scale.setScalar(10); // Ten times the original model size.
+  bank.scale.setScalar(2); // Five times smaller than the previous 10x scale.
   // The model's +Z entrance faces the dirt road at z=-22.
   bank.position.set(22,-0.04,-49);
   bank.rotation.y=0;
