@@ -1091,6 +1091,53 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 @media(max-width:520px){
   #hudWallet.hud-wallet strong{letter-spacing:-0.7px!important}
 }
+
+/* MM World bank and secure coin-transfer interface. */
+.bank-interact{position:absolute;right:clamp(22px,7vw,110px);top:43%;width:78px;height:78px;display:flex;align-items:center;justify-content:center;padding:0;border:3px solid #dce8f4;border-radius:50%;background:#102b3de8;box-shadow:0 6px 22px #0008;color:#fff;pointer-events:auto;touch-action:manipulation;z-index:620}
+.bank-interact svg{width:48px;height:48px;display:block;filter:drop-shadow(0 2px 2px #0008)}
+.bank-interact[hidden]{display:none!important}
+.bank-overlay{position:fixed;inset:0;z-index:24000;display:none;align-items:center;justify-content:center;padding:clamp(8px,2vw,22px);background:linear-gradient(180deg,#13045beF,#6522aeeF 48%,#17094dF);direction:rtl;color:#fff}
+.bank-overlay.open{display:flex!important}
+.bank-dialog{width:min(1080px,97vw);height:min(760px,94dvh);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #bba8ef66;border-radius:22px;background:linear-gradient(160deg,#37158e,#7b39d4 52%,#251078);box-shadow:0 20px 70px #080021aa}
+.bank-header{position:relative;display:grid;grid-template-columns:58px 1fr auto;align-items:center;gap:12px;padding:14px 18px}
+.bank-header h2{margin:0;text-align:center;font-size:clamp(19px,3vw,27px);font-weight:950}
+.bank-back{width:52px;height:48px;padding:0;border:1px solid #777;border-radius:12px;background:#28333a;color:#fff;font-size:30px;line-height:1}
+.bank-balance{display:flex;align-items:center;gap:7px;padding:8px 13px;border:1px solid #080808;border-radius:30px;background:#171717;font-size:16px;font-weight:950;white-space:nowrap}
+.bank-balance svg{width:26px;height:26px}
+.bank-own-id{display:flex;align-items:center;justify-content:center;gap:10px;padding:4px 16px 12px;font-weight:850}
+.bank-own-id code{padding:7px 12px;border-radius:10px;background:#fff;color:#161616;font:900 15px monospace;direction:ltr}
+.bank-own-id button{padding:6px 12px;background:#1e1e1e;border:1px solid #bbb}
+.bank-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:8px clamp(10px,4vw,36px) 12px}
+.bank-tab{min-height:56px;padding:8px;border:1px solid #241047;border-radius:7px;background:#003900;color:#fff;font-size:clamp(12px,1.8vw,18px);font-weight:950;text-shadow:1px 2px 2px #000}
+.bank-tab.active{background:#08c900;color:#fff}
+.bank-content{flex:1;min-height:0;overflow:auto;padding:0 clamp(10px,4vw,36px) 18px}
+.bank-view{display:none;min-height:100%}
+.bank-view.active{display:block}
+.bank-list{display:flex;flex-direction:column;gap:7px}
+.bank-row{display:grid;grid-template-columns:minmax(90px,1fr) minmax(90px,1fr) minmax(88px,140px);align-items:center;gap:10px;min-height:76px;padding:10px 14px;border-radius:24px;background:#1e1e1e;color:#fff}
+.bank-row .bank-username{grid-column:1;grid-row:1;text-align:right;font-size:clamp(13px,1.8vw,19px);font-weight:900;overflow-wrap:anywhere}
+.bank-row .bank-character{grid-column:2;grid-row:1;text-align:center;font-size:clamp(14px,1.9vw,20px);font-weight:950;overflow-wrap:anywhere}
+.bank-row .bank-action{grid-column:3;grid-row:1;min-height:48px;background:#579900;border:2px solid #c9d6b7;border-radius:9px;color:#fff;font-weight:950;font-size:16px}
+.bank-empty{padding:34px 14px;text-align:center;color:#f1e7ff;font-weight:850;font-size:16px}
+.bank-id-form{width:min(540px,100%);margin:28px auto;display:flex;flex-direction:column;gap:16px}
+.bank-id-form label,.bank-amount-form label{font-size:clamp(15px,2vw,19px);font-weight:950;text-align:center}
+.bank-id-form input,.bank-amount-form input{width:100%;min-height:66px;padding:12px 16px;border:2px solid #20152b;border-radius:10px;background:#fff;color:#151515;text-align:center;font-size:clamp(17px,2.4vw,23px);font-weight:850}
+.bank-primary{width:min(230px,100%);min-height:52px;align-self:center;background:#579900;border:2px solid #c5d7a8;border-radius:9px;color:#fff;font-size:18px;font-weight:950}
+.bank-target-card{margin:16px auto 0;padding:13px 18px;width:min(540px,100%);border-radius:16px;background:#1e1e1e;text-align:center;font-weight:900;line-height:1.9}
+.bank-amount-form{width:min(540px,100%);margin:16px auto;display:flex;flex-direction:column;gap:12px}
+.bank-fee-preview{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-weight:900}
+.bank-fee-preview span{padding:10px;border-radius:10px;background:#210b58}
+.bank-total{grid-column:1/-1;padding:12px;border-radius:10px;background:#1c1742;font-size:19px}
+.bank-message{min-height:28px;margin:6px auto 0;text-align:center;font-weight:900;color:#fff}
+.bank-message.error{color:#ffe0e0}
+.bank-history-row{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:13px 16px;border-radius:18px;background:#1e1e1e}
+.bank-history-row strong{font-size:15px}
+.bank-history-row small{color:#ded3ef;font-size:12px}
+.bank-history-row b{grid-column:2;grid-row:1/3;color:#b8ff76;font-size:18px;white-space:nowrap}
+.bank-subhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:10px 0 14px;font-weight:950}
+.bank-back-to-tabs{padding:7px 14px;border-radius:9px;background:#26202f}
+@media(max-width:600px){.bank-dialog{width:100%;height:100%;max-height:100dvh;border-radius:0}.bank-header{padding:10px 9px;grid-template-columns:46px 1fr auto;gap:5px}.bank-back{width:42px;height:42px}.bank-balance{padding:6px 8px;font-size:13px}.bank-balance svg{width:21px;height:21px}.bank-tab{min-height:52px;font-size:12px;padding:5px}.bank-row{grid-template-columns:minmax(75px,1fr) minmax(75px,1fr) 82px;min-height:67px;padding:8px 9px;gap:5px;border-radius:18px}.bank-row .bank-action{min-height:42px;font-size:14px}.bank-row .bank-username,.bank-row .bank-character{font-size:13px}.bank-content{padding:0 9px 14px}.bank-id-form{margin:20px auto}.bank-own-id{font-size:12px}.bank-own-id code{font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -1123,6 +1170,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
   <div class="side-controls"><button class="game-btn icon-chat-button" id="quickChat" aria-label="چت"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#122b35"/><path d="M14 30Q14 17 29 17H71Q86 17 86 32V59Q86 74 71 74H49L31 89V74Q14 72 14 57Z" fill="#fff"/><circle cx="37" cy="46" r="4.8" fill="#122b35"/><circle cx="50" cy="46" r="4.8" fill="#122b35"/><circle cx="63" cy="46" r="4.8" fill="#122b35"/></svg></button><button class="game-btn" id="openShop" aria-label="فروشگاه کاراکترها">فروشگاه</button></div>
   <div class="joy-base" id="joystick" aria-label="جوی‌استیک حرکت"><div class="joy-knob" id="joyKnob"></div></div>
   <div class="right-controls"></div>
+  <button type="button" class="bank-interact" id="bankInteract" aria-label="تعامل با بانک" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M25 5c-3 0-5 2-5 5v22l-3-4c-2-3-6-3-8-1-2 2-2 5 0 8l11 17c2 4 6 6 11 6h8c9 0 16-7 16-16V29c0-3-2-5-5-5-2 0-4 1-5 3v-4c0-3-2-5-5-5-2 0-4 1-5 3V10c0-3-2-5-5-5s-5 2-5 5v21-21c0-3-2-5-5-5z" fill="#fff" stroke="#111923" stroke-width="3" stroke-linejoin="round"/></svg></button>
  </div>
 </div>
 <div class="bottom">
@@ -1133,6 +1181,50 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 <div class="foot">MM WORLD · دنیای مشترک آنلاین · اطلاعات اتصال از Supabase Realtime</div>
 </main>
 <div id="characterShop" class="shop-overlay" aria-hidden="true"><section class="shop-dialog" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-head"><h2 id="shopTitle">فروشگاه کاراکترها</h2><strong class="shop-balance">سکه: <span id="shopCoins">۰</span></strong><button type="button" class="shop-close" id="closeShop">بستن</button></div><div class="shop-grid" id="shopItems"></div><p class="shop-note">ربات کاراکتر رایگان و پیش‌فرض است. برای خرید کاراکترهای دیگر از سکه‌های بازی استفاده کن.</p></section></div>
+
+<div id="bankTransfer" class="bank-overlay" aria-hidden="true">
+ <section class="bank-dialog" role="dialog" aria-modal="true" aria-labelledby="bankTitle">
+  <header class="bank-header">
+   <button type="button" class="bank-back" id="bankClose" aria-label="بستن">‹</button>
+   <h2 id="bankTitle">انتقال سکه</h2>
+   <strong class="bank-balance"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#ffcf22" stroke="#e99b00" stroke-width="3"/><circle cx="32" cy="32" r="22" fill="#f5a900" stroke="#ffe36b" stroke-width="3"/><path d="M32 13l5.6 11.4 12.6 1.8-9.1 8.9 2.2 12.6L32 41.8l-11.3 5.9 2.2-12.6-9.1-8.9 12.6-1.8Z" fill="#fff08a" stroke="#d98500" stroke-width="1.5"/></svg><span id="bankBalance">۰</span></strong>
+  </header>
+  <div class="bank-own-id" id="bankOwnIdWrap" hidden>شناسه شما <code id="bankOwnId">—</code><button type="button" id="bankCopyId">کپی</button></div>
+  <nav class="bank-tabs" id="bankTabs">
+   <button type="button" class="bank-tab active" data-bank-tab="online">واریز به بازیکنان آنلاین</button>
+   <button type="button" class="bank-tab" data-bank-tab="id">واریز با شناسه</button>
+   <button type="button" class="bank-tab" data-bank-tab="history">تاریخچه انتقال</button>
+  </nav>
+  <div class="bank-content">
+   <section class="bank-view active" id="bankOnlineView"><div class="bank-list" id="bankOnlineList"><div class="bank-empty">در حال دریافت بازیکنان آنلاین...</div></div></section>
+   <section class="bank-view" id="bankIdView">
+    <div class="bank-id-form">
+     <label for="bankIdInput">شناسه بازیکن مقصد</label>
+     <input id="bankIdInput" type="text" inputmode="text" autocomplete="off" maxlength="40" placeholder="MM_0000000061">
+     <button type="button" class="bank-primary" id="bankLookupButton">بررسی شناسه</button>
+     <div class="bank-message" id="bankLookupMessage" role="status"></div>
+    </div>
+   </section>
+   <section class="bank-view" id="bankHistoryView"><div class="bank-list" id="bankHistoryList"><div class="bank-empty">در حال دریافت تاریخچه...</div></div></section>
+   <section class="bank-view" id="bankAmountView">
+    <div class="bank-subhead"><button type="button" class="bank-back-to-tabs" id="bankAmountBack">بازگشت</button><strong>انتقال سکه</strong><span></span></div>
+    <div class="bank-target-card" id="bankTargetCard"></div>
+    <div class="bank-amount-form">
+     <label for="bankAmountInput">مقدار سکه دریافتی</label>
+     <input id="bankAmountInput" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="مقدار">
+     <div class="bank-fee-preview">
+      <span>مالیات ۱۰٪ <b id="bankTaxPreview">۰</b></span>
+      <span>دریافتی <b id="bankReceivePreview">۰</b></span>
+      <strong class="bank-total">مجموع پرداخت شما: <b id="bankTotalPreview">۰</b> سکه</strong>
+     </div>
+     <button type="button" class="bank-primary" id="bankSubmitTransfer">انتقال</button>
+     <div class="bank-message" id="bankTransferMessage" role="status"></div>
+    </div>
+   </section>
+  </div>
+ </section>
+</div>
+
 <div id="exitConfirm" class="exit-overlay" aria-hidden="true">
  <div class="exit-dialog" role="dialog" aria-modal="true" aria-labelledby="exitTitle" aria-describedby="exitMessage">
   <button type="button" id="stayInGame" class="exit-stay" aria-label="بستن پنجره و ادامه بازی">×</button>
@@ -1228,7 +1320,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");let waitTimer=null;let moduleError=null;const status=document.getElementById("status");const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;if(startButton){startButton.disabled=false;startButton.textContent="شروع بازی";}};const fail=(message,error)=>{moduleError=error||new Error(message);if(window.__mmStartRequested){window.__mmStartRequested=false;reset();}if(status)status.textContent=message;console.error("MM World module startup failed:",error||message);};startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}if(moduleError){if(status)status.textContent="فایل‌های بازی بارگذاری نشدند؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.";return;}window.__mmStartRequested=true;startButton.disabled=false;startButton.textContent="در حال آماده‌سازی بازی...";if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested)fail("بارگذاری موتور بازی بیش از حد طول کشید؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.");},20000);});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(event.target&&event.target!==window)return;fail("خطا در بارگذاری فایل‌های بازی؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);});window.addEventListener("unhandledrejection",event=>{if(window.__mmStartRequested)fail("بارگذاری فایل‌های بازی یا سرویس ورود ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.reason);});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=50";
+import { createRipOnline } from "../online/multiplayer.js?v=51";
 import { SUPABASE_URL } from "../online/config.js";
 async function importThreeModule(path){
  try{return await import("https://cdn.jsdelivr.net/npm/three@0.160.0/"+path);}
@@ -1374,6 +1466,8 @@ let townBankMixer3D=null;
 let townBankCollisionBounds3D=null;
 let townBankFrontPostColliders3D=[];
 let townBankMeshColliders3D=[];
+let townBankInteractionPoint3D=null;
+let isNearTownBank3D=false;
 async function loadTownBank3D(){
  try{
   const gltf=await gltfLoader.loadAsync(TOWN_BANK_ASSET_URL3D);
@@ -1392,6 +1486,8 @@ async function loadTownBank3D(){
   // Recalculate bounds AFTER the final position and rotation so collision
   // geometry follows the visible bank instead of its original load position.
   bankBounds3D.setFromObject(bank);
+  const bankCenterForInteraction3D=bankBounds3D.getCenter(new THREE.Vector3());
+  townBankInteractionPoint3D={x:bankCenterForInteraction3D.x,z:bankBounds3D.max.z+2.6};
   // Build ground-level colliders from each visible mesh separately.
   // This preserves real gaps (including the entrance) instead of blocking
   // the entire bank with one oversized rectangle.
@@ -1645,6 +1741,156 @@ function applyEconomy(data){
 }
 function openCharacterShop(){renderCharacterShop();$("characterShop").classList.add("open");$("characterShop").setAttribute("aria-hidden","false");}
 function closeCharacterShop(){$("characterShop").classList.remove("open");$("characterShop").setAttribute("aria-hidden","true");}
+
+let bankSelectedRecipient=null;
+let bankOwnPlayerId="";
+let bankPendingRequest=null;
+let bankActiveTab="online";
+const bankNumber=value=>new Intl.NumberFormat("fa-IR").format(Math.max(0,Number(value)||0));
+function setBankMessage(id,message,isError=false){const node=$(id);if(!node)return;node.textContent=message||"";node.classList.toggle("error",!!isError);}
+function setBankTab(tab){
+ bankActiveTab=tab;
+ $("bankTabs").hidden=false;
+ $("bankOwnIdWrap").hidden=tab!=="id";
+ $("bankAmountView").classList.remove("active");
+ for(const node of document.querySelectorAll("[data-bank-tab]"))node.classList.toggle("active",node.dataset.bankTab===tab);
+ $("bankOnlineView").classList.toggle("active",tab==="online");
+ $("bankIdView").classList.toggle("active",tab==="id");
+ $("bankHistoryView").classList.toggle("active",tab==="history");
+ if(tab==="online")loadBankOnlinePlayers();
+ if(tab==="history")loadBankHistory();
+}
+function createBankRequestId(){
+ if(crypto?.randomUUID)return crypto.randomUUID();
+ const bytes=new Uint8Array(16);crypto.getRandomValues(bytes);
+ bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+ return [...bytes].map((b,i)=>([4,6,8,10].includes(i)?"-":"")+b.toString(16).padStart(2,"0")).join("");
+}
+async function ensureBankOwnId(){
+ if(bankOwnPlayerId)return bankOwnPlayerId;
+ bankOwnPlayerId=await online.loadPlayerId();
+ if(!bankOwnPlayerId)throw new Error("شناسه بازیکن از سرور دریافت نشد.");
+ $("bankOwnId").textContent=bankOwnPlayerId;
+ return bankOwnPlayerId;
+}
+function renderBankRecipientRow(recipient){
+ const row=document.createElement("article");row.className="bank-row";
+ const username=document.createElement("span");username.className="bank-username";username.textContent=recipient.display_name||"بازیکن";
+ const character=document.createElement("strong");character.className="bank-character";character.textContent=CHARACTER_NAMES[recipient.character_id]||"کاراکتر";
+ const action=document.createElement("button");action.type="button";action.className="bank-action";action.textContent="واریز";
+ action.addEventListener("click",()=>selectBankRecipient(recipient));
+ row.append(action,character,username);return row;
+}
+async function loadBankOnlinePlayers(){
+ const list=$("bankOnlineList");list.replaceChildren();
+ const loading=document.createElement("div");loading.className="bank-empty";loading.textContent="در حال دریافت بازیکنان آنلاین...";list.append(loading);
+ try{
+  const recipients=await online.loadTransferRecipients();
+  list.replaceChildren();
+  if(!recipients.length){const empty=document.createElement("div");empty.className="bank-empty";empty.textContent="در حال حاضر بازیکن آنلاین دیگری در سرور نیست.";list.append(empty);return;}
+  recipients.forEach(item=>list.append(renderBankRecipientRow(item)));
+ }catch(error){console.warn("Could not load online transfer recipients:",error);list.replaceChildren();const empty=document.createElement("div");empty.className="bank-empty";empty.textContent="دریافت بازیکنان آنلاین ناموفق بود. دوباره صفحه را باز کن.";list.append(empty);}
+}
+async function loadBankHistory(){
+ const list=$("bankHistoryList");list.replaceChildren();
+ const loading=document.createElement("div");loading.className="bank-empty";loading.textContent="در حال دریافت تاریخچه...";list.append(loading);
+ try{
+  const rows=await online.loadTransferHistory(100);list.replaceChildren();
+  if(!rows.length){const empty=document.createElement("div");empty.className="bank-empty";empty.textContent="هنوز انتقالی انجام نداده‌ای.";list.append(empty);return;}
+  rows.forEach(item=>{
+   const row=document.createElement("article");row.className="bank-history-row";
+   const title=document.createElement("strong");title.textContent=(item.recipient_display_name||"بازیکن")+" · "+item.recipient_player_id;
+   const meta=document.createElement("small");meta.textContent="دریافتی "+bankNumber(item.amount)+" · مالیات "+bankNumber(item.tax_amount)+" · "+new Date(item.created_at).toLocaleString("fa-IR");
+   const amount=document.createElement("b");amount.textContent="−"+bankNumber(item.total_debited);
+   row.append(title,meta,amount);list.append(row);
+  });
+ }catch(error){console.warn("Could not load coin transfer history:",error);list.replaceChildren();const empty=document.createElement("div");empty.className="bank-empty";empty.textContent="تاریخچه فعلاً در دسترس نیست.";list.append(empty);}
+}
+function selectBankRecipient(recipient){
+ bankSelectedRecipient=recipient;
+ bankPendingRequest=null;
+ $("bankTabs").hidden=true;
+ $("bankOnlineView").classList.remove("active");$("bankIdView").classList.remove("active");$("bankHistoryView").classList.remove("active");
+ $("bankOwnIdWrap").hidden=true;
+ $("bankAmountView").classList.add("active");
+ $("bankTargetCard").textContent=(recipient.display_name||"بازیکن")+" · "+(CHARACTER_NAMES[recipient.character_id]||"کاراکتر")+" · "+recipient.player_id;
+ $("bankAmountInput").value="";
+ updateBankAmountPreview();
+ setBankMessage("bankTransferMessage","");
+ setTimeout(()=>$("bankAmountInput").focus({preventScroll:true}),80);
+}
+function updateBankAmountPreview(){
+ const raw=Number($("bankAmountInput").value);
+ const amount=Number.isSafeInteger(raw)&&raw>0&&raw<=1000000?raw:0;
+ const tax=amount?Math.ceil(amount*.10):0;
+ $("bankTaxPreview").textContent=bankNumber(tax);
+ $("bankReceivePreview").textContent=bankNumber(amount);
+ $("bankTotalPreview").textContent=bankNumber(amount+tax);
+ if(bankPendingRequest&&(bankPendingRequest.amount!==amount||bankPendingRequest.playerId!==bankSelectedRecipient?.player_id))bankPendingRequest=null;
+}
+function bankTransferErrorMessage(error){
+ const detail=String(error?.message||"");
+ if(/Not enough coins/i.test(detail))return "موجودی کافی نیست؛ مالیات ۱۰ درصد هم محاسبه می‌شود.";
+ if(/Player ID was not found/i.test(detail))return "شناسه بازیکن پیدا نشد.";
+ if(/cannot transfer coins to yourself/i.test(detail))return "نمی‌توانی به خودت سکه واریز کنی.";
+ if(/wait before/i.test(detail))return "برای انتقال بعدی یک لحظه صبر کن.";
+ if(/Invalid player ID/i.test(detail))return "قالب شناسه معتبر نیست.";
+ if(/Authentication required|JWT|session/i.test(detail))return "نشست ورود معتبر نیست؛ دوباره وارد بازی شو.";
+ return "انتقال انجام نشد؛ هیچ سکه‌ای از حسابت کم نشده است.";
+}
+async function submitBankTransfer(){
+ if(!connected||!online||!bankSelectedRecipient){setBankMessage("bankTransferMessage","اتصال بازی برقرار نیست.",true);return;}
+ const amount=Number($("bankAmountInput").value);
+ if(!Number.isSafeInteger(amount)||amount<1||amount>1000000){setBankMessage("bankTransferMessage","مقدار باید بین ۱ تا ۱٬۰۰۰٬۰۰۰ سکه باشد.",true);return;}
+ const btn=$("bankSubmitTransfer");btn.disabled=true;setBankMessage("bankTransferMessage","در حال بررسی و ثبت امن انتقال...");
+ if(!bankPendingRequest||bankPendingRequest.amount!==amount||bankPendingRequest.playerId!==bankSelectedRecipient.player_id){
+  bankPendingRequest={requestId:createBankRequestId(),amount,playerId:bankSelectedRecipient.player_id};
+ }
+ try{
+  const result=await online.transferCoins(bankSelectedRecipient.player_id,amount,bankPendingRequest.requestId);
+  if(!result?.success||!Number.isSafeInteger(Number(result.balance)))throw new Error("Invalid transfer response.");
+  coins=Number(result.balance);stats();renderCharacterShop();$("bankBalance").textContent=bankNumber(coins);
+  bankPendingRequest=null;
+  setBankMessage("bankTransferMessage","واریز با موفقیت انجام شد. "+bankNumber(result.amount)+" سکه دریافت شد.");
+  loadBankHistory();
+ }catch(error){
+  console.warn("Coin transfer rejected by server:",error);
+  setBankMessage("bankTransferMessage",bankTransferErrorMessage(error),true);
+ }finally{btn.disabled=false;}
+}
+async function openBankTransfer(){
+ if(!connected||!online){sayToast("ابتدا وارد دنیای آنلاین شو");return;}
+ $("bankTransfer").classList.add("open");$("bankTransfer").setAttribute("aria-hidden","false");
+ $("bankBalance").textContent=bankNumber(coins);bankSelectedRecipient=null;bankPendingRequest=null;
+ $("bankAmountView").classList.remove("active");$("bankTabs").hidden=false;
+ setBankTab("online");
+ try{await ensureBankOwnId();}catch(error){console.warn("Could not load own bank player ID:",error);}
+}
+function closeBankTransfer(){
+ $("bankTransfer").classList.remove("open");$("bankTransfer").setAttribute("aria-hidden","true");
+ bankSelectedRecipient=null;bankPendingRequest=null;
+}
+$("bankInteract").addEventListener("click",openBankTransfer);
+$("bankClose").addEventListener("click",closeBankTransfer);
+$("bankTabs").addEventListener("click",e=>{const tab=e.target.closest("[data-bank-tab]");if(tab)setBankTab(tab.dataset.bankTab);});
+$("bankAmountBack").addEventListener("click",()=>setBankTab(bankActiveTab==="id"?"id":"online"));
+$("bankLookupButton").addEventListener("click",async()=>{
+ const input=$("bankIdInput").value.trim();setBankMessage("bankLookupMessage","در حال بررسی شناسه...");
+ try{
+  await ensureBankOwnId();
+  const recipient=await online.findTransferRecipient(input);
+  if(!recipient){setBankMessage("bankLookupMessage","بازیکنی با این شناسه پیدا نشد.",true);return;}
+  if(recipient.player_id===bankOwnPlayerId){setBankMessage("bankLookupMessage","شناسه خودت را نمی‌توانی وارد کنی.",true);return;}
+  setBankMessage("bankLookupMessage","");
+  selectBankRecipient(recipient);
+ }catch(error){console.warn("Player ID lookup failed:",error);setBankMessage("bankLookupMessage","بررسی شناسه ناموفق بود؛ دوباره تلاش کن.",true);}
+});
+$("bankCopyId").addEventListener("click",async()=>{
+ try{await navigator.clipboard.writeText(bankOwnPlayerId);sayToast("شناسه کپی شد");}
+ catch(error){sayToast("کپی شناسه در این مرورگر در دسترس نیست");}
+});
+$("bankAmountInput").addEventListener("input",updateBankAmountPreview);
+$("bankSubmitTransfer").addEventListener("click",submitBankTransfer);
 function renderCharacterShop(){const list=$("shopItems");$("shopCoins").textContent=new Intl.NumberFormat("fa-IR").format(coins);list.replaceChildren();for(const id of ["robot","hero","knight","wizard","pirate","astronaut","zombie","princess"]){const owned=ownedCharacters.has(id),price=CHARACTER_PRICES[id]||0,card=document.createElement("article");card.className="shop-item";const name=document.createElement("strong");name.textContent=CHARACTER_NAMES[id];const detail=document.createElement("small");detail.textContent=id==="hero"?"رایگان · کاراکتر پیش‌فرض":id==="robot"?"رایگان":owned?"خریداری‌شده":new Intl.NumberFormat("fa-IR").format(price)+" سکه";const action=document.createElement("button");action.type="button";action.dataset.character=id;action.dataset.action=owned?"equip":"buy";action.className=owned?"":"primary";action.textContent=owned?(player.skin===id?"انتخاب شده":"انتخاب کاراکتر"):"خرید و انتخاب";card.append(name,detail,action);list.append(card);}}
 async function chooseCharacter(id){
  if(!connected||!ownedCharacters.has(id))return;
@@ -1952,6 +2198,9 @@ function drawPerson(p,isSelf=false){const q=worldToScreen(p.x,p.y),color=skins[p
 function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
  const arenaHalfExtent=5000/16,playerWorldInset=36/8;const px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
+ isNearTownBank3D=!!townBankInteractionPoint3D&&Math.hypot(px-townBankInteractionPoint3D.x,pz-townBankInteractionPoint3D.z)<=6.5;
+ const bankInteractButton=$("bankInteract");
+ if(bankInteractButton)bankInteractButton.hidden=!(connected&&isNearTownBank3D&&!$("bankTransfer").classList.contains("open"));
  const selfRecord=avatarRecords.get("self");
  if(selfRecord){selfRecord.group.position.set(px,selfRecord.characterId==="hero"?-.55250:selfRecord.characterId==="robot"?-.415:-.404,pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving);selfRecord.mixer?.update(dt);}
  const orbitPitch=clamp(.18+lookPitch*.7,.12,.8);
@@ -2063,6 +2312,8 @@ function move(dt){
 
 function nearest(){const candidates=[{...npc,type:"npc"},...herbsSpots.filter(h=>!h.taken).map(h=>({...h,type:"herb"}))];let best=null,d=65;for(const o of candidates){let n=Math.hypot(player.x-o.x,player.y-o.y);if(n<d){d=n;best=o;}}return best;}
 async function interact(){
+ if($("bankTransfer")?.classList.contains("open"))return;
+ if(isNearTownBank3D){openBankTransfer();return;}
  const o=nearest();if(!o){sayToast("چیزی در نزدیکی تو نیست");return;}
  if(!connected||!online){sayToast("ابتدا وارد دنیای آنلاین شو");return;}
  try{
@@ -2509,7 +2760,7 @@ window.addEventListener("fullscreenchange",()=>{if(exitFlowActive&&!document.ful
 // Portrait devices use a rotated landscape game viewport; no physical rotation is required.
 async function stayInGame(){if(!document.fullscreenElement){const root=document.documentElement;if(!root.requestFullscreen){sayToast("این مرورگر امکان بازگشت به تمام‌صفحه را نمی‌دهد");return;}try{await root.requestFullscreen();}catch(e){sayToast("برای ادامه، حالت تمام‌صفحه را از مرورگر فعال کن");return;}}try{await screen.orientation?.lock?.("landscape");}catch(_){}hideExitConfirm();if(gameConnectionLost)$("gameConnectionAlert").classList.add("visible");if(nameSetupRequired)showPlayerNameSetup();}
 $("stayInGame").addEventListener("click",stayInGame);
-async function confirmExitSite(){hideGameConnectionAlert();clearTimeout(gameReconnectTimer);gameReconnectTimer=null;gameRoomHandlers=null;gameReconnectBusy=false;exitFlowActive=false;closeChatPanel();backgroundMusic.pause();backgroundMusic.currentTime=0;exitApproved=true;closeCharacterShop();hideExitConfirm();hideLoading();hideLoading();try{if(online)await online.leave();}catch(e){console.warn("Could not leave online room cleanly:",e);}connected=false;players={};userId="";resetJoy();Object.keys(keys).forEach(k=>keys[k]=false);document.body.classList.remove("playing","exit-to-page");const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");const gate=$("orientationGate");gate.hidden=false;gate.style.display="flex";const gateBtn=$("orientationGateStart");gateBtn.dataset.started="";gateBtn.disabled=false;gateBtn.textContent="شروع بازی";const connectBtn=$("connect");connectBtn.disabled=false;connectBtn.textContent="ورود به دنیای آنلاین";$("connectionError").textContent="";$("connectionError").classList.remove("visible");status("برای ورود، دکمه شروع بازی را بزن");try{await screen.orientation?.unlock?.();}catch(_){}if(document.fullscreenElement){try{await document.exitFullscreen();}catch(e){console.info("Could not leave fullscreen:",e);}}stats();}
+async function confirmExitSite(){closeBankTransfer();hideGameConnectionAlert();clearTimeout(gameReconnectTimer);gameReconnectTimer=null;gameRoomHandlers=null;gameReconnectBusy=false;exitFlowActive=false;closeChatPanel();backgroundMusic.pause();backgroundMusic.currentTime=0;exitApproved=true;closeCharacterShop();hideExitConfirm();hideLoading();hideLoading();try{if(online)await online.leave();}catch(e){console.warn("Could not leave online room cleanly:",e);}connected=false;players={};userId="";resetJoy();Object.keys(keys).forEach(k=>keys[k]=false);document.body.classList.remove("playing","exit-to-page");const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");const gate=$("orientationGate");gate.hidden=false;gate.style.display="flex";const gateBtn=$("orientationGateStart");gateBtn.dataset.started="";gateBtn.disabled=false;gateBtn.textContent="شروع بازی";const connectBtn=$("connect");connectBtn.disabled=false;connectBtn.textContent="ورود به دنیای آنلاین";$("connectionError").textContent="";$("connectionError").classList.remove("visible");status("برای ورود، دکمه شروع بازی را بزن");try{await screen.orientation?.unlock?.();}catch(_){}if(document.fullscreenElement){try{await document.exitFullscreen();}catch(e){console.info("Could not leave fullscreen:",e);}}stats();}
 $("confirmExit").addEventListener("click",confirmExitSite);
 function toggleChat(){if(chatPanel.classList.contains("chat-floating")){closeChatPanel();return;}openChatPanel(false);}
 $("chatToggle").addEventListener("click",toggleChat);
@@ -2544,7 +2795,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=430",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=431",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
