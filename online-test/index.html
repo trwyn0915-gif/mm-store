@@ -1385,8 +1385,12 @@ async function loadTownBank3D(){
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
   const roadNearEdgeZ3D=-22-(9.3*3)/2+2.9; // Move the bank 1.5 additional world units toward the road.
   bank.position.z+=roadNearEdgeZ3D-bankBounds3D.max.z;
-  bank.position.y-=1.1; // Raise the bank another 0.2 world units.
+  bank.position.y-=1.1; // Preserve the bank's existing vertical placement.
+  bank.rotation.y=0;
   bank.updateMatrixWorld(true);
+  // Recalculate bounds AFTER the final position and rotation so collision
+  // geometry follows the visible bank instead of its original load position.
+  bankBounds3D.setFromObject(bank);
   // Keep the solid bank body separate from its open front porch.
   const bankSize3D=bankBounds3D.getSize(new THREE.Vector3());
   townBankCollisionBounds3D=bankBounds3D.clone();
@@ -1400,7 +1404,6 @@ async function loadTownBank3D(){
    {x:bankBounds3D.min.x+bankSize3D.x*0.16,z:postFrontZ3D,radius:0.42},
    {x:bankBounds3D.max.x-bankSize3D.x*0.16,z:postFrontZ3D,radius:0.42}
   ];
-  bank.rotation.y=0;
   bank.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
   scene3D.add(bank);
   const signSway=gltf.animations.find(clip=>/sign-sway/i.test(clip.name));
@@ -2542,7 +2545,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=421",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=422",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
