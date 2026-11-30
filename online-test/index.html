@@ -2018,7 +2018,7 @@ function move(dt){
  const speed=40.55265,worldSpeed=speed/8;
  const dx=(Math.sin(lookYaw)*smoothForward+Math.cos(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
- const playerCollisionRadius=3; // 0.375 world units; a small clearance around the avatar.
+ const playerCollisionRadius=4; // 0.375 world units; a small clearance around the avatar.
  const canMoveTo=(x,y)=>{
   const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
   const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
@@ -2545,7 +2545,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=425",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=426",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
