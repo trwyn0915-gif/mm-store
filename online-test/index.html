@@ -1374,7 +1374,16 @@ $("dismissClockWarning").addEventListener("click",()=>{$("clockWarning").hidden=
 const randomCharacter=()=>CHARACTER_IDS[Math.floor(Math.random()*CHARACTER_IDS.length)];
 function loadCharacterModel(characterId){
  const id=CHARACTER_ASSETS[characterId]?"./assets/characters/"+CHARACTER_ASSETS[characterId]:"./assets/characters/"+CHARACTER_ASSETS.hero;
- if(!gltfCache.has(id))gltfCache.set(id,gltfLoader.loadAsync(id));
+ if(!gltfCache.has(id)){
+  const loading=gltfLoader.loadAsync(id).catch(firstError=>{
+   console.warn("Character model load failed; retrying once:",id,firstError);
+   return gltfLoader.loadAsync(id).catch(retryError=>{
+    gltfCache.delete(id);
+    throw retryError;
+   });
+  });
+  gltfCache.set(id,loading);
+ }
  return gltfCache.get(id);
 }
 function updateAvatarNameTag(record,name){
@@ -2035,7 +2044,7 @@ async function connect(){
    const stalledConnection=online;online=null;
    showLoadingError("پاسخ سرور در زمان آماده‌سازی بازی دیر رسید؛ دوباره تلاش کن");
    cleanupConnectionNonBlocking(stalledConnection,"Timed-out connection cleanup failed:");
-  },45000);
+  },90000);
  };
  armCriticalWatchdog("auth");
  const btn=$("connect");btn.disabled=true;status("در حال اتصال به دنیای آنلاین...");setLoadingProgress(12,"در حال اتصال به سرور بازی...");
@@ -2067,7 +2076,7 @@ async function connect(){
   persist();
   setLoadingProgress(60,"در حال بارگذاری کاراکتر سه‌بعدی...");
   stage="avatar";armCriticalWatchdog("avatar");
-  const selfAvatar=await requiredStartup("Avatar loading",ensureAvatar("self",player.skin),30000);
+  const selfAvatar=await requiredStartup("Avatar loading",ensureAvatar("self",player.skin),60000);
   if(attemptId!==connectionAttempt)return;
   if(!selfAvatar)throw new Error("Player character model could not be loaded");
   setLoadingProgress(68,"در حال ورود به دنیای MM...");
@@ -2460,7 +2469,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=398",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=399",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
