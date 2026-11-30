@@ -1260,7 +1260,7 @@ const roadMaterial3D=new THREE.MeshBasicMaterial({map:roadTexture3D,transparent:
 const roadMesh3D=new THREE.Mesh(new THREE.PlaneGeometry(34,9.3),roadMaterial3D);
 roadMesh3D.rotation.x=-Math.PI/2;
 roadMesh3D.scale.set(3,3,1); // Triple both plane dimensions; restore length from the previous 8x stretch.
-roadMesh3D.position.set(0,.01,-22); // Keep the current raised height unchanged.
+roadMesh3D.position.set(0,.03,-22); // Raise the road another 2 cm to separate it from the grass.
 roadMesh3D.name="MM World Dirt Road - Single Test";
 scene3D.add(roadMesh3D);
 
@@ -2327,7 +2327,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=374",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=375",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
