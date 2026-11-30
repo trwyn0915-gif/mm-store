@@ -1350,7 +1350,7 @@ async function ensureAvatar(id,characterId){
   updateAvatarNameTag(record,id==="self"?player.name:players[id]?.displayName);
   const old=avatarRecords.get(id);if(old)scene3D.remove(old.group);
   avatarRecords.set(id,record);scene3D.add(group);
-  const pending=id==="self"?pendingSelfChatBubble:players[id]?.chatBubble;if(pending&&pending.expiresAt>(online?.getServerNowMs?.()??Date.now()))setAvatarChatBubble(record,pending.message,pending.expiresAt);
+  const pending=id==="self"?pendingSelfChatBubble:players[id]?.chatBubble;if(pending&&pending.expiresAt>(online?.getServerNowMs?.()??Date.now()))setAvatarChatBubble(record,pending.message,pending.expiresAt);const typingUntil=id==="self"?0:players[id]?.typingExpiresAt;if(typingUntil>(online?.getServerNowMs?.()??Date.now()))setAvatarTypingBubble(record,typingUntil);
   return record;
  }catch(error){console.error("Character model failed to load:",chosen,error);if(avatarLoading.get(id)===loadToken)avatarLoading.delete(id);return null;}
 }
@@ -2029,7 +2029,7 @@ async function connect(){
     stats();
    },
    onChat:p=>{if(p?.userId!==userId){addChat(p.displayName||"بازیکن",p.message||"",p.id);showPlayerChatBubble(p.userId,p.message||"",p.createdAt);}},
-   onTyping:p=>{if(!p?.userId||p.userId===userId)return;const record=avatarRecords.get(p.userId);if(p.isTyping){const expiresAt=(online?.getServerNowMs?.()??Date.now())+3000;if(record)setAvatarTypingBubble(record,expiresAt);else if(players[p.userId])players[p.userId].typingExpiresAt=expiresAt;}else if(record)clearAvatarTypingBubble(record);},
+   onTyping:p=>{if(!p?.userId||p.userId===userId)return;const record=avatarRecords.get(p.userId);if(p.isTyping){const expiresAt=(online?.getServerNowMs?.()??Date.now())+3000;if(record)setAvatarTypingBubble(record,expiresAt);else if(players[p.userId])players[p.userId].typingExpiresAt=expiresAt;}else{if(players[p.userId])players[p.userId].typingExpiresAt=0;if(record)clearAvatarTypingBubble(record);}},
    onStatus:state=>handleGameRoomStatus(state)
   };
   await online.joinRoom(ROOM,gameRoomHandlers);
@@ -2271,7 +2271,7 @@ $("startLandscape").addEventListener("click",retryConnection);
 $("skin").addEventListener("change",()=>{player.skin=ownedCharacters.has($("skin").value)?$("skin").value:"hero";persist();ensureAvatar("self",player.skin).catch(console.error);});
 $("playerName").addEventListener("change",()=>{player.name=$("playerName").value.trim().slice(0,20)||"بازیکن MM";persist();});
 let localTypingStopTimer=null;
-function stopLocalTyping(){clearTimeout(localTypingStopTimer);localTypingStopTimer=null;if(connected&&online)online.setTyping(ROOM,false).catch(error=>console.warn("Could not publish typing stop:",error));}
+function stopLocalTyping(){clearTimeout(localTypingStopTimer);localTypingStopTimer=null;clearAvatarTypingBubble(avatarRecords.get("self"));if(connected&&online)online.setTyping(ROOM,false).catch(error=>console.warn("Could not publish typing stop:",error));}
 $("chatinput").addEventListener("input",()=>{const typing=!!$("chatinput").value.trim();if(!connected||!online)return;if(!typing){stopLocalTyping();return;}online.setTyping(ROOM,true).catch(error=>console.warn("Could not publish typing state:",error));clearTimeout(localTypingStopTimer);localTypingStopTimer=setTimeout(stopLocalTyping,2200);});
 $("chatinput").addEventListener("blur",stopLocalTyping);
 $("chatform").addEventListener("submit",async e=>{e.preventDefault();stopLocalTyping();const msg=$("chatinput").value.trim();if(!msg)return;const messageLines=getChatBubbleLineCount(msg);if(messageLines>5){$("chatinput").value="";sayToast("پیام نمی‌تواند بیشتر از ۵ خط باشد");return;}if(!connected){sayToast("اول وارد دنیای آنلاین شو");return;}if(Date.now()-lastChat<1200){sayToast("کمی صبر کن و دوباره بفرست");return;}lastChat=Date.now();try{const sent=await online.sendChat(ROOM,msg,player.name);addChat(player.name,msg,sent?.id);showPlayerChatBubble(userId,msg,sent?.created_at);$("chatinput").value="";$("chatinput").blur();syncChatViewport();}catch(err){console.error("World chat send failed:",err);const code=String(err?.code||"");const detail=String(err?.message||err?.details||"").trim();let notice="ارسال پیام ناموفق بود";if(code==="42501"||/row-level security|permission denied|not allowed/i.test(detail))notice="اجازه ارسال پیام از سرور داده نشد";else if(/JWT|token|auth|session/i.test(detail))notice="نشست ورود منقضی شده؛ یک‌بار دوباره وارد بازی شو";else if(/network|fetch|offline|timeout/i.test(detail))notice="اتصال اینترنت ناپایدار است؛ دوباره تلاش کن";else if(detail)notice+=": "+detail.slice(0,110);sayToast(notice);}});
