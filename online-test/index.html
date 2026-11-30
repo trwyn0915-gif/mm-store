@@ -1095,7 +1095,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 /* MM World bank and secure coin-transfer interface. */
 .bank-interact{position:absolute;right:clamp(22px,7vw,110px);top:43%;width:78px;height:78px;display:flex;align-items:center;justify-content:center;padding:0;border:3px solid #dce8f4;border-radius:50%;background:#102b3de8;box-shadow:0 6px 22px #0008;color:#fff;pointer-events:auto;touch-action:manipulation;z-index:620}
 .bank-interact svg{width:48px;height:48px;display:block;filter:drop-shadow(0 2px 2px #0008)}
-.bank-interact[hidden]{display:none!important}.bank-tabs[hidden],.bank-own-id[hidden],.bank-guest-notice[hidden]{display:none!important}
+.bank-interact[hidden]{display:none!important}.bank-tabs[hidden],.bank-own-id[hidden],.bank-guest-notice[hidden],.bank-content[hidden]{display:none!important}
 .bank-overlay{position:fixed;inset:0;z-index:24000;display:none;align-items:center;justify-content:center;padding:clamp(8px,2vw,22px);background:linear-gradient(180deg,#13045beF,#6522aeeF 48%,#17094dF);direction:rtl;color:#fff}
 .bank-overlay.open{display:flex!important}
 .bank-dialog{width:min(1080px,97vw);height:min(760px,94dvh);min-height:0;display:flex;flex-direction:column;overflow:hidden;border:1px solid #bba8ef66;border-radius:22px;background:linear-gradient(160deg,#37158e,#7b39d4 52%,#251078);box-shadow:0 20px 70px #080021aa}
@@ -1196,7 +1196,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
    <button type="button" class="bank-tab" data-bank-tab="id">واریز با شناسه</button>
    <button type="button" class="bank-tab" data-bank-tab="history">تاریخچه انتقال</button>
   </nav>
-  <div class="bank-content">
+  <div class="bank-content" id="bankContent">
    <section class="bank-view active" id="bankOnlineView"><div class="bank-list" id="bankOnlineList"><div class="bank-empty">در حال دریافت بازیکنان آنلاین...</div></div></section>
    <section class="bank-view" id="bankIdView">
     <div class="bank-id-form">
@@ -1865,12 +1865,13 @@ async function openBankTransfer(){
  try{canTransfer=await online.getActiveAuthMethod()==="google";}
  catch(error){console.warn("Could not verify bank account type:",error);sayToast("وضعیت حساب تأیید نشد؛ انتقال سکه موقتاً غیرفعال است.");return;}
  const guestNotice=$("bankGuestNotice");guestNotice.hidden=canTransfer;
- document.querySelector('[data-bank-tab="online"]').hidden=!canTransfer;
- document.querySelector('[data-bank-tab="id"]').hidden=!canTransfer;
+ $("bankTabs").hidden=!canTransfer;$("bankContent").hidden=!canTransfer;
+ document.querySelector('[data-bank-tab="online"]').hidden=false;
+ document.querySelector('[data-bank-tab="id"]').hidden=false;
  $("bankTransfer").classList.add("open");$("bankTransfer").setAttribute("aria-hidden","false");
  $("bankBalance").textContent=bankNumber(coins);bankSelectedRecipient=null;
  $("bankAmountView").classList.remove("active");$("bankTabs").hidden=false;
- setBankTab(canTransfer?"online":"history");
+ if(canTransfer)setBankTab("online");else $("bankOwnIdWrap").hidden=true;
  try{await ensureBankOwnId();}catch(error){console.warn("Could not load own bank player ID:",error);}
 }
 function closeBankTransfer(){
