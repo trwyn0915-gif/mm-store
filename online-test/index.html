@@ -1291,6 +1291,8 @@ for(const sign of [-1,1]){
  }
 }
 mmRoundabout3D.name="MM World Central Roundabout";
+mmRoundabout3D.scale.set(3,1,3); // Triple the roundabout footprint while preserving vertical proportions.
+mmRoundabout3D.position.y=.01; // Raise the road assembly by one centimeter.
 scene3D.add(mmRoundabout3D);
 
 
@@ -2357,7 +2359,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=366",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=367",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
