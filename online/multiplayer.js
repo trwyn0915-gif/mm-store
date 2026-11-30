@@ -209,7 +209,15 @@ export function createRipOnline() {
     });
     channel
       .on("presence", { event: "sync" }, () => {
-        handlers.onPlayers?.(channel.presenceState());
+        const state = channel.presenceState();
+        handlers.onPlayers?.(state);
+        for (const [userId, entries] of Object.entries(state || {})) {
+          if (userId === currentUser.id) continue;
+          const latest = Array.isArray(entries) ? entries[entries.length - 1] : null;
+          if (latest && typeof latest.chat_open === "boolean") {
+            handlers.onTyping?.({ userId, isTyping: latest.chat_open });
+          }
+        }
       })
       .on("broadcast", { event: "player_position" }, ({ payload }) => {
         if (!payload?.user_id || payload.user_id === currentUser.id || payload.room_id !== room) return;
@@ -290,7 +298,7 @@ export function createRipOnline() {
 
     if (now - lastPresenceTrack >= 10000) {
       lastPresenceTrack = now;
-      channel.track({ user_id: currentUser.id })
+      channel.track({ user_id: currentUser.id, room_id: currentRoom, chat_open: false })
         .then(result => {
           if (result !== "ok") console.warn("Presence update was not accepted:", result);
         })
@@ -343,16 +351,21 @@ export function createRipOnline() {
 
   async function setTyping(roomId, isTyping) {
     if (!channel || !currentUser) return;
+    const room = String(roomId).slice(0, 40);
+    const chatOpen = isTyping === true;
+    // Presence is the primary cross-device signal; broadcast remains as a fast path.
+    const presenceResult = await channel.track({
+      user_id: currentUser.id,
+      room_id: room,
+      chat_open: chatOpen
+    });
+    if (presenceResult !== "ok") console.warn("Chat presence was not accepted:", presenceResult);
     const result = await channel.send({
       type: "broadcast",
       event: "player_typing",
-      payload: {
-        user_id: currentUser.id,
-        room_id: String(roomId).slice(0, 40),
-        is_typing: isTyping === true
-      }
+      payload: { user_id: currentUser.id, room_id: room, is_typing: chatOpen }
     });
-    if (result !== "ok") console.warn("Typing status was not accepted:", result);
+    if (result !== "ok") console.warn("Typing status broadcast was not accepted:", result);
   }
 
   async function sendChat(roomId, message, displayName) {
