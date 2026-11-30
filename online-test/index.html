@@ -1371,6 +1371,7 @@ const gltfLoader=new GLTFLoader(),gltfCache=new Map(),avatarRecords=new Map(),av
 // MM_WORLD_TOWN_BANK: medieval stone treasury beside the dirt road.
 const TOWN_BANK_ASSET_URL3D="https://cdn.3dassets.dev/assets/28750/v1/model.glb";
 let townBankMixer3D=null;
+let townBankCollisionBounds3D=null;
 async function loadTownBank3D(){
  try{
   const gltf=await gltfLoader.loadAsync(TOWN_BANK_ASSET_URL3D);
@@ -1383,8 +1384,9 @@ async function loadTownBank3D(){
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
   const roadNearEdgeZ3D=-22-(9.3*3)/2+2.9; // Move the bank 1.5 additional world units toward the road.
   bank.position.z+=roadNearEdgeZ3D-bankBounds3D.max.z;
-  bank.position.y-=1.5; // Lower the bank by 1.5 world units.
+  bank.position.y-=1.3; // Raise the bank 0.2 world units from its previous position.
   bank.updateMatrixWorld(true);
+  townBankCollisionBounds3D=new THREE.Box3().setFromObject(bank);
   bank.rotation.y=0;
   bank.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
   scene3D.add(bank);
@@ -1993,6 +1995,21 @@ function move(dt){
  const dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const playerCollisionRadius=10;
  const canMoveTo=(x,y)=>{
+  if(townBankCollisionBounds3D){
+   const minX=townBankCollisionBounds3D.min.x-playerCollisionRadius/8;
+   const maxX=townBankCollisionBounds3D.max.x+playerCollisionRadius/8;
+   const minZ=townBankCollisionBounds3D.min.z-playerCollisionRadius/8;
+   const maxZ=townBankCollisionBounds3D.max.z+playerCollisionRadius/8;
+   const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
+   const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
+   const insideNext=worldX>minX&&worldX<maxX&&worldZ>minZ&&worldZ<maxZ;
+   const insideCurrent=currentWorldX>minX&&currentWorldX<maxX&&currentWorldZ>minZ&&currentWorldZ<maxZ;
+   if(insideNext&&!insideCurrent)return false;
+   if(insideNext&&insideCurrent){
+    const distanceToRect=(px,pz)=>Math.hypot(Math.max(minX-px,0,px-maxX),Math.max(minZ-pz,0,pz-maxZ));
+    if(distanceToRect(worldX,worldZ)<=distanceToRect(currentWorldX,currentWorldZ))return false;
+   }
+  }
   for(const other of Object.values(players)){
    const ox=Number(other.x),oy=Number(other.y);
    if(!Number.isFinite(ox)||!Number.isFinite(oy))continue;
@@ -2501,7 +2518,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=414",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=415",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
