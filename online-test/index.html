@@ -1225,7 +1225,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 <script>
 // Ignore early taps until the game module has finished initializing.
 // The button stays available; a later tap starts the normal loading flow.
-(()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function")window.__mmStartGame();});})();
+(()=>{const startButton=document.getElementById("orientationGateStart");startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();}else{window.__mmStartRequested=true;startButton.disabled=true;startButton.textContent="در حال آماده‌سازی بازی...";}});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;const button=document.getElementById("orientationGateStart");if(button){button.disabled=false;button.textContent="شروع بازی";}window.__mmStartGame();}});})();
 </script>
 <script type="module">
 import { createRipOnline } from "../online/multiplayer.js?v=50";
@@ -2250,6 +2250,7 @@ window.__mmStartGame=async()=>{
   if(startBtn&&!startBtn.disabled)startBtn.textContent="شروع بازی";
  }
 };
+window.dispatchEvent(new Event("mm-world-start-ready"));
 async function beginWithAuth(method){
  const choice=$("authChoice"),googleBtn=$("chooseGoogle"),guestBtn=$("chooseGuest");
  googleBtn.disabled=true;guestBtn.disabled=true;
@@ -2447,7 +2448,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=388",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=389",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
