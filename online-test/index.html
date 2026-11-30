@@ -1253,27 +1253,15 @@ const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.04;scene3D.add(ground3D);
 
 // MM_WORLD_SINGLE_DIRT_ROAD_TEST: one isolated preview piece; deliberately not repeated.
-fetch("./assets/mm-dirt-road-test.png.b64?v=369").then(response=>{
- if(!response.ok)throw new Error("Dirt road test texture unavailable");
- return response.text();
-}).then(encoded=>{
- const roadImage=new Image();
- roadImage.onload=()=>{
-  const roadTexture=new THREE.Texture(roadImage);
-  roadTexture.colorSpace=THREE.SRGBColorSpace;
-  roadTexture.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
-  roadTexture.needsUpdate=true;
-  const roadMaterial=new THREE.MeshBasicMaterial({map:roadTexture,transparent:true,alphaTest:.02,side:THREE.DoubleSide,depthWrite:false});
-  const roadMesh=new THREE.Mesh(new THREE.PlaneGeometry(34,9.3),roadMaterial);
-  roadMesh.rotation.x=-Math.PI/2;
-  roadMesh.position.set(0,-.025,-22);
-  roadMesh.name="MM World Dirt Road - Single Test";
-  scene3D.add(roadMesh);
- };
- roadImage.onerror=()=>console.error("MM WORLD dirt road test image decode failed");
- roadImage.src="data:image/png;base64,"+encoded.trim();
-}).catch(error=>console.error("MM WORLD dirt road test failed to load:",error));
-
+const roadTexture3D=new THREE.TextureLoader().load("./assets/mm-dirt-road-test.png?v=370");
+roadTexture3D.colorSpace=THREE.SRGBColorSpace;
+roadTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+const roadMaterial3D=new THREE.MeshBasicMaterial({map:roadTexture3D,transparent:true,alphaTest:.02,side:THREE.DoubleSide,depthWrite:false});
+const roadMesh3D=new THREE.Mesh(new THREE.PlaneGeometry(34,9.3),roadMaterial3D);
+roadMesh3D.rotation.x=-Math.PI/2;
+roadMesh3D.position.set(0,-.025,-22);
+roadMesh3D.name="MM World Dirt Road - Single Test";
+scene3D.add(roadMesh3D);
 
 let skyDome3D=null;
 fetch("./assets/mm-world-clear-sky.webp.b64?v=153").then(response=>{if(!response.ok)throw new Error("Clear sky panorama file unavailable");return response.text();}).then(encoded=>{
@@ -2338,7 +2326,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=369",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=370",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
