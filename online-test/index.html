@@ -1556,7 +1556,7 @@ const stored=JSON.parse(localStorage.getItem("mmworld-profile")||"{}");
 const ownedCharacters=new Set(["robot","hero"]);
 const savedSkin=CHARACTER_IDS.includes(stored.skin)&&ownedCharacters.has(stored.skin)?stored.skin:"hero";
 $("playerName").value=stored.name||"بازیکن MM";$("skin").value=savedSkin;
-const spawnOffsets=[[-76,-20],[-38,-20],[0,-20],[38,-20],[76,-20],[-76,20],[-38,20],[0,20],[38,20],[76,20]];
+const spawnOffsets=[[-240,240],[-120,240],[0,240],[120,240],[240,240],[-240,360],[-120,360],[0,360],[120,360],[240,360]];
 const spawnPoints=spawnOffsets.map(([dx,dy])=>({x:W/2+dx,y:H/2+dy}));
 function chooseSpawnPoint(occupiedRows=[]){
  const occupied=[...Object.values(players),...occupiedRows].filter(p=>p&&p.user_id!==userId&&Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y)));
@@ -2154,7 +2154,7 @@ async function connect(){
   const roomPlayers=await requiredStartup("Room player list loading",online.loadRoomPlayers(ROOM),20000);
   if(!Array.isArray(roomPlayers))throw new Error("Room player list was not loaded");
   if(attemptId!==connectionAttempt)return;
-  if(!saved){const spawnPoint=chooseSpawnPoint(roomPlayers);player.x=spawnPoint.x;player.y=spawnPoint.y;}
+  const spawnPoint=chooseSpawnPoint(roomPlayers);player.x=spawnPoint.x;player.y=spawnPoint.y;
   stage="save";armCriticalWatchdog("save");
   const canonicalPlayer=await online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp});if(attemptId!==connectionAttempt)return;
   stage="player_id";armCriticalWatchdog("player_id");
@@ -2537,7 +2537,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=418",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=419",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
