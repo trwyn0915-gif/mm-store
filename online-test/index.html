@@ -1275,7 +1275,7 @@ laserTexture3D.repeat.set(30,4);
 laserTexture3D.colorSpace=THREE.SRGBColorSpace;
 const laserMaterial3D=new THREE.MeshBasicMaterial({map:laserTexture3D,color:0x75baff,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false});
 const laserEdgeMaterial3D=new THREE.LineBasicMaterial({color:0x48aaff,transparent:true,opacity:.9});
-const laserWorldEdge3D=5000/8-1.25;
+const laserWorldEdge3D=5000/16-1.25;
 const laserWallHeight3D=72;
 const laserWallGeometry3D=new THREE.PlaneGeometry(laserWorldEdge3D*2,laserWallHeight3D);
 function addLaserWall3D(x,z,rotationY,name){
@@ -1947,7 +1947,7 @@ function move(dt){
   }
   return true;
  };
- const nextX=clamp(player.x+dx,30,W-30),nextY=clamp(player.y+dz,30,H-30);
+ const nextX=clamp(player.x+dx,10,W-10),nextY=clamp(player.y+dz,10,H-10);
  if(canMoveTo(nextX,player.y))player.x=nextX;
  if(canMoveTo(player.x,nextY))player.y=nextY;
  if(Math.hypot(dx,dz)>.0001){
@@ -2440,7 +2440,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=385",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=386",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
