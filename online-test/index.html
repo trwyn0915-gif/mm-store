@@ -1296,13 +1296,13 @@ const laserWallHeight3D=72;
 const laserWallGeometry3D=new THREE.PlaneGeometry(laserWorldEdge3D*2,laserWallHeight3D);
 function addLaserWall3D(x,z,rotationY,name){
  const wall=new THREE.Mesh(laserWallGeometry3D,laserMaterial3D);
- wall.position.set(x,laserWallHeight3D/2+.05,z);
+ wall.position.set(x,laserWallHeight3D/2-.04,z);
  wall.rotation.y=rotationY;
  wall.name=name;
  scene3D.add(wall);
  const edgePoints=[
-  new THREE.Vector3(-laserWorldEdge3D,0.08,0),
-  new THREE.Vector3(laserWorldEdge3D,0.08,0),
+  new THREE.Vector3(-laserWorldEdge3D,-.03,0),
+  new THREE.Vector3(laserWorldEdge3D,-.03,0),
   new THREE.Vector3(laserWorldEdge3D,laserWallHeight3D,0),
   new THREE.Vector3(-laserWorldEdge3D,laserWallHeight3D,0),
   new THREE.Vector3(-laserWorldEdge3D,0.08,0)
@@ -2470,7 +2470,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=402",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=403",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
