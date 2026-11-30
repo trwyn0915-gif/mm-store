@@ -1282,7 +1282,7 @@ laserTexture3D.colorSpace=THREE.SRGBColorSpace;
 laserTexture3D.needsUpdate=true;
 const laserMaterial3D=new THREE.MeshBasicMaterial({map:laserTexture3D,color:0x9acfff,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false,depthTest:true});
 const laserEdgeMaterial3D=new THREE.LineBasicMaterial({color:0x48aaff,transparent:true,opacity:.9});
-const laserWorldEdge3D=5000/16-1.25;
+const laserWorldEdge3D=W/16; // W/8 maps player coordinates to the exact +/-312.5 world edge.
 const laserWallHeight3D=72;
 const laserWallGeometry3D=new THREE.PlaneGeometry(laserWorldEdge3D*2,laserWallHeight3D);
 function addLaserWall3D(x,z,rotationY,name){
@@ -1954,7 +1954,7 @@ function move(dt){
   }
   return true;
  };
- const nextX=clamp(player.x+dx,10,W-10),nextY=clamp(player.y+dz,10,H-10);
+ const nextX=clamp(player.x+dx,0,W),nextY=clamp(player.y+dz,0,H);
  if(canMoveTo(nextX,player.y))player.x=nextX;
  if(canMoveTo(player.x,nextY))player.y=nextY;
  if(Math.hypot(dx,dz)>.0001){
