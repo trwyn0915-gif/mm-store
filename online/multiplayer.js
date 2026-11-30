@@ -275,6 +275,8 @@ export function createRipOnline() {
   }
 
   let lastPublishedPosition = null;
+  let lastBroadcastPosition = null;
+  let lastPositionBroadcast = 0;
   let lastPresenceTrack = 0;
   let lastMovementWrite = 0;
   let positionPersistInFlight = false;
@@ -282,6 +284,9 @@ export function createRipOnline() {
   async function publishMove(position) {
     if (!channel || !currentUser) return { accepted: false };
     const now = performance.now();
+    const x = Number(position.x);
+    const y = Number(position.y);
+    if (!Number.isFinite(x) || !Number.isFinite(y)) return { accepted: false };
 
     if (now - lastPresenceTrack >= 10000) {
       lastPresenceTrack = now;
@@ -292,10 +297,30 @@ export function createRipOnline() {
         .catch(error => console.warn("Presence update failed:", error));
     }
 
+    // Realtime movement is broadcast independently from the slower database write.
+    const movedSinceBroadcast = !lastBroadcastPosition ||
+      Math.hypot(x-lastBroadcastPosition.x,y-lastBroadcastPosition.y) >= 0.6;
+    if (now - lastPositionBroadcast >= 100 && (movedSinceBroadcast || now-lastPositionBroadcast >= 1000)) {
+      lastPositionBroadcast = now;
+      lastBroadcastPosition = { x, y };
+      const payload = {
+        user_id: currentUser.id,
+        room_id: currentRoom,
+        x,
+        y,
+        facing: ["up","down","left","right"].includes(position.facing) ? position.facing : "down",
+        display_name: String(position.displayName || "").slice(0,20),
+        character_id: String(position.skin || "hero").slice(0,40),
+        level: Number.isFinite(Number(position.level)) ? Number(position.level) : 1,
+        experience: Number.isFinite(Number(position.experience)) ? Number(position.experience) : 0,
+        last_seen_at: new Date(Date.now() + serverClockOffsetMs).toISOString()
+      };
+      channel.send({ type: "broadcast", event: "player_position", payload })
+        .then(result => { if (result !== "ok") console.warn("Position broadcast was not accepted:", result); })
+        .catch(error => console.warn("Position broadcast failed:", error));
+    }
+
     if (positionPersistInFlight || now - lastMovementWrite < 650) return { accepted: true, skipped: true };
-    const x = Number(position.x);
-    const y = Number(position.y);
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return { accepted: false };
     if (lastPublishedPosition && Math.hypot(x-lastPublishedPosition.x,y-lastPublishedPosition.y)<0.8) {
       return { accepted: true, skipped: true };
     }
@@ -309,9 +334,6 @@ export function createRipOnline() {
     } catch (error) {
       const detail = String(error?.message || "");
       if (/too frequent/i.test(detail)) return { accepted: true, skipped: true };
-      // Keep local movement responsive when a position write fails.
-      // Reloading the database here can return an older saved position and
-      // snap the moving player backwards; the next movement tick retries.
       console.warn("Position save failed; keeping local movement and retrying:", error);
       return { accepted: true, skipped: true, persistenceFailed: true };
     } finally {
@@ -369,6 +391,8 @@ export function createRipOnline() {
     channel = null;
     if (channelToRemove) await supabase.removeChannel(channelToRemove);
     lastPublishedPosition = null;
+    lastBroadcastPosition = null;
+    lastPositionBroadcast = 0;
     lastPresenceTrack = 0;
     lastMovementWrite = 0;
     positionPersistInFlight = false;
