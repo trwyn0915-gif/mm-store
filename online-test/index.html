@@ -1556,7 +1556,8 @@ const stored=JSON.parse(localStorage.getItem("mmworld-profile")||"{}");
 const ownedCharacters=new Set(["robot","hero"]);
 const savedSkin=CHARACTER_IDS.includes(stored.skin)&&ownedCharacters.has(stored.skin)?stored.skin:"hero";
 $("playerName").value=stored.name||"بازیکن MM";$("skin").value=savedSkin;
-const spawnOffsets=[[-240,240],[-120,240],[0,240],[120,240],[240,240],[-240,360],[-120,360],[0,360],[120,360],[240,360]];
+// Ten spawn points spaced along the centerline of the main dirt road (world Z = -22).
+const spawnOffsets=Array.from({length:10},(_,i)=>[(-220+(440*i/9))*8,-22*8]);
 const spawnPoints=spawnOffsets.map(([dx,dy])=>({x:W/2+dx,y:H/2+dy}));
 function chooseSpawnPoint(occupiedRows=[]){
  const occupied=[...Object.values(players),...occupiedRows].filter(p=>p&&p.user_id!==userId&&Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y)));
@@ -2541,7 +2542,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=420",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=421",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
