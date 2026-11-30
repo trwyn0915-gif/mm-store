@@ -225,6 +225,10 @@ export function createRipOnline() {
           last_seen_at: payload.last_seen_at
         });
       })
+      .on("broadcast", { event: "player_typing" }, ({ payload }) => {
+        if (!payload?.user_id || payload.user_id === currentUser.id || payload.room_id !== room) return;
+        handlers.onTyping?.({ userId: payload.user_id, isTyping: payload.is_typing === true });
+      })
       .on("postgres_changes", {
         event: "INSERT",
         schema: "public",
@@ -318,6 +322,20 @@ export function createRipOnline() {
     }
   }
 
+  async function setTyping(roomId, isTyping) {
+    if (!channel || !currentUser) return;
+    const result = await channel.send({
+      type: "broadcast",
+      event: "player_typing",
+      payload: {
+        user_id: currentUser.id,
+        room_id: String(roomId).slice(0, 40),
+        is_typing: isTyping === true
+      }
+    });
+    if (result !== "ok") console.warn("Typing status was not accepted:", result);
+  }
+
   async function sendChat(roomId, message, displayName) {
     if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
     const clean = String(message || "").trim().slice(0, 300);
@@ -361,5 +379,5 @@ export function createRipOnline() {
 
   async function getActiveAuthMethod() { const { data, error } = await supabase.auth.getSession(); if (error) throw error; const user = data.session?.user; if (!user) return null; const hasGoogleIdentity = user.is_anonymous !== true && (user.app_metadata?.provider === "google" || user.identities?.some(identity => identity.provider === "google")); return hasGoogleIdentity ? "google" : "guest"; }
 
-  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await supabase.auth.getSession(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await supabase.auth.getSession(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
 }
