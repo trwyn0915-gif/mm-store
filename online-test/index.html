@@ -1381,7 +1381,7 @@ async function loadTownBank3D(){
   bank.position.set(22,-0.04,-49);
   bank.updateMatrixWorld(true);
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
-  const roadNearEdgeZ3D=-22-(9.3*3)/2;
+  const roadNearEdgeZ3D=-22-(9.3*3)/2+0.4; // Move the bank 0.4 world units toward the road.
   bank.position.z+=roadNearEdgeZ3D-bankBounds3D.max.z;
   bank.updateMatrixWorld(true);
   bank.rotation.y=0;
