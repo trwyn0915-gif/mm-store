@@ -118,6 +118,49 @@ export function createRipOnline() {
     return data;
   }
 
+  async function loadTransferRecipients() {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const { data, error } = await supabase.rpc("mm_get_transfer_recipients");
+    if (error) throw error;
+    return Array.isArray(data) ? data : [];
+  }
+
+  async function findTransferRecipient(playerId) {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const { data, error } = await supabase.rpc("mm_find_transfer_recipient", {
+      p_player_id: String(playerId || "").trim().slice(0, 40)
+    });
+    if (error) throw error;
+    return Array.isArray(data) ? (data[0] || null) : null;
+  }
+
+  async function transferCoins(recipientPlayerId, amount, requestId) {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const safeAmount = Number(amount);
+    if (!Number.isSafeInteger(safeAmount) || safeAmount < 1 || safeAmount > 1000000) {
+      throw new Error("مقدار سکه معتبر نیست.");
+    }
+    const { data, error } = await supabase.rpc("mm_transfer_coins", {
+      p_recipient_player_id: String(recipientPlayerId || "").trim().slice(0, 40),
+      p_amount: safeAmount,
+      p_request_id: String(requestId || "")
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function loadTransferHistory(limit = 50) {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const { data, error } = await supabase
+      .from("mm_coin_transfers")
+      .select("id,recipient_player_id,recipient_display_name,amount,tax_amount,total_debited,created_at")
+      .eq("sender_user_id", currentUser.id)
+      .order("created_at", { ascending: false })
+      .limit(Math.min(Math.max(Number(limit) || 50, 1), 100));
+    if (error) throw error;
+    return data || [];
+  }
+
   async function loadHomeEconomy() {
     const { data, error } = await supabase.auth.getSession();
     if (error) throw error;
@@ -413,5 +456,5 @@ export function createRipOnline() {
 
   async function getActiveAuthMethod() { const { data, error } = await supabase.auth.getSession(); if (error) throw error; const user = data.session?.user; if (!user) return null; const hasGoogleIdentity = user.is_anonymous !== true && (user.app_metadata?.provider === "google" || user.identities?.some(identity => identity.provider === "google")); return hasGoogleIdentity ? "google" : "guest"; }
 
-  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await supabase.auth.getSession(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await supabase.auth.getSession(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
 }
