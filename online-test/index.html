@@ -1394,15 +1394,18 @@ async function loadTownBank3D(){
   // Keep the solid bank body separate from its open front porch.
   const bankSize3D=bankBounds3D.getSize(new THREE.Vector3());
   townBankCollisionBounds3D=bankBounds3D.clone();
-  townBankCollisionBounds3D.min.x+=0.65;
-  townBankCollisionBounds3D.max.x-=0.65;
-  townBankCollisionBounds3D.min.z+=0.65;
+  // Keep the collider close to the visible outer walls; the old 0.65-unit
+  // inset left gaps that let the edge of a character clip through the bank.
+  townBankCollisionBounds3D.min.x+=0.15;
+  townBankCollisionBounds3D.max.x-=0.15;
+  townBankCollisionBounds3D.min.z+=0.2;
+  // Stop at the porch line so the central front approach remains accessible.
   townBankCollisionBounds3D.max.z-=Math.max(1.15,bankSize3D.z*0.12);
-  // Two independent colliders for the front porch pillars visible beside the entrance.
+  // Solid circular colliders for both visible front porch support pillars.
   const postFrontZ3D=bankBounds3D.max.z-Math.min(0.35,bankSize3D.z*0.06);
   townBankFrontPostColliders3D=[
-   {x:bankBounds3D.min.x+bankSize3D.x*0.16,z:postFrontZ3D,radius:0.42},
-   {x:bankBounds3D.max.x-bankSize3D.x*0.16,z:postFrontZ3D,radius:0.42}
+   {x:bankBounds3D.min.x+bankSize3D.x*0.16,z:postFrontZ3D,radius:0.8},
+   {x:bankBounds3D.max.x-bankSize3D.x*0.16,z:postFrontZ3D,radius:0.8}
   ];
   bank.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
   scene3D.add(bank);
@@ -2010,7 +2013,7 @@ function move(dt){
  const speed=40.55265,worldSpeed=speed/8;
  const dx=(Math.sin(lookYaw)*smoothForward+Math.cos(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
- const playerCollisionRadius=4; // 0.5 world units of player clearance.
+ const playerCollisionRadius=8; // 1.0 world unit of clearance, matching the character footprint.
  const canMoveTo=(x,y)=>{
   const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
   const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
@@ -2545,7 +2548,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=422",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=423",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
