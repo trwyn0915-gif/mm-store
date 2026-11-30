@@ -1368,6 +1368,29 @@ const CHARACTER_IDS=Object.keys(CHARACTER_ASSETS);
 const CHARACTER_PRICES={hero:100,knight:180,wizard:220,pirate:160,astronaut:300,zombie:140,princess:260};
 const CHARACTER_NAMES={robot:"ربات",hero:"قهرمان",knight:"شوالیه",wizard:"جادوگر",pirate:"دزد دریایی",astronaut:"فضانورد",zombie:"زامبی",princess:"پرنسس"};
 const gltfLoader=new GLTFLoader(),gltfCache=new Map(),avatarRecords=new Map(),avatarLoading=new Map();
+// MM_WORLD_TOWN_BANK: medieval stone treasury beside the dirt road.
+const TOWN_BANK_ASSET_URL3D="https://cdn.3dassets.dev/assets/28750/v1/model.glb";
+let townBankMixer3D=null;
+async function loadTownBank3D(){
+ try{
+  const gltf=await gltfLoader.loadAsync(TOWN_BANK_ASSET_URL3D);
+  const bank=gltf.scene;
+  bank.name="MM World Medieval Town Bank";
+  // The model's +Z entrance faces the dirt road at z=-22.
+  bank.position.set(22,-0.04,-49);
+  bank.rotation.y=0;
+  bank.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+  scene3D.add(bank);
+  const signSway=gltf.animations.find(clip=>/sign-sway/i.test(clip.name));
+  if(signSway){
+   townBankMixer3D=new THREE.AnimationMixer(bank);
+   townBankMixer3D.clipAction(signSway).play();
+  }
+ }catch(error){
+  console.warn("Medieval town bank model could not be loaded:",error);
+ }
+}
+loadTownBank3D();
 const pendingRemoteTyping=new Map();
 let clockWarningDismissed=false;
 function showClockWarning(){if(clockWarningDismissed)return;const box=$("clockWarning");if(box)box.hidden=false;}
@@ -1935,6 +1958,7 @@ function drawWorld(dt=0){
    else if(serverNowForBubbles-record.typingBubble.userData.lastDotFrame>45){record.typingBubble.userData.lastDotFrame=serverNowForBubbles;record.typingBubble.userData.drawDots?.(performance.now());}
   }
  }
+ townBankMixer3D?.update(dt);
  renderer3D.render(scene3D,camera3D);
 }
 
@@ -2470,7 +2494,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=407",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=408",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
