@@ -1278,7 +1278,7 @@ scene3D.add(camera3D);
 const CHARACTER_ASSETS={hero:"blocky_01_hero.glb",knight:"blocky_03_knight.glb",wizard:"blocky_05_wizard.glb",pirate:"blocky_06_pirate.glb",astronaut:"blocky_07_astronaut.glb",robot:"blocky_08_robot.glb",zombie:"blocky_09_zombie.glb",princess:"blocky_19_princess.glb"};
 const CHARACTER_IDS=Object.keys(CHARACTER_ASSETS);
 const CHARACTER_PRICES={hero:100,knight:180,wizard:220,pirate:160,astronaut:300,zombie:140,princess:260};
-const CHARACTER_NAMES={robot:"ربات",hero:"قهرمان",knight:"شوالیه",wizard:"جادوگر",pirate:"دزد دریایی",astronaut:"فضانورد",zombie:"زامبی",princess:"شاهزاده"};
+const CHARACTER_NAMES={robot:"ربات",hero:"قهرمان",knight:"شوالیه",wizard:"جادوگر",pirate:"دزد دریایی",astronaut:"فضانورد",zombie:"زامبی",princess:"پرنسس"};
 const gltfLoader=new GLTFLoader(),gltfCache=new Map(),avatarRecords=new Map(),avatarLoading=new Map();
 let clockWarningDismissed=false;
 function showClockWarning(){if(clockWarningDismissed)return;const box=$("clockWarning");if(box)box.hidden=false;}
@@ -2313,7 +2313,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=360",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=361",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
