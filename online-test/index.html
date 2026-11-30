@@ -1249,7 +1249,31 @@ const hemi3D=new THREE.HemisphereLight(0xffffff,0x557044,1.15);scene3D.add(hemi3
 const sun3D=new THREE.DirectionalLight(0xffffff,0.85);sun3D.position.set(-35,70,25);scene3D.add(sun3D);
 const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=144");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,roughness:1});const groundGeometry3D=new THREE.PlaneGeometry(875,875);const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)*100,groundUV3D.getY(i)*100);groundUV3D.needsUpdate=true;const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
 
+
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.04;scene3D.add(ground3D);
+
+// MM_WORLD_SINGLE_DIRT_ROAD_TEST: one isolated preview piece; deliberately not repeated.
+fetch("./assets/mm-dirt-road-test.png.b64?v=369").then(response=>{
+ if(!response.ok)throw new Error("Dirt road test texture unavailable");
+ return response.text();
+}).then(encoded=>{
+ const roadImage=new Image();
+ roadImage.onload=()=>{
+  const roadTexture=new THREE.Texture(roadImage);
+  roadTexture.colorSpace=THREE.SRGBColorSpace;
+  roadTexture.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+  roadTexture.needsUpdate=true;
+  const roadMaterial=new THREE.MeshBasicMaterial({map:roadTexture,transparent:true,alphaTest:.02,side:THREE.DoubleSide,depthWrite:false});
+  const roadMesh=new THREE.Mesh(new THREE.PlaneGeometry(34,9.3),roadMaterial);
+  roadMesh.rotation.x=-Math.PI/2;
+  roadMesh.position.set(0,-.025,-22);
+  roadMesh.name="MM World Dirt Road - Single Test";
+  scene3D.add(roadMesh);
+ };
+ roadImage.onerror=()=>console.error("MM WORLD dirt road test image decode failed");
+ roadImage.src="data:image/png;base64,"+encoded.trim();
+}).catch(error=>console.error("MM WORLD dirt road test failed to load:",error));
+
 
 let skyDome3D=null;
 fetch("./assets/mm-world-clear-sky.webp.b64?v=153").then(response=>{if(!response.ok)throw new Error("Clear sky panorama file unavailable");return response.text();}).then(encoded=>{
@@ -2314,7 +2338,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=368",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=369",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
