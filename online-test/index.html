@@ -1289,7 +1289,7 @@ laserTexture3D.colorSpace=THREE.SRGBColorSpace;
 laserTexture3D.needsUpdate=true;
 const laserMaterial3D=new THREE.MeshBasicMaterial({map:laserTexture3D,color:0x9acfff,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false,depthTest:true});
 const laserEdgeMaterial3D=new THREE.LineBasicMaterial({color:0x48aaff,transparent:true,opacity:.9});
-const laserWorldEdge3D=W/16; // W/8 maps player coordinates to the exact +/-312.5 world edge.
+const laserWorldEdge3D=5000/16; // Match the 5000-unit playable map edge without reading W before its declaration.
 const laserWallHeight3D=72;
 const laserWallGeometry3D=new THREE.PlaneGeometry(laserWorldEdge3D*2,laserWallHeight3D);
 function addLaserWall3D(x,z,rotationY,name){
