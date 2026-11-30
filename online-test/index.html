@@ -1225,14 +1225,21 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 <script>
 // Ignore early taps until the game module has finished initializing.
 // The button stays available; a later tap starts the normal loading flow.
-(()=>{const startButton=document.getElementById("orientationGateStart");let waitTimer=null;const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;startButton.disabled=false;startButton.textContent="شروع بازی";};startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}window.__mmStartRequested=true;startButton.disabled=false;startButton.textContent="در حال آماده‌سازی بازی...";if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested){window.__mmStartRequested=false;reset();const status=document.getElementById("status");if(status)status.textContent="بازی بارگذاری نشد؛ صفحه را تازه‌سازی کن و دوباره تلاش کن.";console.error("MM World startup module did not become ready.");}},12000);});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(window.__mmStartRequested){window.__mmStartRequested=false;reset();const status=document.getElementById("status");if(status)status.textContent="خطا در بارگذاری بازی؛ صفحه را تازه‌سازی کن.";}});})();
+(()=>{const startButton=document.getElementById("orientationGateStart");let waitTimer=null;let moduleError=null;const status=document.getElementById("status");const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;if(startButton){startButton.disabled=false;startButton.textContent="شروع بازی";}};const fail=(message,error)=>{moduleError=error||new Error(message);if(window.__mmStartRequested){window.__mmStartRequested=false;reset();}if(status)status.textContent=message;console.error("MM World module startup failed:",error||message);};startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}if(moduleError){if(status)status.textContent="فایل‌های بازی بارگذاری نشدند؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.";return;}window.__mmStartRequested=true;startButton.disabled=false;startButton.textContent="در حال آماده‌سازی بازی...";if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested)fail("بارگذاری موتور بازی بیش از حد طول کشید؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.");},20000);});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(event.target&&event.target!==window)return;fail("خطا در بارگذاری فایل‌های بازی؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);});window.addEventListener("unhandledrejection",event=>fail("یکی از فایل‌های بازی یا سرویس ورود بارگذاری نشد؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.reason));})();
 </script>
 <script type="module">
 import { createRipOnline } from "../online/multiplayer.js?v=50";
 import { SUPABASE_URL } from "../online/config.js";
-const THREE = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js");
-const { GLTFLoader } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/loaders/GLTFLoader.js");
-const { clone: cloneSkinned } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/utils/SkeletonUtils.js");
+async function importThreeModule(path){
+ try{return await import("https://cdn.jsdelivr.net/npm/three@0.160.0/"+path);}
+ catch(primaryError){
+  console.warn("Primary Three.js CDN failed; trying fallback:",primaryError);
+  return await import("https://unpkg.com/three@0.160.0/"+path);
+ }
+}
+const THREE = await importThreeModule("build/three.module.js");
+const { GLTFLoader } = await importThreeModule("examples/jsm/loaders/GLTFLoader.js");
+const { clone: cloneSkinned } = await importThreeModule("examples/jsm/utils/SkeletonUtils.js");
 const $=id=>document.getElementById(id),canvas=$("game"),ctx=canvas.getContext("2d");
 const mobileDevice=/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent);;
 const desktopDevice=!mobileDevice;
@@ -2254,7 +2261,6 @@ window.__mmStartGame=async()=>{
   if(startBtn&&!startBtn.disabled)startBtn.textContent="شروع بازی";
  }
 };
-window.dispatchEvent(new Event("mm-world-start-ready"));
 async function beginWithAuth(method){
  const choice=$("authChoice"),googleBtn=$("chooseGoogle"),guestBtn=$("chooseGuest");
  googleBtn.disabled=true;guestBtn.disabled=true;
@@ -2452,7 +2458,8 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=391",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=392",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
