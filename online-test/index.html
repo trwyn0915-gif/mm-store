@@ -1252,35 +1252,42 @@ const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp
 
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.04;scene3D.add(ground3D);
 
-// MM_WORLD_LASER_BORDER: Minecraft-style glowing barrier around the playable world's four edges.
+// MM_WORLD_LASER_BORDER: smooth, non-tiled Minecraft-style blue energy barrier.
 const laserPatternCanvas3D=document.createElement("canvas");
-laserPatternCanvas3D.width=256;laserPatternCanvas3D.height=256;
+laserPatternCanvas3D.width=4096;
+laserPatternCanvas3D.height=512;
 const laserPatternCtx3D=laserPatternCanvas3D.getContext("2d");
-laserPatternCtx3D.clearRect(0,0,256,256);
-laserPatternCtx3D.lineWidth=5;
-laserPatternCtx3D.strokeStyle="rgba(40,145,255,.62)";
+laserPatternCtx3D.clearRect(0,0,4096,512);
+laserPatternCtx3D.lineCap="round";
+laserPatternCtx3D.lineWidth=9;
+laserPatternCtx3D.strokeStyle="rgba(40,145,255,.52)";
 laserPatternCtx3D.shadowColor="#168cff";
-laserPatternCtx3D.shadowBlur=13;
-for(let line=-256;line<512;line+=25){
+laserPatternCtx3D.shadowBlur=22;
+for(let line=-512;line<4608;line+=180){
  laserPatternCtx3D.beginPath();
  laserPatternCtx3D.moveTo(line,0);
- laserPatternCtx3D.lineTo(line+256,256);
+ laserPatternCtx3D.lineTo(line+512,512);
  laserPatternCtx3D.stroke();
 }
 laserPatternCtx3D.shadowBlur=0;
 const laserTexture3D=new THREE.CanvasTexture(laserPatternCanvas3D);
-laserTexture3D.wrapS=THREE.RepeatWrapping;
-laserTexture3D.wrapT=THREE.RepeatWrapping;
-laserTexture3D.repeat.set(30,4);
+laserTexture3D.wrapS=THREE.ClampToEdgeWrapping;
+laserTexture3D.wrapT=THREE.ClampToEdgeWrapping;
+laserTexture3D.repeat.set(1,1);
+laserTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+laserTexture3D.generateMipmaps=true;
+laserTexture3D.minFilter=THREE.LinearMipmapLinearFilter;
+laserTexture3D.magFilter=THREE.LinearFilter;
 laserTexture3D.colorSpace=THREE.SRGBColorSpace;
-const laserMaterial3D=new THREE.MeshBasicMaterial({map:laserTexture3D,color:0x75baff,transparent:true,opacity:.72,side:THREE.DoubleSide,depthWrite:false});
+laserTexture3D.needsUpdate=true;
+const laserMaterial3D=new THREE.MeshBasicMaterial({map:laserTexture3D,color:0x9acfff,transparent:true,opacity:.58,side:THREE.DoubleSide,depthWrite:false,depthTest:true});
 const laserEdgeMaterial3D=new THREE.LineBasicMaterial({color:0x48aaff,transparent:true,opacity:.9});
 const laserWorldEdge3D=5000/16-1.25;
 const laserWallHeight3D=72;
 const laserWallGeometry3D=new THREE.PlaneGeometry(laserWorldEdge3D*2,laserWallHeight3D);
 function addLaserWall3D(x,z,rotationY,name){
  const wall=new THREE.Mesh(laserWallGeometry3D,laserMaterial3D);
- wall.position.set(x,laserWallHeight3D/2,z);
+ wall.position.set(x,laserWallHeight3D/2+.05,z);
  wall.rotation.y=rotationY;
  wall.name=name;
  scene3D.add(wall);
@@ -2440,7 +2447,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=386",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=387",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
