@@ -48,7 +48,7 @@ button,input,select{font:inherit}button{border:1px solid #65766d;border-radius:1
 /* Final fullscreen layout: the game itself is the only visible screen. */
 
 /* In-game exit confirmation */
-.exit-overlay{position:fixed;inset:0;z-index:20000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(3px);direction:rtl}
+.exit-overlay{position:fixed;inset:0;z-index:25000;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.58);backdrop-filter:blur(3px);direction:rtl}
 .exit-overlay.open{display:flex!important}
 .exit-dialog{position:relative;width:min(530px,92vw);min-height:230px;padding:26px 28px 24px;border:0!important;outline:0!important;border-radius:18px;background:linear-gradient(160deg,#171717,#050505 72%);box-shadow:none!important;text-align:center;color:#fff}
 .exit-mark{display:none!important}
@@ -1248,6 +1248,35 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  .bank-header h2{transform:translate(calc(-50% + 9px),-50%)!important}
 }
 
+
+/* v450: keep bank exit confirmation above the bank overlay, and make player IDs truly LTR. */
+#bankIdInput{
+ direction:ltr!important;
+ unicode-bidi:isolate!important;
+ text-align:center!important;
+ text-align-last:center!important;
+ caret-color:#171717!important;
+}
+#bankOnlineList{
+ display:flex!important;
+ flex-direction:column!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:100%!important;
+ min-height:100%!important;
+}
+#bankOnlineList .bank-empty{
+ display:block!important;
+ width:100%!important;
+ max-width:100%!important;
+ margin:0 auto!important;
+ box-sizing:border-box!important;
+ text-align:center!important;
+ text-align-last:center!important;
+ direction:rtl!important;
+}
+.exit-overlay{z-index:25000!important}
+
 </style>
 </head>
 <body>
@@ -1311,7 +1340,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
    <section class="bank-view" id="bankIdView">
     <div class="bank-id-form">
      <label for="bankIdInput">شناسه بازیکن مقصد</label>
-     <input id="bankIdInput" type="text" inputmode="text" autocomplete="off" maxlength="40" placeholder="MM-00000061">
+     <input id="bankIdInput" type="text" inputmode="text" dir="ltr" spellcheck="false" autocapitalize="characters" autocomplete="off" maxlength="40" placeholder="MM-00000061">
      <button type="button" class="bank-primary" id="bankLookupButton">بررسی شناسه</button>
      <div class="bank-message" id="bankLookupMessage" role="status"></div>
     </div>
@@ -1984,6 +2013,13 @@ $("bankInteract").addEventListener("click",openBankTransfer);
 $("bankClose").addEventListener("click",closeBankTransfer);
 $("bankTabs").addEventListener("click",e=>{const tab=e.target.closest("[data-bank-tab]");if(tab)setBankTab(tab.dataset.bankTab);});
 $("bankAmountBack").addEventListener("click",()=>setBankTab(bankActiveTab==="id"?"id":"online"));
+const bankIdInputField=$("bankIdInput");
+bankIdInputField.addEventListener("focus",()=>{
+ requestAnimationFrame(()=>{
+  const end=bankIdInputField.value.length;
+  try{bankIdInputField.setSelectionRange(end,end);}catch(_){}
+ });
+});
 $("bankLookupButton").addEventListener("click",async()=>{
  const input=$("bankIdInput").value.trim();setBankMessage("bankLookupMessage","در حال بررسی شناسه...");
  try{
