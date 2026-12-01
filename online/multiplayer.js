@@ -14,6 +14,24 @@ let sharedAuthOwner = false;
 let sharedAuthOwnerAttempt = null;
 let sharedSessionReadPromise = null;
 
+// Keep the MM WORLD auth session separate from other apps hosted on the
+// same GitHub Pages origin. Older builds used Supabase's default project key,
+// which allowed unrelated pages to rotate the same refresh token.
+const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
+const mmWorldStorageKey = `mm-world-${projectRef}-auth-token`;
+const legacyStorageKey = `sb-${projectRef}-auth-token`;
+
+function migrateMmWorldSession() {
+  try {
+    if (typeof localStorage === "undefined") return;
+    if (localStorage.getItem(mmWorldStorageKey)) return;
+    const legacySession = localStorage.getItem(legacyStorageKey);
+    if (legacySession) localStorage.setItem(mmWorldStorageKey, legacySession);
+  } catch (error) {
+    console.warn("MM WORLD session migration was unavailable:", error);
+  }
+}
+
 async function ensureAuthTabOwner() {
   if (sharedAuthOwner) return true;
   if (typeof navigator === "undefined" || !navigator.locks?.request) return true;
@@ -51,10 +69,10 @@ async function ensureSharedSupabaseClient() {
     throw new Error("بازی در برگه دیگری باز است؛ آن برگه را ببند و دوباره تلاش کن.");
   }
   if (!sharedSupabaseClient) {
+    migrateMmWorldSession();
     sharedSupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
-        // Keep the existing SDK storage key so returning players retain their
-        // current guest/Google session and associated game progress.
+        storageKey: mmWorldStorageKey,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
