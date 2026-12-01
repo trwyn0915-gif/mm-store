@@ -1093,8 +1093,9 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 }
 
 /* MM World bank and secure coin-transfer interface. */
-.bank-interact{position:absolute;right:clamp(22px,7vw,110px);top:43%;width:78px;height:78px;display:flex;align-items:center;justify-content:center;padding:0;border:3px solid #dce8f4;border-radius:50%;background:#102b3de8;box-shadow:0 6px 22px #0008;color:#fff;pointer-events:auto;touch-action:manipulation;z-index:620}
-.bank-interact svg{width:48px;height:48px;display:block;filter:drop-shadow(0 2px 2px #0008)}
+.bank-interact{position:absolute;right:clamp(22px,7vw,110px);top:43%;width:88px;height:88px;display:flex;align-items:center;justify-content:center;padding:0;border:0;border-radius:50%;background:transparent;box-shadow:none;color:#fff;pointer-events:auto;touch-action:manipulation;z-index:620;animation:bankHandPulse 1.5s ease-in-out infinite}
+.bank-interact img{width:100%;height:100%;display:block;object-fit:contain;filter:drop-shadow(0 5px 9px #00132b99)}
+@keyframes bankHandPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
 .bank-interact[hidden]{display:none!important}.bank-tabs[hidden],.bank-own-id[hidden],.bank-content[hidden]{display:none!important}
 .bank-overlay{position:fixed;inset:0;z-index:24000;display:none;align-items:center;justify-content:center;padding:clamp(8px,2vw,22px);background:linear-gradient(180deg,#13045beF,#6522aeeF 48%,#17094dF);direction:rtl;color:#fff}
 .bank-overlay.open{display:flex!important}
@@ -1170,7 +1171,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
   <div class="side-controls"><button class="game-btn icon-chat-button" id="quickChat" aria-label="چت"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#122b35"/><path d="M14 30Q14 17 29 17H71Q86 17 86 32V59Q86 74 71 74H49L31 89V74Q14 72 14 57Z" fill="#fff"/><circle cx="37" cy="46" r="4.8" fill="#122b35"/><circle cx="50" cy="46" r="4.8" fill="#122b35"/><circle cx="63" cy="46" r="4.8" fill="#122b35"/></svg></button><button class="game-btn" id="openShop" aria-label="فروشگاه کاراکترها">فروشگاه</button></div>
   <div class="joy-base" id="joystick" aria-label="جوی‌استیک حرکت"><div class="joy-knob" id="joyKnob"></div></div>
   <div class="right-controls"></div>
-  <button type="button" class="bank-interact" id="bankInteract" aria-label="تعامل با بانک" hidden><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M25 5c-3 0-5 2-5 5v22l-3-4c-2-3-6-3-8-1-2 2-2 5 0 8l11 17c2 4 6 6 11 6h8c9 0 16-7 16-16V29c0-3-2-5-5-5-2 0-4 1-5 3v-4c0-3-2-5-5-5-2 0-4 1-5 3V10c0-3-2-5-5-5s-5 2-5 5v21-21c0-3-2-5-5-5z" fill="#fff" stroke="#111923" stroke-width="3" stroke-linejoin="round"/></svg></button>
+  <button type="button" class="bank-interact" id="bankInteract" aria-label="تعامل با بانک" hidden><img src="./assets/mm-touch-hand.svg" alt="" aria-hidden="true"></button>
  </div>
 </div>
 <div class="bottom">
@@ -2798,7 +2799,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=436",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=437",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
