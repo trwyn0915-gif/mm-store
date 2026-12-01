@@ -1460,7 +1460,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");let waitTimer=null;let moduleError=null;const status=document.getElementById("status");const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;if(startButton){startButton.disabled=false;startButton.textContent="شروع بازی";}};const fail=(message,error)=>{moduleError=error||new Error(message);if(window.__mmStartRequested){window.__mmStartRequested=false;reset();}if(status)status.textContent=message;console.error("MM World module startup failed:",error||message);};startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}if(moduleError){if(status)status.textContent="فایل‌های بازی بارگذاری نشدند؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.";return;}window.__mmStartRequested=true;startButton.disabled=false;startButton.textContent="در حال آماده‌سازی بازی...";if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested)fail("بارگذاری موتور بازی بیش از حد طول کشید؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.");},20000);});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(event.target&&event.target!==window)return;fail("خطا در بارگذاری فایل‌های بازی؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);});window.addEventListener("unhandledrejection",event=>{if(window.__mmStartRequested)fail("بارگذاری فایل‌های بازی یا سرویس ورود ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.reason);});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=55";
+import { createRipOnline } from "../online/multiplayer.js?v=56";
 import { SUPABASE_URL } from "../online/config.js";
 async function importThreeModule(path){
  try{return await import("https://cdn.jsdelivr.net/npm/three@0.160.0/"+path);}
@@ -1928,7 +1928,7 @@ async function loadBankOnlinePlayers(){
   list.replaceChildren();
   if(!recipients.length){const empty=document.createElement("div");empty.className="bank-empty";empty.textContent="در حال حاضر بازیکن آنلاین دیگری در سرور نیست.";list.append(empty);return;}
   recipients.forEach(item=>list.append(renderBankRecipientRow(item)));
- }catch(error){console.warn("Could not load online transfer recipients:",error);list.replaceChildren();const empty=document.createElement("div");empty.className="bank-empty";empty.textContent="دریافت بازیکنان آنلاین ناموفق بود. دوباره صفحه را باز کن.";list.append(empty);}
+ }catch(error){console.warn("Could not load online transfer recipients:",error);list.replaceChildren();const empty=document.createElement("div");empty.className="bank-empty";empty.textContent=/Authentication required|JWT|session|permission denied/i.test(String(error?.message||""))?"نشست ورود معتبر نیست؛ بازی را دوباره وارد شو.":"دریافت بازیکنان آنلاین ناموفق بود (کد "+String(error?.code||error?.status||"اتصال")+").";list.append(empty);}
 }
 async function loadBankHistory(){
  const list=$("bankHistoryList");list.replaceChildren();
@@ -2029,7 +2029,7 @@ $("bankLookupButton").addEventListener("click",async()=>{
   if(recipient.player_id===bankOwnPlayerId){setBankMessage("bankLookupMessage","شناسه خودت را نمی‌توانی وارد کنی.",true);return;}
   setBankMessage("bankLookupMessage","");
   selectBankRecipient(recipient);
- }catch(error){console.warn("Player ID lookup failed:",error);setBankMessage("bankLookupMessage","بررسی شناسه ناموفق بود؛ دوباره تلاش کن.",true);}
+ }catch(error){console.warn("Player ID lookup failed:",error);setBankMessage("bankLookupMessage",bankTransferErrorMessage(error),true);}
 });
 
 $("bankAmountInput").addEventListener("input",updateBankAmountPreview);
@@ -2947,7 +2947,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=451",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=452",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
