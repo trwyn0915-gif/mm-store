@@ -53,8 +53,8 @@ async function ensureSharedSupabaseClient() {
   if (!sharedSupabaseClient) {
     sharedSupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
-        // Isolate MM WORLD from other apps using the same Supabase project
-        // and the SDK's default storage key on this GitHub Pages origin.
+        // Keep the existing SDK storage key so returning players retain their
+        // current guest/Google session and associated game progress.
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
