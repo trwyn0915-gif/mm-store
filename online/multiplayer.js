@@ -37,10 +37,22 @@ export function createRipOnline() {
   function getClockStatus() {
     return { offsetMs: serverClockOffsetMs, serverNowMs: Date.now() + serverClockOffsetMs };
   }
+  // Give Supabase auth storage time to hydrate after a fresh app/service-worker update.
+  async function getSessionAfterRestore() {
+    let lastError = null;
+    for (let attempt = 0; attempt < 7; attempt++) {
+      const result = await supabase.auth.getSession();
+      if (result.error) { lastError = result.error; }
+      else if (result.data.session?.user) return result;
+      if (attempt < 6) await new Promise(resolve => setTimeout(resolve, 350));
+    }
+    if (lastError) throw lastError;
+    return await supabase.auth.getSession();
+  }
+
   async function ensureGoogleSignIn(forceAccountSelection = false) {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
     if (sessionError) throw sessionError;
-    const existingUser = sessionData.session?.user;
     const hasGoogleIdentity = existingUser &&
       existingUser.is_anonymous !== true &&
       (existingUser.app_metadata?.provider === "google" ||
@@ -79,7 +91,7 @@ export function createRipOnline() {
   }
 
   async function connect() {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
     if (sessionError) throw sessionError;
     const user = sessionData.session?.user;
     if (!user) throw new Error("برای ورود به MM WORLD ابتدا یکی از روش‌های ورود را انتخاب کن.");
@@ -453,7 +465,7 @@ export function createRipOnline() {
     positionPersistInFlight = false;
   }
 
-  async function getActiveAuthMethod() { const { data, error } = await supabase.auth.getSession(); if (error) throw error; const user = data.session?.user; if (!user) return null; const hasGoogleIdentity = user.is_anonymous !== true && (user.app_metadata?.provider === "google" || user.identities?.some(identity => identity.provider === "google")); return hasGoogleIdentity ? "google" : "guest"; }
+  async function getActiveAuthMethod() { const { data, error } = await getSessionAfterRestore(); if (error) throw error; const user = data.session?.user; if (!user) return null; const hasGoogleIdentity = user.is_anonymous !== true && (user.app_metadata?.provider === "google" || user.identities?.some(identity => identity.provider === "google")); return hasGoogleIdentity ? "google" : "guest"; }
 
-  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await supabase.auth.getSession(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await getSessionAfterRestore(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
 }
