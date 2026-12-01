@@ -14,21 +14,38 @@ let sharedAuthOwner = false;
 let sharedAuthOwnerAttempt = null;
 let sharedSessionReadPromise = null;
 
-// Keep the MM WORLD auth session separate from other apps hosted on the
-// same GitHub Pages origin. Older builds used Supabase's default project key,
-// which allowed unrelated pages to rotate the same refresh token.
+// All MM WORLD builds use Supabase's standard project storage key.
+// This preserves the existing login across deployments and lets Supabase's
+// built-in cross-tab lock serialize refreshes for the same browser session.
 const projectRef = new URL(SUPABASE_URL).hostname.split(".")[0];
-const mmWorldStorageKey = `mm-world-${projectRef}-auth-token`;
 const legacyStorageKey = `sb-${projectRef}-auth-token`;
+const mmWorldStorageKey = `mm-world-${projectRef}-auth-token`;
 
-function migrateMmWorldSession() {
+function restoreSharedAuthSession() {
   try {
     if (typeof localStorage === "undefined") return;
-    if (localStorage.getItem(mmWorldStorageKey)) return;
-    const legacySession = localStorage.getItem(legacyStorageKey);
-    if (legacySession) localStorage.setItem(mmWorldStorageKey, legacySession);
+    const legacyRaw = localStorage.getItem(legacyStorageKey);
+    const isolatedRaw = localStorage.getItem(mmWorldStorageKey);
+    if (!isolatedRaw) return;
+
+    const readExpiry = raw => {
+      try {
+        const session = JSON.parse(raw);
+        return Number(session?.expires_at) || 0;
+      } catch (_) {
+        return 0;
+      }
+    };
+
+    // The isolated key was introduced in v451 by copying the old session.
+    // Restore whichever copy has the newer expiry, then remove the duplicate
+    // so two clients cannot rotate the same refresh-token chain independently.
+    if (!legacyRaw || readExpiry(isolatedRaw) > readExpiry(legacyRaw)) {
+      localStorage.setItem(legacyStorageKey, isolatedRaw);
+    }
+    localStorage.removeItem(mmWorldStorageKey);
   } catch (error) {
-    console.warn("MM WORLD session migration was unavailable:", error);
+    console.warn("MM WORLD shared auth session restore was unavailable:", error);
   }
 }
 
@@ -69,10 +86,10 @@ async function ensureSharedSupabaseClient() {
     throw new Error("بازی در برگه دیگری باز است؛ آن برگه را ببند و دوباره تلاش کن.");
   }
   if (!sharedSupabaseClient) {
-    migrateMmWorldSession();
+    restoreSharedAuthSession();
     sharedSupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: {
-        storageKey: mmWorldStorageKey,
+        storageKey: legacyStorageKey,
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
