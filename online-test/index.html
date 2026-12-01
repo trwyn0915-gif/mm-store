@@ -1206,6 +1206,48 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  .bank-overlay.keyboard-open .bank-tabs{padding-left:7px!important;padding-right:7px!important}
 }
 
+
+/* v448: center online-bank status, align title over the ID form, and clear helper controls while typing. */
+.bank-header h2{
+ position:absolute!important;
+ left:50%!important;
+ top:50%!important;
+ width:max-content!important;
+ max-width:calc(100% - 150px)!important;
+ transform:translate(calc(-50% + 16px),-50%)!important;
+ text-align:center!important;
+ pointer-events:none!important;
+}
+#bankOnlineView.active{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:100%!important;
+ min-height:100%!important;
+}
+#bankOnlineList{width:100%!important;max-width:100%!important}
+#bankOnlineView .bank-empty{
+ display:block!important;
+ width:100%!important;
+ box-sizing:border-box!important;
+ margin:0 auto!important;
+ text-align:center!important;
+ text-align-last:center!important;
+ direction:rtl!important;
+}
+.bank-id-form.keyboard-input-active label,
+.bank-id-form.keyboard-input-active #bankLookupButton{
+ display:none!important;
+}
+.bank-id-form.keyboard-input-active{
+ margin:6px auto 12px!important;
+ gap:0!important;
+}
+.bank-id-form.keyboard-input-active input{margin:0!important}
+@media(max-width:600px){
+ .bank-header h2{transform:translate(calc(-50% + 9px),-50%)!important}
+}
+
 </style>
 </head>
 <body>
@@ -2866,7 +2908,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=447",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=448",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
@@ -2884,6 +2926,8 @@ window.dispatchEvent(new Event("mm-world-start-ready"));
   document.documentElement.style.setProperty("--bank-vv-height",height+"px");
   document.documentElement.style.setProperty("--bank-vv-top",top+"px");
   overlay.classList.toggle("keyboard-open",keyboardOpen);
+  const form=field.closest(".bank-id-form");
+  if(form)form.classList.toggle("keyboard-input-active",keyboardOpen&&document.activeElement===field);
   if(keyboardOpen&&document.activeElement===field){
    requestAnimationFrame(()=>field.scrollIntoView({block:"center",inline:"nearest",behavior:"auto"}));
   }
