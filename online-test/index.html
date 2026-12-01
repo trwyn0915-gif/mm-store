@@ -1953,10 +1953,7 @@ $("bankLookupButton").addEventListener("click",async()=>{
   selectBankRecipient(recipient);
  }catch(error){console.warn("Player ID lookup failed:",error);setBankMessage("bankLookupMessage","بررسی شناسه ناموفق بود؛ دوباره تلاش کن.",true);}
 });
-$("bankCopyId").addEventListener("click",async()=>{
- try{await navigator.clipboard.writeText(bankOwnPlayerId);sayToast("شناسه کپی شد");}
- catch(error){sayToast("کپی شناسه در این مرورگر در دسترس نیست");}
-});
+
 $("bankAmountInput").addEventListener("input",updateBankAmountPreview);
 $("bankSubmitTransfer").addEventListener("click",submitBankTransfer);
 function renderCharacterShop(){const list=$("shopItems");$("shopCoins").textContent=new Intl.NumberFormat("fa-IR").format(coins);list.replaceChildren();for(const id of ["robot","hero","knight","wizard","pirate","astronaut","zombie","princess"]){const owned=ownedCharacters.has(id),price=CHARACTER_PRICES[id]||0,card=document.createElement("article");card.className="shop-item";const name=document.createElement("strong");name.textContent=CHARACTER_NAMES[id];const detail=document.createElement("small");detail.textContent=id==="hero"?"رایگان · کاراکتر پیش‌فرض":id==="robot"?"رایگان":owned?"خریداری‌شده":new Intl.NumberFormat("fa-IR").format(price)+" سکه";const action=document.createElement("button");action.type="button";action.dataset.character=id;action.dataset.action=owned?"equip":"buy";action.className=owned?"":"primary";action.textContent=owned?(player.skin===id?"انتخاب شده":"انتخاب کاراکتر"):"خرید و انتخاب";card.append(name,detail,action);list.append(card);}}
@@ -2869,7 +2866,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=445",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=447",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
