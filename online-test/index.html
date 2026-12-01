@@ -1139,6 +1139,46 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .bank-back-to-tabs{padding:7px 14px;border-radius:9px;background:#26202f}
 @media(max-width:600px){.bank-dialog{width:100%;height:100%;max-height:100dvh;border-radius:0}.bank-header{padding:10px 9px;grid-template-columns:46px 1fr auto;gap:5px}.bank-back{width:42px;height:42px}.bank-balance{padding:6px 8px;font-size:13px}.bank-balance svg{width:21px;height:21px}.bank-tab{min-height:52px;font-size:12px;padding:5px}.bank-row{grid-template-columns:minmax(75px,1fr) minmax(75px,1fr) 82px;min-height:67px;padding:8px 9px;gap:5px;border-radius:18px}.bank-row .bank-action{min-height:42px;font-size:14px}.bank-row .bank-username,.bank-row .bank-character{font-size:13px}.bank-content{padding:0 9px 14px}.bank-id-form{margin:20px auto}.bank-own-id{font-size:12px}.bank-own-id code{font-size:12px}}
 
+
+/* v441: bank is a true edge-to-edge screen; controls stay in the viewport. */
+.bank-overlay{padding:0!important;align-items:stretch!important;justify-content:stretch!important;overflow:hidden!important}
+.bank-dialog{width:100vw!important;height:100dvh!important;max-height:100dvh!important;min-height:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}
+.bank-header{flex:0 0 auto!important;padding:clamp(7px,1.5vh,14px) clamp(9px,2vw,20px)!important;min-height:56px}
+.bank-own-id{flex:0 0 auto!important;padding:3px 10px 7px!important;min-height:34px}
+.bank-tabs{flex:0 0 auto!important;padding:5px clamp(8px,3vw,28px) 8px!important;gap:6px!important}
+.bank-tab{min-height:clamp(42px,7.5vh,58px)!important}
+.bank-content{display:flex!important;flex:1 1 auto!important;min-height:0!important;overflow:hidden!important;padding:0 clamp(8px,3vw,28px) max(8px,env(safe-area-inset-bottom))!important}
+.bank-view{display:none!important;min-height:0!important;width:100%;overflow:hidden!important}
+.bank-view.active{display:flex!important;flex-direction:column!important}
+.bank-list{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain!important;padding:2px 0 8px}
+#bankOnlineView .bank-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:start!important;gap:7px!important}
+.bank-row{min-height:clamp(54px,9vh,72px)!important;padding:6px 9px!important;border-radius:14px!important}
+.bank-empty{margin:auto!important;padding:14px!important}
+.bank-id-form{width:min(540px,100%)!important;margin:auto!important;gap:clamp(8px,2vh,15px)!important}
+.bank-id-form input,.bank-amount-form input{min-height:clamp(48px,8vh,62px)!important}
+.bank-amount-form{width:min(540px,100%)!important;margin:auto!important;gap:clamp(7px,1.6vh,12px)!important}
+.bank-subhead{flex:0 0 auto!important;margin:4px 0 7px!important}
+.bank-target-card{flex:0 0 auto!important;margin:5px auto!important;padding:8px 12px!important;line-height:1.5!important}
+.bank-fee-preview{gap:6px!important}
+.bank-fee-preview span{padding:7px!important}
+.bank-total{padding:8px!important;font-size:clamp(15px,2.4vh,19px)!important}
+.bank-message{min-height:20px!important;margin:2px auto 0!important}
+.bank-primary{min-height:clamp(44px,7.5vh,54px)!important}
+.bank-history-row{flex:0 0 auto!important;padding:9px 12px!important}
+@media(max-width:600px){
+ .bank-header{grid-template-columns:40px 1fr auto!important;gap:5px!important}
+ .bank-back{width:38px!important;height:38px!important}
+ .bank-balance{padding:4px 7px!important;font-size:12px!important}
+ .bank-balance svg{width:19px!important;height:19px!important}
+ .bank-tab{font-size:clamp(10px,2.8vw,13px)!important;padding:4px 3px!important}
+ #bankOnlineView .bank-list{grid-template-columns:1fr!important}
+ .bank-row{min-height:54px!important}
+ .bank-own-id{gap:6px!important;font-size:11px!important}
+ .bank-own-id code{padding:5px 7px!important;font-size:11px!important}
+ .bank-own-id button{padding:4px 8px!important}
+ .bank-amount-form label,.bank-id-form label{font-size:15px!important}
+}
+
 </style>
 </head>
 <body>
@@ -2799,7 +2839,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=440",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=441",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
