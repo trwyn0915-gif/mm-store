@@ -7,20 +7,74 @@ const validConfig =
   SUPABASE_ANON_KEY.length > 20 &&
   !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
 
-// Keep exactly one Supabase Auth client per loaded game module. Creating
-// multiple clients against the same stored refresh token can make them race
-// to rotate it, revoke one another's tokens, and trigger Auth rate limits.
+// One Auth owner per browser tab group. A second MM WORLD tab must not
+// create another auto-refresh loop against the same persisted session.
 let sharedSupabaseClient = null;
+let sharedAuthOwner = false;
+let sharedAuthOwnerAttempt = null;
+let sharedSessionReadPromise = null;
+
+async function ensureAuthTabOwner() {
+  if (sharedAuthOwner) return true;
+  if (typeof navigator === "undefined" || !navigator.locks?.request) return true;
+  if (sharedAuthOwnerAttempt) return await sharedAuthOwnerAttempt;
+
+  let resolveAttempt;
+  const attempt = new Promise(resolve => { resolveAttempt = resolve; });
+  sharedAuthOwnerAttempt = attempt;
+
+  navigator.locks.request("mm-world-auth-owner-v1", { mode: "exclusive", ifAvailable: true }, async lock => {
+    if (!lock) {
+      resolveAttempt(false);
+      return;
+    }
+    sharedAuthOwner = true;
+    resolveAttempt(true);
+    await new Promise(resolve => {
+      if (typeof window === "undefined") return resolve();
+      window.addEventListener("pagehide", resolve, { once: true });
+    });
+    sharedAuthOwner = false;
+  }).catch(error => {
+    console.warn("MM WORLD auth tab lock unavailable:", error);
+    resolveAttempt(false);
+  }).finally(() => {
+    if (!sharedAuthOwner && sharedAuthOwnerAttempt === attempt) sharedAuthOwnerAttempt = null;
+  });
+
+  return await attempt;
+}
+
+async function ensureSharedSupabaseClient() {
+  const ownsAuthTab = await ensureAuthTabOwner();
+  if (!ownsAuthTab) {
+    throw new Error("بازی در برگه دیگری باز است؛ آن برگه را ببند و دوباره تلاش کن.");
+  }
+  if (!sharedSupabaseClient) {
+    sharedSupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        // Isolate MM WORLD from other apps using the same Supabase project
+        // and the SDK's default storage key on this GitHub Pages origin.
+        storageKey: "mm-world-auth-v2",
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+  }
+  return sharedSupabaseClient;
+}
+
+const supabase = new Proxy({}, {
+  get(_target, property) {
+    if (!sharedSupabaseClient) throw new Error("Supabase client has not been initialized.");
+    const value = sharedSupabaseClient[property];
+    return typeof value === "function" ? value.bind(sharedSupabaseClient) : value;
+  }
+});
 
 export function createRipOnline() {
   if (!validConfig) throw new Error("تنظیمات سرور آنلاین هنوز وارد نشده است.");
-
-  if (!sharedSupabaseClient) {
-    sharedSupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      auth: { persistSession: true, autoRefreshToken: true }
-    });
-  }
-  const supabase = sharedSupabaseClient;
 
   let channel = null;
   let currentUser = null;
@@ -45,17 +99,16 @@ export function createRipOnline() {
   function getClockStatus() {
     return { offsetMs: serverClockOffsetMs, serverNowMs: Date.now() + serverClockOffsetMs };
   }
-  // Give Supabase auth storage time to hydrate after a fresh app/service-worker update.
+  // Supabase getSession waits for SDK initialization; avoid polling it repeatedly,
+  // which can amplify refresh work when several UI actions start together.
   async function getSessionAfterRestore() {
-    let lastError = null;
-    for (let attempt = 0; attempt < 7; attempt++) {
-      const result = await supabase.auth.getSession();
-      if (result.error) { lastError = result.error; }
-      else if (result.data.session?.user) return result;
-      if (attempt < 6) await new Promise(resolve => setTimeout(resolve, 350));
+    await ensureSharedSupabaseClient();
+    if (!sharedSessionReadPromise) {
+      sharedSessionReadPromise = supabase.auth.getSession().finally(() => {
+        sharedSessionReadPromise = null;
+      });
     }
-    if (lastError) throw lastError;
-    return await supabase.auth.getSession();
+    return await sharedSessionReadPromise;
   }
 
   async function ensureGoogleSignIn(forceAccountSelection = false) {
@@ -182,7 +235,7 @@ export function createRipOnline() {
   }
 
   async function loadHomeEconomy() {
-    const { data, error } = await supabase.auth.getSession();
+    const { data, error } = await getSessionAfterRestore();
     if (error) throw error;
     const user = data.session?.user;
     if (!user) return null;
