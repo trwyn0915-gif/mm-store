@@ -81,7 +81,7 @@ export function createRipOnline() {
   }
 
   async function ensureGuestSignIn() {
-    const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+    const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
     if (sessionError) throw sessionError;
     const existingUser = sessionData.session?.user;
     if (existingUser) return { signedIn: true, userId: existingUser.id, guest: existingUser.is_anonymous === true };
