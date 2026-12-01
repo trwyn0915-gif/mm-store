@@ -1362,7 +1362,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");let waitTimer=null;let moduleError=null;const status=document.getElementById("status");const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;if(startButton){startButton.disabled=false;startButton.textContent="شروع بازی";}};const fail=(message,error)=>{moduleError=error||new Error(message);if(window.__mmStartRequested){window.__mmStartRequested=false;reset();}if(status)status.textContent=message;console.error("MM World module startup failed:",error||message);};startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}if(moduleError){if(status)status.textContent="فایل‌های بازی بارگذاری نشدند؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.";return;}window.__mmStartRequested=true;startButton.disabled=false;startButton.textContent="در حال آماده‌سازی بازی...";if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested)fail("بارگذاری موتور بازی بیش از حد طول کشید؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.");},20000);});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(event.target&&event.target!==window)return;fail("خطا در بارگذاری فایل‌های بازی؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);});window.addEventListener("unhandledrejection",event=>{if(window.__mmStartRequested)fail("بارگذاری فایل‌های بازی یا سرویس ورود ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.reason);});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=51";
+import { createRipOnline } from "../online/multiplayer.js?v=52";
 import { SUPABASE_URL } from "../online/config.js";
 async function importThreeModule(path){
  try{return await import("https://cdn.jsdelivr.net/npm/three@0.160.0/"+path);}
@@ -2603,6 +2603,7 @@ window.__mmStartGame=async()=>{
  if(startChoiceCheckInProgress)return;
  startChoiceCheckInProgress=true;
  const startBtn=$("orientationGateStart");
+ if(startBtn){startBtn.disabled=true;startBtn.textContent="در حال بررسی ورود...";}
  try{
   online=online||createRipOnline();
   // Complete a Google sign-in only when returning from its account chooser.
@@ -2640,7 +2641,7 @@ window.__mmStartGame=async()=>{
   if(!getDeviceAuthChoice())$("authChoice").classList.add("open");
  }finally{
   startChoiceCheckInProgress=false;
-  if(startBtn&&!startBtn.disabled)startBtn.textContent="شروع بازی";
+  if(startBtn){startBtn.disabled=false;startBtn.textContent="شروع بازی";}
  }
 };
 async function beginWithAuth(method){
@@ -2674,8 +2675,10 @@ async function retryConnection(){
  
  try{
   online=online||createRipOnline();
-  const authState=await online.ensureGuestSignIn();
+  const method=getDeviceAuthChoice()||await online.getActiveAuthMethod()||"guest";
+  const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
   if(authState?.redirecting)return;
+  saveDeviceAuthChoice(method);
  }catch(error){
   console.warn("Google sign-in retry failed:",error);
   showLoadingError("ورود با گوگل انجام نشد؛ دوباره تلاش کن");
@@ -2839,7 +2842,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=442",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=443",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
