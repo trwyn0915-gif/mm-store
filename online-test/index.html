@@ -1179,6 +1179,33 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  .bank-amount-form label,.bank-id-form label{font-size:15px!important}
 }
 
+
+/* v446: compact bank navigation and keep the active form visible above Android keyboard. */
+.bank-own-id{display:none!important}
+.bank-header{padding-top:clamp(5px,1vh,9px)!important;padding-bottom:clamp(5px,1vh,9px)!important}
+.bank-tabs{padding-top:3px!important;padding-bottom:5px!important;gap:7px!important}
+.bank-content{padding-top:0!important}
+.bank-overlay.keyboard-open{top:var(--bank-vv-top,0px)!important;height:var(--bank-vv-height,100dvh)!important;bottom:auto!important;align-items:stretch!important}
+.bank-overlay.keyboard-open .bank-dialog{height:var(--bank-vv-height,100dvh)!important;max-height:var(--bank-vv-height,100dvh)!important}
+.bank-overlay.keyboard-open .bank-header{min-height:44px!important;padding-top:3px!important;padding-bottom:3px!important}
+.bank-overlay.keyboard-open .bank-header h2{font-size:clamp(16px,2.4vh,22px)!important}
+.bank-overlay.keyboard-open .bank-back{width:34px!important;height:34px!important;font-size:25px!important}
+.bank-overlay.keyboard-open .bank-balance{padding:3px 7px!important;font-size:12px!important}
+.bank-overlay.keyboard-open .bank-balance svg{width:18px!important;height:18px!important}
+.bank-overlay.keyboard-open .bank-tabs{padding-top:2px!important;padding-bottom:4px!important;gap:5px!important}
+.bank-overlay.keyboard-open .bank-tab{min-height:clamp(34px,6vh,44px)!important;font-size:clamp(10px,2.5vw,13px)!important}
+.bank-overlay.keyboard-open .bank-content{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain!important}
+.bank-overlay.keyboard-open .bank-view.active{overflow:visible!important;min-height:max-content!important}
+.bank-overlay.keyboard-open .bank-id-form{margin:8px auto 16px!important;gap:8px!important}
+.bank-overlay.keyboard-open .bank-id-form label{font-size:14px!important}
+.bank-overlay.keyboard-open .bank-id-form input{min-height:46px!important;height:46px!important;font-size:18px!important}
+.bank-overlay.keyboard-open .bank-primary{min-height:42px!important}
+@media(max-width:600px){
+ .bank-tabs{padding-left:8px!important;padding-right:8px!important}
+ .bank-tab{min-height:46px!important}
+ .bank-overlay.keyboard-open .bank-tabs{padding-left:7px!important;padding-right:7px!important}
+}
+
 </style>
 </head>
 <body>
@@ -1230,7 +1257,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
    <h2 id="bankTitle">انتقال سکه</h2>
    <strong class="bank-balance"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29" fill="#ffcf22" stroke="#e99b00" stroke-width="3"/><circle cx="32" cy="32" r="22" fill="#f5a900" stroke="#ffe36b" stroke-width="3"/><path d="M32 13l5.6 11.4 12.6 1.8-9.1 8.9 2.2 12.6L32 41.8l-11.3 5.9 2.2-12.6-9.1-8.9 12.6-1.8Z" fill="#fff08a" stroke="#d98500" stroke-width="1.5"/></svg><span id="bankBalance">۰</span></strong>
   </header>
-  <div class="bank-own-id" id="bankOwnIdWrap" hidden>شناسه شما <code id="bankOwnId">—</code><button type="button" id="bankCopyId">کپی</button></div>
+  
   
   <nav class="bank-tabs" id="bankTabs">
    <button type="button" class="bank-tab active" data-bank-tab="online">واریز به بازیکنان آنلاین</button>
@@ -1793,7 +1820,6 @@ function setBankMessage(id,message,isError=false){const node=$(id);if(!node)retu
 function setBankTab(tab){
  bankActiveTab=tab;
  $("bankTabs").hidden=false;
- $("bankOwnIdWrap").hidden=tab!=="id";
  $("bankAmountView").classList.remove("active");
  for(const node of document.querySelectorAll("[data-bank-tab]"))node.classList.toggle("active",node.dataset.bankTab===tab);
  $("bankOnlineView").classList.toggle("active",tab==="online");
@@ -1853,7 +1879,6 @@ function selectBankRecipient(recipient){
  bankSelectedRecipient=recipient;
  $("bankTabs").hidden=true;
  $("bankOnlineView").classList.remove("active");$("bankIdView").classList.remove("active");$("bankHistoryView").classList.remove("active");
- $("bankOwnIdWrap").hidden=true;
  $("bankAmountView").classList.add("active");
  $("bankTargetCard").textContent=(recipient.display_name||"بازیکن")+" · "+(CHARACTER_NAMES[recipient.character_id]||"کاراکتر")+" · "+recipient.player_id;
  $("bankAmountInput").value="";
@@ -1908,7 +1933,6 @@ async function openBankTransfer(){
  $("bankBalance").textContent=bankNumber(coins);bankSelectedRecipient=null;
  $("bankAmountView").classList.remove("active");
  setBankTab("online");
- try{await ensureBankOwnId();}catch(error){console.warn("Could not load own bank player ID:",error);}
 }
 function closeBankTransfer(){
  $("bankTransfer").classList.remove("open");$("bankTransfer").setAttribute("aria-hidden","true");
@@ -2847,6 +2871,36 @@ try{online=createRipOnline();}catch(error){console.error("Game client initializa
 requestAnimationFrame(frame);
 if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=445",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
+
+/* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
+(()=>{
+ const overlay=document.getElementById("bankTransfer");
+ const field=document.getElementById("bankIdInput");
+ if(!overlay||!field)return;
+ let lastKeyboardState=false;
+ const syncBankViewport=()=>{
+  const vv=window.visualViewport;
+  const height=vv?.height||window.innerHeight;
+  const top=vv?.offsetTop||0;
+  const inset=Math.max(0,window.innerHeight-(height+top));
+  const keyboardOpen=inset>90||(!!vv&&height<window.screen.height*.72&&document.activeElement===field);
+  document.documentElement.style.setProperty("--bank-vv-height",height+"px");
+  document.documentElement.style.setProperty("--bank-vv-top",top+"px");
+  overlay.classList.toggle("keyboard-open",keyboardOpen);
+  if(keyboardOpen&&document.activeElement===field){
+   requestAnimationFrame(()=>field.scrollIntoView({block:"center",inline:"nearest",behavior:"auto"}));
+  }
+  lastKeyboardState=keyboardOpen;
+ };
+ field.addEventListener("focus",()=>{syncBankViewport();[80,180,320,500].forEach(ms=>setTimeout(syncBankViewport,ms));});
+ field.addEventListener("blur",()=>setTimeout(syncBankViewport,120));
+ window.visualViewport?.addEventListener("resize",syncBankViewport);
+ window.visualViewport?.addEventListener("scroll",syncBankViewport);
+ window.addEventListener("resize",syncBankViewport);
+ overlay.addEventListener("transitionend",syncBankViewport);
+ syncBankViewport();
+})();
+
 </script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
