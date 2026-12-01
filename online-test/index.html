@@ -2631,10 +2631,13 @@ window.__mmStartGame=async()=>{
   // the chooser again. Google will re-authenticate; guest will restore/create
   // its anonymous session.
   const savedMethod=getDeviceAuthChoice();
-  if(savedMethod){
-   await enterOrientationGate(savedMethod);
+  if(savedMethod==="guest"){
+   await enterOrientationGate("guest");
    return;
   }
+  // Never launch Google OAuth automatically from the Start button.
+  // If the Google session is missing, ask for an explicit tap instead of
+  // repeatedly redirecting the player to Google's account chooser.
   $("authChoice").classList.add("open");
  }catch(error){
   console.warn("Could not resume sign-in on this device:",error);
@@ -2842,7 +2845,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=443",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=444",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 </script>
 </body></html>
