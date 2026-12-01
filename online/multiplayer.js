@@ -7,12 +7,20 @@ const validConfig =
   SUPABASE_ANON_KEY.length > 20 &&
   !SUPABASE_ANON_KEY.includes("YOUR_SUPABASE");
 
+// Keep exactly one Supabase Auth client per loaded game module. Creating
+// multiple clients against the same stored refresh token can make them race
+// to rotate it, revoke one another's tokens, and trigger Auth rate limits.
+let sharedSupabaseClient = null;
+
 export function createRipOnline() {
   if (!validConfig) throw new Error("تنظیمات سرور آنلاین هنوز وارد نشده است.");
 
-  const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { persistSession: true, autoRefreshToken: true }
-  });
+  if (!sharedSupabaseClient) {
+    sharedSupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true }
+    });
+  }
+  const supabase = sharedSupabaseClient;
 
   let channel = null;
   let currentUser = null;
