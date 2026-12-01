@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.120.0";
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from "./config.js?v=5";
 
 const validConfig =
@@ -55,7 +55,6 @@ async function ensureSharedSupabaseClient() {
       auth: {
         // Isolate MM WORLD from other apps using the same Supabase project
         // and the SDK's default storage key on this GitHub Pages origin.
-        storageKey: "mm-world-auth-v2",
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
