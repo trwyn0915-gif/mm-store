@@ -53,6 +53,7 @@ export function createRipOnline() {
   async function ensureGoogleSignIn(forceAccountSelection = false) {
     const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
     if (sessionError) throw sessionError;
+    const existingUser = sessionData.session?.user;
     const hasGoogleIdentity = existingUser &&
       existingUser.is_anonymous !== true &&
       (existingUser.app_metadata?.provider === "google" ||
