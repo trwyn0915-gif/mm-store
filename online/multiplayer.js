@@ -226,7 +226,9 @@ export function createRipOnline() {
   }
 
   async function loadPlayerId() {
-    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    // Restore and verify the authenticated user instead of relying on the
+    // module's possibly stale in-memory currentUser after a page resume.
+    await requireVerifiedCurrentUser();
     const { data, error } = await supabase
       .from("world_players")
       .select("player_id")
