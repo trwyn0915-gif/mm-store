@@ -1949,14 +1949,20 @@ async function selectBankRecipient(recipient){
  catch(error){console.warn("Could not refresh bank balance:",error);setBankMessage("bankTransferMessage","دریافت موجودی از سرور ناموفق بود؛ دوباره تلاش کن.",true);}
 }
 function bankTransferErrorMessage(error){
- const detail=String(error?.message||"");
+ const detail=String(error?.message||error?.details||error?.hint||"").trim();
+ const code=String(error?.code||error?.status||"");
  if(/Not enough coins/i.test(detail))return "موجودی کافی نیست؛ مالیات ۱۰ درصد هم محاسبه می‌شود.";
  if(/Player ID was not found/i.test(detail))return "شناسه بازیکن پیدا نشد.";
  if(/cannot transfer coins to yourself/i.test(detail))return "نمی‌توانی به خودت سکه واریز کنی.";
  if(/wait before/i.test(detail))return "برای انتقال بعدی یک لحظه صبر کن.";
  if(/Invalid player ID/i.test(detail))return "قالب شناسه معتبر نیست.";
- if(error?.code==="42501"||error?.status===401||/permission denied|Authentication required|JWT|session/i.test(detail))return "نشست ورود معتبر نیست؛ بازی را یک‌بار دوباره وارد شو.";
- return "انتقال انجام نشد؛ هیچ سکه‌ای از حسابت کم نشده است.";
+ if(/Your player profile is not ready/i.test(detail))return "پروفایل بازیکن هنوز در سرور آماده نشده؛ بازی را یک‌بار دوباره وارد شو.";
+ if(/Recipient wallet limit reached/i.test(detail))return "موجودی کیف پول بازیکن مقصد به سقف مجاز رسیده است.";
+ if(/request ID was already used/i.test(detail))return "این درخواست قبلاً با اطلاعات دیگری ثبت شده؛ صفحه را تازه‌سازی کن و دوباره مقصد را انتخاب کن.";
+ if(code==="42501"||code==="401"||/permission denied|Authentication required|JWT|session/i.test(detail))return "نشست ورود معتبر نیست؛ بازی را یک‌بار دوباره وارد شو.";
+ if(/Failed to fetch|NetworkError|fetch failed|timeout|offline/i.test(detail))return "ارتباط با سرور قطع شد. دوباره تلاش کن؛ اگر انتقال ثبت شده باشد، درخواست تکراری سکه کم نمی‌کند.";
+ const safeDetail=detail.replace(/[\\r\\n]+/g," ").slice(0,150);
+ return "خطای انتقال"+(code?" ("+code+")":"")+ (safeDetail?": "+safeDetail:"؛ لطفاً دوباره تلاش کن.");
 }
 async function submitBankTransfer(){
  if(!connected||!online||!bankSelectedRecipient){setBankMessage("bankTransferMessage","اتصال بازی برقرار نیست.",true);return;}
@@ -2935,7 +2941,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=458",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=459",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
