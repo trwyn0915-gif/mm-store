@@ -17,6 +17,15 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Download original MM WORLD launcher artwork
+        run: |
+          curl --fail --location --retry 3 \
+            'https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/071dfbae-b3e9-4447-bb41-a37819324f5a.png' \
+            --output android/app/src/main/res/drawable-nodpi/mm_world_icon.webp
+          test "$(dd if=android/app/src/main/res/drawable-nodpi/mm_world_icon.webp bs=1 count=4 2>/dev/null)" = "RIFF"
+          test "$(dd if=android/app/src/main/res/drawable-nodpi/mm_world_icon.webp bs=1 skip=8 count=4 2>/dev/null)" = "WEBP"
+          test "$(wc -c < android/app/src/main/res/drawable-nodpi/mm_world_icon.webp)" -gt 100000
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
