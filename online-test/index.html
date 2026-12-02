@@ -2668,14 +2668,14 @@ function startBackgroundMusic(){
  backgroundMusic.play().catch(error=>console.info("Background music could not start:",error));
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected)startBackgroundMusic();});
-async function enterOrientationGate(method="guest"){
+async function enterOrientationGate(method="guest",silentGoogleResume=false){
 
  
  const gate=$("orientationGate"),gateBtn=$("orientationGateStart");
  gateBtn.disabled=true;gateBtn.textContent="در حال آماده‌سازی بازی...";
  try{
   online=online||createRipOnline();
-  const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
+  const authState=method==="google"?await online.ensureGoogleSignIn(false,silentGoogleResume):await online.ensureGuestSignIn();
   if(authState?.redirecting)return;
  }catch(error){
   console.warn("Selected sign-in could not start:",error);
@@ -2733,7 +2733,7 @@ window.__mmStartGame=async()=>{
    try{localStorage.removeItem("mm-world-google-oauth-pending-v1");}catch(_){}
    if(hasSession){
     saveDeviceAuthChoice("google");
-    await enterOrientationGate("google");
+    await enterOrientationGate("google",true);
     return;
    }
   }
@@ -2742,7 +2742,7 @@ window.__mmStartGame=async()=>{
   let activeMethod=null;try{activeMethod=await withStartupTimeout(online.getActiveAuthMethod(),7000,"Auth method check");}catch(error){console.warn("Auth session check timed out; showing sign-in options:",error);}
   if(activeMethod){
    saveDeviceAuthChoice(activeMethod);
-   await enterOrientationGate(activeMethod);
+   await enterOrientationGate(activeMethod,true);
    return;
   }
   // If the browser still remembers the player's chosen method but the auth
@@ -2754,7 +2754,7 @@ window.__mmStartGame=async()=>{
    // Resume the previously chosen method automatically. Google OAuth no
    // longer forces account selection, so a lost browser session can recover
    // without asking the player to choose a sign-in type again.
-   await enterOrientationGate(savedMethod);
+   await enterOrientationGate(savedMethod,true);
    return;
   }
   $("authChoice").classList.add("open");
@@ -2801,7 +2801,7 @@ async function retryConnection(){
  try{
   online=online||createRipOnline();
   const method=getDeviceAuthChoice()||await online.getActiveAuthMethod()||"guest";
-  const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
+  const authState=method==="google"?await online.ensureGoogleSignIn(false,true):await online.ensureGuestSignIn();
   if(authState?.redirecting)return;
   saveDeviceAuthChoice(method);
  }catch(error){
