@@ -143,7 +143,34 @@ export function createRipOnline() {
   async function getSessionAfterRestore() {
     await ensureSharedSupabaseClient();
     if (!authRuntime.sharedSessionReadPromise) {
-      authRuntime.sharedSessionReadPromise = supabase.auth.getSession().finally(() => {
+      authRuntime.sharedSessionReadPromise = (async () => {
+        const firstRead = await supabase.auth.getSession();
+        if (firstRead.error || firstRead.data?.session?.access_token) return firstRead;
+
+        // On some Android browser resumes, the Auth client can finish
+        // initializing without hydrating a session that is still persisted
+        // in localStorage. Rehydrate that same Supabase session through the
+        // official setSession API; never trust a cached user object alone.
+        try {
+          const raw = localStorage.getItem(legacyStorageKey);
+          if (!raw) return firstRead;
+          const stored = JSON.parse(raw);
+          const savedSession = stored?.currentSession || stored;
+          if (!savedSession?.access_token || !savedSession?.refresh_token) return firstRead;
+          const restored = await supabase.auth.setSession({
+            access_token: savedSession.access_token,
+            refresh_token: savedSession.refresh_token
+          });
+          if (restored.error) {
+            console.warn("MM WORLD persisted auth session could not be rehydrated:", restored.error);
+            return firstRead;
+          }
+          return await supabase.auth.getSession();
+        } catch (restoreError) {
+          console.warn("MM WORLD persisted auth session restore failed:", restoreError);
+          return firstRead;
+        }
+      })().finally(() => {
         authRuntime.sharedSessionReadPromise = null;
       });
     }
