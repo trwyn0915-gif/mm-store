@@ -1,6 +1,4 @@
 package com.mmworld.game;
 
-import com.google.androidbrowserhelper.trusted.LauncherActivity;
-
-public class MainActivity extends LauncherActivity {
+public class LauncherActivity extends com.google.androidbrowserhelper.trusted.LauncherActivity {
 }
