@@ -1117,7 +1117,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .bank-id-form input,.bank-amount-form input{width:100%;min-height:66px;padding:12px 16px;border:2px solid #20152b;border-radius:10px;background:#fff;color:#151515;text-align:center;font-size:clamp(17px,2.4vw,23px);font-weight:850}
 .bank-primary{width:min(230px,100%);min-height:52px;align-self:center;background:#579900;border:2px solid #c5d7a8;border-radius:9px;color:#fff;font-size:18px;font-weight:950}
 .bank-target-card{margin:16px auto 0;padding:13px 18px;width:min(540px,100%);border-radius:16px;background:#1e1e1e;text-align:center;font-weight:900;line-height:1.9}
-.bank-amount-form{width:min(540px,100%);margin:16px auto;display:flex;flex-direction:column;gap:12px}
+.bank-amount-form{width:min(540px,100%);margin:10px auto 4px;display:flex;flex-direction:column;gap:9px}.bank-range-wrap{padding:10px 14px;border-radius:14px;background:#1e1e1e;text-align:center}.bank-range-meta{display:flex;justify-content:space-between;gap:8px;font-weight:900}.bank-range-wrap input[type=range]{width:100%;height:34px;margin:9px 0;accent-color:#f0d83d;touch-action:pan-y}.bank-range-amount{font-size:clamp(20px,3vw,27px);font-weight:950;color:#fff}.bank-range-percent{color:#f5e58a;font-size:15px;font-weight:900}.bank-amount-form .bank-primary{margin-top:2px}
 .bank-fee-preview{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center;font-weight:900}
 .bank-fee-preview span{padding:10px;border-radius:10px;background:#210b58}
 .bank-total{grid-column:1/-1;padding:12px;border-radius:10px;background:#1c1742;font-size:19px}
@@ -1342,16 +1342,16 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
     <div class="bank-subhead"><button type="button" class="bank-back-to-tabs" id="bankAmountBack">بازگشت</button><strong>انتقال سکه</strong><span></span></div>
     <div class="bank-target-card" id="bankTargetCard"></div>
     <div class="bank-amount-form">
-     <label for="bankAmountInput">مقدار سکه دریافتی</label>
-     <input id="bankAmountInput" type="number" inputmode="numeric" min="1" max="1000000" step="1" placeholder="مقدار">
-     <div class="bank-fee-preview">
-      <span>مالیات ۱۰٪ <b id="bankTaxPreview">۰</b></span>
-      <span>دریافتی <b id="bankReceivePreview">۰</b></span>
-      <strong class="bank-total">مجموع پرداخت شما: <b id="bankTotalPreview">۰</b> سکه</strong>
-     </div>
-     <button type="button" class="bank-primary" id="bankSubmitTransfer">انتقال</button>
-     <div class="bank-message" id="bankTransferMessage" role="status"></div>
+    <label for="bankAmountRange">درصدی از موجودی که می‌خواهی انتقال بدهی</label>
+    <div class="bank-range-wrap">
+     <div class="bank-range-meta"><span>درصد انتخابی</span><strong class="bank-range-percent" id="bankPercentValue">۰٪</strong></div>
+     <input id="bankAmountRange" type="range" min="0" max="0" step="0.1" value="0" aria-label="درصد موجودی برای انتقال" disabled>
+     <div class="bank-range-amount"><span id="bankAmountValue">۰</span> سکه</div>
     </div>
+    <div class="bank-fee-preview"><span>مالیات ۱۰٪ <b id="bankTaxPreview">۰</b></span><span>دریافتی <b id="bankReceivePreview">۰</b></span><strong class="bank-total">مجموع پرداخت شما: <b id="bankTotalPreview">۰</b> سکه</strong></div>
+    <button type="button" class="bank-primary" id="bankSubmitTransfer" disabled>انتقال</button>
+    <div class="bank-message" id="bankTransferMessage" role="status"></div>
+   </div>
    </section>
   </div>
  </section>
@@ -1878,7 +1878,12 @@ let bankSelectedRecipient=null;
 let bankOwnPlayerId="";
 let bankPendingRequest=null;
 let bankActiveTab="online";
+let bankTransferBalance=0,bankTransferMaxAmount=0,bankSelectedAmount=0;
 const bankNumber=value=>new Intl.NumberFormat("fa-IR").format(Math.max(0,Number(value)||0));
+const bankPercentNumber=value=>new Intl.NumberFormat("fa-IR",{maximumFractionDigits:1}).format(Math.max(0,Number(value)||0));
+function maxBankTransferAmount(balance){const available=Math.max(0,Math.floor(Number(balance)||0));let low=0,high=Math.min(1000000,available);while(low<high){const mid=Math.ceil((low+high)/2),tax=Math.ceil(mid*.10);if(mid+tax<=available)low=mid;else high=mid-1;}return low;}
+function updateBankAmountPreview(){const percent=Number($("bankAmountRange").value)||0,amount=Math.min(bankTransferMaxAmount,Math.floor(bankTransferBalance*percent/100)),tax=amount?Math.ceil(amount*.10):0;bankSelectedAmount=amount;$("bankPercentValue").textContent=bankPercentNumber(percent)+"٪";$("bankAmountValue").textContent=bankNumber(amount);$("bankTaxPreview").textContent=bankNumber(tax);$("bankReceivePreview").textContent=bankNumber(amount);$("bankTotalPreview").textContent=bankNumber(amount+tax);$("bankSubmitTransfer").disabled=amount<1;if(bankPendingRequest&&(bankPendingRequest.amount!==amount||bankPendingRequest.playerId!==bankSelectedRecipient?.player_id))bankPendingRequest=null;}
+function setBankTransferBalance(balance,keepPercent=false){const previousPercent=keepPercent?Number($("bankAmountRange").value)||0:0;bankTransferBalance=Math.max(0,Math.floor(Number(balance)||0));bankTransferMaxAmount=maxBankTransferAmount(bankTransferBalance);const range=$("bankAmountRange"),maxPercent=bankTransferBalance>0?Math.floor(bankTransferMaxAmount/bankTransferBalance*1000)/10:0;range.min="0";range.max=String(maxPercent);range.step="0.1";range.value=String(Math.min(previousPercent,maxPercent));range.disabled=bankTransferMaxAmount<1;updateBankAmountPreview();}
 function setBankMessage(id,message,isError=false){const node=$(id);if(!node)return;node.textContent=message||"";node.classList.toggle("error",!!isError);}
 function setBankTab(tab){
  bankActiveTab=tab;
@@ -1937,26 +1942,11 @@ async function loadBankHistory(){
   });
  }catch(error){console.warn("Could not load coin transfer history:",error);list.replaceChildren();const empty=document.createElement("div");empty.className="bank-empty";empty.textContent="تاریخچه فعلاً در دسترس نیست.";list.append(empty);}
 }
-function selectBankRecipient(recipient){
- if(bankPendingRequest&&bankPendingRequest.playerId!==recipient.player_id)bankPendingRequest=null;
- bankSelectedRecipient=recipient;
- $("bankTabs").hidden=true;
- $("bankOnlineView").classList.remove("active");$("bankIdView").classList.remove("active");$("bankHistoryView").classList.remove("active");
- $("bankAmountView").classList.add("active");
- $("bankTargetCard").textContent=(recipient.display_name||"بازیکن")+" · "+(CHARACTER_NAMES[recipient.character_id]||"کاراکتر")+" · "+recipient.player_id;
- $("bankAmountInput").value="";
- updateBankAmountPreview();
- setBankMessage("bankTransferMessage","");
- setTimeout(()=>$("bankAmountInput").focus({preventScroll:true}),80);
-}
-function updateBankAmountPreview(){
- const raw=Number($("bankAmountInput").value);
- const amount=Number.isSafeInteger(raw)&&raw>0&&raw<=1000000?raw:0;
- const tax=amount?Math.ceil(amount*.10):0;
- $("bankTaxPreview").textContent=bankNumber(tax);
- $("bankReceivePreview").textContent=bankNumber(amount);
- $("bankTotalPreview").textContent=bankNumber(amount+tax);
- if(amount>0&&bankPendingRequest&&(bankPendingRequest.amount!==amount||bankPendingRequest.playerId!==bankSelectedRecipient?.player_id))bankPendingRequest=null;
+async function selectBankRecipient(recipient){
+ if(bankPendingRequest&&bankPendingRequest.playerId!==recipient.player_id)bankPendingRequest=null;bankSelectedRecipient=recipient;$("bankTabs").hidden=true;$("bankOnlineView").classList.remove("active");$("bankIdView").classList.remove("active");$("bankHistoryView").classList.remove("active");$("bankAmountView").classList.add("active");
+ $("bankTargetCard").textContent=(recipient.display_name||"بازیکن")+" · "+(CHARACTER_NAMES[recipient.character_id]||"کاراکتر")+" · "+recipient.player_id;$("bankSubmitTransfer").disabled=true;setBankTransferBalance(0);setBankMessage("bankTransferMessage","در حال دریافت موجودی واقعی از سرور...");
+ try{const economy=await online.loadEconomy(),balance=Number(economy?.balance);if(!Number.isSafeInteger(balance)||balance<0)throw new Error("Invalid server balance.");coins=balance;stats();renderCharacterShop();$("bankBalance").textContent=bankNumber(balance);setBankTransferBalance(balance);setBankMessage("bankTransferMessage",bankTransferMaxAmount>0?"مقدار را با نوار انتخاب کن. مالیات هنگام انتقال محاسبه می‌شود.":"موجودی قابل انتقال کافی نیست.",bankTransferMaxAmount<1);}
+ catch(error){console.warn("Could not refresh bank balance:",error);setBankMessage("bankTransferMessage","دریافت موجودی از سرور ناموفق بود؛ دوباره تلاش کن.",true);}
 }
 function bankTransferErrorMessage(error){
  const detail=String(error?.message||"");
@@ -1970,23 +1960,16 @@ function bankTransferErrorMessage(error){
 }
 async function submitBankTransfer(){
  if(!connected||!online||!bankSelectedRecipient){setBankMessage("bankTransferMessage","اتصال بازی برقرار نیست.",true);return;}
- const amount=Number($("bankAmountInput").value);
- if(!Number.isSafeInteger(amount)||amount<1||amount>1000000){setBankMessage("bankTransferMessage","مقدار باید بین ۱ تا ۱٬۰۰۰٬۰۰۰ سکه باشد.",true);return;}
- const btn=$("bankSubmitTransfer");btn.disabled=true;setBankMessage("bankTransferMessage","در حال بررسی و ثبت امن انتقال...");
- if(!bankPendingRequest||bankPendingRequest.amount!==amount||bankPendingRequest.playerId!==bankSelectedRecipient.player_id){
-  bankPendingRequest={requestId:createBankRequestId(),amount,playerId:bankSelectedRecipient.player_id};
- }
+ const amount=bankSelectedAmount;if(!Number.isSafeInteger(amount)||amount<1||amount>1000000){setBankMessage("bankTransferMessage","ابتدا با نوار مقدار معتبری انتخاب کن.",true);return;}
+ const btn=$("bankSubmitTransfer");btn.disabled=true;setBankMessage("bankTransferMessage","در حال بررسی موجودی و ثبت امن انتقال...");
  try{
-  const result=await online.transferCoins(bankSelectedRecipient.player_id,amount,bankPendingRequest.requestId);
-  if(!result?.success||!Number.isSafeInteger(Number(result.balance)))throw new Error("Invalid transfer response.");
-  coins=Number(result.balance);stats();renderCharacterShop();$("bankBalance").textContent=bankNumber(coins);
-  bankPendingRequest=null;
-  setBankMessage("bankTransferMessage","واریز با موفقیت انجام شد. "+bankNumber(result.amount)+" سکه دریافت شد.");
-  loadBankHistory();
- }catch(error){
-  console.warn("Coin transfer rejected by server:",error);
-  setBankMessage("bankTransferMessage",bankTransferErrorMessage(error),true);
- }finally{btn.disabled=false;}
+  const freshEconomy=await online.loadEconomy(),freshBalance=Number(freshEconomy?.balance);if(!Number.isSafeInteger(freshBalance)||freshBalance<0)throw new Error("Invalid server balance.");
+  if(freshBalance!==bankTransferBalance){coins=freshBalance;stats();renderCharacterShop();$("bankBalance").textContent=bankNumber(freshBalance);setBankTransferBalance(freshBalance,true);setBankMessage("bankTransferMessage","موجودی تغییر کرده است؛ مبلغ به‌روزرسانی شد. لطفاً دوباره انتقال را بزن.",true);return;}
+  if(!bankPendingRequest||bankPendingRequest.amount!==amount||bankPendingRequest.playerId!==bankSelectedRecipient.player_id)bankPendingRequest={requestId:createBankRequestId(),amount,playerId:bankSelectedRecipient.player_id};
+  const result=await online.transferCoins(bankSelectedRecipient.player_id,amount,bankPendingRequest.requestId);if(!result?.success||!Number.isSafeInteger(Number(result.balance)))throw new Error("Invalid transfer response.");
+  coins=Number(result.balance);stats();renderCharacterShop();$("bankBalance").textContent=bankNumber(coins);bankPendingRequest=null;setBankTransferBalance(coins);setBankMessage("bankTransferMessage","واریز با موفقیت انجام شد. "+bankNumber(result.amount)+" سکه دریافت شد.");loadBankHistory();
+ }catch(error){console.warn("Coin transfer rejected by server:",error);setBankMessage("bankTransferMessage",bankTransferErrorMessage(error),true);}
+ finally{btn.disabled=bankSelectedAmount<1;}
 }
 async function openBankTransfer(){
  if(!connected||!online){sayToast("ابتدا وارد دنیای آنلاین شو");return;}
@@ -2024,7 +2007,7 @@ $("bankLookupButton").addEventListener("click",async()=>{
  }catch(error){console.warn("Player ID lookup failed:",error);setBankMessage("bankLookupMessage",bankTransferErrorMessage(error),true);}
 });
 
-$("bankAmountInput").addEventListener("input",updateBankAmountPreview);
+$("bankAmountRange").addEventListener("input",updateBankAmountPreview);
 $("bankSubmitTransfer").addEventListener("click",submitBankTransfer);
 function renderCharacterShop(){const list=$("shopItems");$("shopCoins").textContent=new Intl.NumberFormat("fa-IR").format(coins);list.replaceChildren();for(const id of ["robot","hero","knight","wizard","pirate","astronaut","zombie","princess"]){const owned=ownedCharacters.has(id),price=CHARACTER_PRICES[id]||0,card=document.createElement("article");card.className="shop-item";const name=document.createElement("strong");name.textContent=CHARACTER_NAMES[id];const detail=document.createElement("small");detail.textContent=id==="hero"?"رایگان · کاراکتر پیش‌فرض":id==="robot"?"رایگان":owned?"خریداری‌شده":new Intl.NumberFormat("fa-IR").format(price)+" سکه";const action=document.createElement("button");action.type="button";action.dataset.character=id;action.dataset.action=owned?"equip":"buy";action.className=owned?"":"primary";action.textContent=owned?(player.skin===id?"انتخاب شده":"انتخاب کاراکتر"):"خرید و انتخاب";card.append(name,detail,action);list.append(card);}}
 async function chooseCharacter(id){
@@ -2341,7 +2324,20 @@ function drawWorld(dt=0){
  const orbitPitch=clamp(.18+lookPitch*.7,.12,.8);
  const cameraDistance=12;
  const orbitHorizontal=cameraDistance*Math.cos(orbitPitch);
- const cameraWallInset=2.5,cameraX=clamp(px-Math.sin(lookYaw)*orbitHorizontal,-arenaHalfExtent+cameraWallInset,arenaHalfExtent-cameraWallInset),cameraZ=clamp(pz+Math.cos(lookYaw)*orbitHorizontal,-arenaHalfExtent+cameraWallInset,arenaHalfExtent-cameraWallInset);camera3D.position.set(cameraX,1.4+cameraDistance*Math.sin(orbitPitch),cameraZ);
+ const cameraWallInset=2.5,desiredCameraX=clamp(px-Math.sin(lookYaw)*orbitHorizontal,-arenaHalfExtent+cameraWallInset,arenaHalfExtent-cameraWallInset),desiredCameraZ=clamp(pz+Math.cos(lookYaw)*orbitHorizontal,-arenaHalfExtent+cameraWallInset,arenaHalfExtent-cameraWallInset);
+ // Clip the player-to-camera line against the bank's existing mesh colliders.
+ let cameraX=desiredCameraX,cameraZ=desiredCameraZ,firstBankWallHit=1;
+ const rayX=desiredCameraX-px,rayZ=desiredCameraZ-pz,rayLength=Math.hypot(rayX,rayZ),cameraClearance=.62;
+ if(rayLength>.001)for(const part of townBankMeshColliders3D){
+  const minX=part.minX-cameraClearance,maxX=part.maxX+cameraClearance,minZ=part.minZ-cameraClearance,maxZ=part.maxZ+cameraClearance;let enter=0,exit=1;
+  for(const [origin,direction,min,max] of [[px,rayX,minX,maxX],[pz,rayZ,minZ,maxZ]]){
+   if(Math.abs(direction)<1e-8){if(origin<min||origin>max){enter=2;break;}}
+   else{let t1=(min-origin)/direction,t2=(max-origin)/direction;if(t1>t2){const swap=t1;t1=t2;t2=swap;}enter=Math.max(enter,t1);exit=Math.min(exit,t2);if(enter>exit){enter=2;break;}}
+  }
+  if(enter>.015&&enter<firstBankWallHit&&enter<=1&&exit>=0)firstBankWallHit=enter;
+ }
+ if(rayLength>.001&&firstBankWallHit<1){const safeT=Math.max(0,firstBankWallHit-.10/rayLength);cameraX=px+rayX*safeT;cameraZ=pz+rayZ*safeT;}
+ camera3D.position.set(cameraX,1.4+cameraDistance*Math.sin(orbitPitch),cameraZ);
  camera3D.lookAt(px,1.4,pz);
  for(const [id,p] of Object.entries(players)){
   const record=avatarRecords.get(id);
@@ -2939,7 +2935,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=456",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=457",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 window.dispatchEvent(new Event("mm-world-start-ready"));
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
