@@ -223,22 +223,45 @@ export function createRipOnline() {
     return data?.player_id || null;
   }
 
+  // Verify the live Supabase session with Auth before bank/economy RPCs.
+  // A stale in-memory currentUser is not proof that PostgREST will receive an
+  // authenticated JWT; getUser() verifies the token with the Auth server.
+  async function requireVerifiedCurrentUser() {
+    const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
+    if (sessionError) throw sessionError;
+    if (!sessionData?.session?.access_token) {
+      currentUser = null;
+      throw new Error("نشست ورود در مرورگر پیدا نشد؛ یک‌بار با گوگل وارد شو.");
+    }
+    const { data, error } = await supabase.auth.getUser(sessionData.session.access_token);
+    if (error) {
+      currentUser = null;
+      throw error;
+    }
+    if (!data?.user || data.user.is_anonymous === true) {
+      currentUser = data?.user || null;
+      throw new Error("برای استفاده از بانک باید با حساب گوگل وارد شده باشی.");
+    }
+    currentUser = data.user;
+    return data.user;
+  }
+
   async function loadEconomy() {
-    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    await requireVerifiedCurrentUser();
     const { data, error } = await supabase.rpc("mm_get_economy");
     if (error) throw error;
     return data;
   }
 
   async function loadTransferRecipients() {
-    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    await requireVerifiedCurrentUser();
     const { data, error } = await supabase.rpc("mm_get_transfer_recipients");
     if (error) throw error;
     return Array.isArray(data) ? data : [];
   }
 
   async function findTransferRecipient(playerId) {
-    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    await requireVerifiedCurrentUser();
     const { data, error } = await supabase.rpc("mm_find_transfer_recipient", {
       p_player_id: String(playerId || "").trim().slice(0, 40)
     });
@@ -247,7 +270,7 @@ export function createRipOnline() {
   }
 
   async function transferCoins(recipientPlayerId, amount, requestId) {
-    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    await requireVerifiedCurrentUser();
     const safeAmount = Number(amount);
     if (!Number.isSafeInteger(safeAmount) || safeAmount < 1 || safeAmount > 1000000) {
       throw new Error("مقدار سکه معتبر نیست.");
@@ -262,7 +285,7 @@ export function createRipOnline() {
   }
 
   async function loadTransferHistory(limit = 50) {
-    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    await requireVerifiedCurrentUser();
     const { data, error } = await supabase
       .from("mm_coin_transfers")
       .select("id,recipient_player_id,recipient_display_name,amount,tax_amount,total_debited,created_at")
