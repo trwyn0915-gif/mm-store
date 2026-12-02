@@ -19,6 +19,7 @@ jobs:
 
       - name: Download original MM WORLD launcher artwork
         run: |
+          mkdir -p android/app/src/main/res/drawable-nodpi
           curl --fail --location --retry 3 \
             'https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/071dfbae-b3e9-4447-bb41-a37819324f5a.png' \
             --output android/app/src/main/res/drawable-nodpi/mm_world_icon.webp
