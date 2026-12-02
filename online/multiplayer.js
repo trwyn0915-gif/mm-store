@@ -16,7 +16,8 @@ const authRuntime = globalThis[AUTH_RUNTIME_KEY] || (globalThis[AUTH_RUNTIME_KEY
   sharedSupabaseClient: null,
   sharedAuthOwner: false,
   sharedAuthOwnerAttempt: null,
-  sharedSessionReadPromise: null
+  sharedSessionReadPromise: null,
+  authRuntime.lastKnownSession: null
 });
 
 // All MM WORLD builds use Supabase's standard project storage key.
@@ -117,9 +118,6 @@ export function createRipOnline() {
 
   let channel = null;
   let currentUser = null;
-  // Keep the successful game-login session in this game instance as a recovery
-  // source if Android temporarily loses the persisted Supabase storage entry.
-  let lastKnownSession = null;
   let currentRoom = "mm-world-main";
   let serverClockOffsetMs = 0;
   let lastClockSyncMono = 0;
@@ -150,7 +148,7 @@ export function createRipOnline() {
         const firstRead = await supabase.auth.getSession();
         if (firstRead.error) return firstRead;
         if (firstRead.data?.session?.access_token) {
-          lastKnownSession = firstRead.data.session;
+          authRuntime.lastKnownSession = firstRead.data.session;
           return firstRead;
         }
 
@@ -158,7 +156,7 @@ export function createRipOnline() {
         // the game has already authenticated. Prefer the current instance's
         // last successful session, then fall back to the persisted storage.
         try {
-          let savedSession = lastKnownSession;
+          let savedSession = authRuntime.lastKnownSession;
           if (!savedSession?.access_token || !savedSession?.refresh_token) {
             const raw = localStorage.getItem(legacyStorageKey);
             if (raw) {
@@ -176,7 +174,7 @@ export function createRipOnline() {
             return firstRead;
           }
           const recovered = await supabase.auth.getSession();
-          if (recovered.data?.session?.access_token) lastKnownSession = recovered.data.session;
+          if (recovered.data?.session?.access_token) authRuntime.lastKnownSession = recovered.data.session;
           return recovered;
         } catch (restoreError) {
           console.warn("MM WORLD session recovery failed:", restoreError);
@@ -187,7 +185,7 @@ export function createRipOnline() {
       });
     }
     const result = await authRuntime.sharedSessionReadPromise;
-    if (result.data?.session?.access_token) lastKnownSession = result.data.session;
+    if (result.data?.session?.access_token) authRuntime.lastKnownSession = result.data.session;
     return result;
   }
 
