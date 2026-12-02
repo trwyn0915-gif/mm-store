@@ -301,7 +301,18 @@ export function createRipOnline() {
   }
 
   async function loadEconomy() {
-    await requireVerifiedCurrentUser();
+    // Guest sessions are valid game identities too. Verify the current
+    // Supabase token without rejecting anonymous users; the economy RPC
+    // initializes their starter wallet and owned characters.
+    const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
+    if (sessionError) throw sessionError;
+    const accessToken = sessionData.session?.access_token;
+    if (!accessToken) throw new Error("نشست ورود در مرورگر پیدا نشد؛ دوباره وارد شو.");
+    const { data: verifiedData, error: verifyError } = await supabase.auth.getUser(accessToken);
+    if (verifyError) throw verifyError;
+    if (!verifiedData?.user) throw new Error("حساب بازیکن تأیید نشد؛ دوباره تلاش کن.");
+    currentUser = verifiedData.user;
+
     const { data, error } = await supabase.rpc("mm_get_economy");
     if (error) throw error;
     return data;
