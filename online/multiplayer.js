@@ -189,7 +189,7 @@ export function createRipOnline() {
     return result;
   }
 
-  async function ensureGoogleSignIn(forceAccountSelection = false) {
+  async function ensureGoogleSignIn(forceAccountSelection = false, silentResume = false) {
     const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
     if (sessionError) throw sessionError;
     const existingUser = sessionData.session?.user;
@@ -226,7 +226,8 @@ export function createRipOnline() {
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: {
-        redirectTo
+        redirectTo,
+        ...(silentResume ? { queryParams: { prompt: "none" } } : {})
       }
     });
     if (error) throw error;
