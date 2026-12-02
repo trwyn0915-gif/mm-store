@@ -154,13 +154,26 @@ export function createRipOnline() {
     const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
     if (sessionError) throw sessionError;
     const existingUser = sessionData.session?.user;
-    const hasGoogleIdentity = existingUser &&
-      existingUser.is_anonymous !== true &&
-      (existingUser.app_metadata?.provider === "google" ||
-        existingUser.identities?.some(identity => identity.provider === "google"));
 
-    if (hasGoogleIdentity && !forceAccountSelection) {
-      return { signedIn: true, userId: existingUser.id };
+    // A restored Supabase session is the source of truth, not the optional
+    // provider/identities fields cached inside its local user object.
+    // Verify a non-anonymous session with Auth before deciding to start OAuth.
+    // This prevents a refresh from reopening Google's account chooser merely
+    // because the cached user metadata omitted its provider fields.
+    if (existingUser && existingUser.is_anonymous !== true && !forceAccountSelection) {
+      const accessToken = sessionData.session?.access_token;
+      if (accessToken) {
+        const { data: verifiedData, error: verifyError } = await supabase.auth.getUser(accessToken);
+        if (!verifyError && verifiedData?.user && verifiedData.user.is_anonymous !== true) {
+          currentUser = verifiedData.user;
+          return { signedIn: true, userId: verifiedData.user.id };
+        }
+        if (verifyError) {
+          // Do not silently sign out or launch another OAuth flow on a temporary
+          // verification/network failure. Let the caller show a retryable error.
+          throw verifyError;
+        }
+      }
     }
 
     // Only an explicit tap on "Google" forces the account chooser.
