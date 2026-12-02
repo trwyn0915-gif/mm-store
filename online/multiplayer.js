@@ -17,7 +17,7 @@ const authRuntime = globalThis[AUTH_RUNTIME_KEY] || (globalThis[AUTH_RUNTIME_KEY
   sharedAuthOwner: false,
   sharedAuthOwnerAttempt: null,
   sharedSessionReadPromise: null,
-  authRuntime.lastKnownSession: null
+  lastKnownSession: null
 });
 
 // All MM WORLD builds use Supabase's standard project storage key.
