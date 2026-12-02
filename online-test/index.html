@@ -242,15 +242,7 @@ body.playing .bottom.chat-open{display:block;position:fixed;z-index:80;right:10p
 .loading-percent{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;direction:ltr;text-align:center;width:100%;color:#fff;font-size:clamp(13px,2.1vw,17px);font-weight:900;line-height:1;text-shadow:none;pointer-events:none;z-index:1;}
 @media(orientation:portrait){.loading-ui{width:97vw;margin-bottom:5vh}.loading-track{height:clamp(26px,4.2vh,36px)}}
 
-/* Desktop access gate: MM WORLD is designed for touch-screen phones. */
-body.desktop-blocked{overflow:hidden!important;background:#091116!important}
-body.desktop-blocked .wrap,body.desktop-blocked #rotatePrompt,body.desktop-blocked #loadingScreen,body.desktop-blocked .exit-overlay{display:none!important}
-#desktopBlock{display:none;position:fixed;inset:0;z-index:50000;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at top,#1d3436,#091116 72%);direction:rtl;text-align:center}
-body.desktop-blocked #desktopBlock{display:flex!important}
-.desktop-block-card{width:min(520px,92vw);padding:34px 28px;border:1px solid #c6a45e;border-radius:24px;background:linear-gradient(155deg,#17272b,#0b151a);box-shadow:0 18px 70px #000b}
-.desktop-block-card h1{margin:0 0 14px;color:#e8c477;font-size:clamp(25px,4vw,34px)}
-.desktop-block-card p{margin:0;color:#e3e8e5;font-size:clamp(15px,2vw,19px);font-weight:700;line-height:2}
-.desktop-block-card small{display:block;margin-top:16px;color:#a8b7b5;line-height:1.9}
+
 
 
 /* Portrait-held phones: rotate home dialogs into the same landscape layout as the game. */
@@ -424,8 +416,8 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 #toast{border-color:#65766d!important;color:#fff!important}
 .shop-dialog{border-color:#34464c!important}
 .shop-head h2,.shop-balance,.shop-item strong{color:#e5eeee!important}
-.desktop-block-card{border-color:#34464c!important}
-.desktop-block-card h1{color:#e5eeee!important}
+
+
 .clock-warning{border-color:#34464c!important;color:#fff!important}
 /* v203: compact send control and properly sized navy chat launcher. */
 .chat-panel.chat-floating #chatform button.chat-send-icon{
@@ -1280,7 +1272,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 </style>
 </head>
 <body>
-<div id="desktopBlock" role="alert" aria-live="assertive"><div class="desktop-block-card"><h1>MM WORLD</h1><p>این بازی فقط برای گوشی طراحی شده است.</p><p>لطفاً لینک بازی را با تلفن همراه باز کنید.</p><small>ورود از طریق کامپیوتر امکان‌پذیر نیست.</small></div></div>
+
 <audio id="backgroundMusic" src="./assets/music/Purrple%20Cat%20-%20Butterfly-1.mp3" preload="auto" loop></audio>
 <main class="wrap">
 <header class="head"><div><div class="brand">MM WORLD</div><div class="sub">دنیای آزاد نقش‌آفرینی اتحادیه MM</div></div><span class="tag">نسخه آنلاین آزمایشی</span></header>
@@ -1473,9 +1465,9 @@ const THREE = await importThreeModule("build/three.module.js");
 const { GLTFLoader } = await importThreeModule("examples/jsm/loaders/GLTFLoader.js");
 const { clone: cloneSkinned } = await importThreeModule("examples/jsm/utils/SkeletonUtils.js");
 const $=id=>document.getElementById(id),canvas=$("game"),ctx=canvas.getContext("2d");
-const mobileDevice=/Android|iPhone|iPad|iPod|Mobile|Tablet/i.test(navigator.userAgent);;
-const desktopDevice=!mobileDevice;
-if(desktopDevice)document.body.classList.add("desktop-blocked");
+
+
+
 const threeRoot=$("threeRoot");
 const scene3D=new THREE.Scene();
 scene3D.fog=null;
@@ -2649,7 +2641,7 @@ function startBackgroundMusic(){
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected)startBackgroundMusic();});
 async function enterOrientationGate(method="guest"){
- if(desktopDevice){document.body.classList.add("desktop-blocked");return;}
+
  
  const gate=$("orientationGate"),gateBtn=$("orientationGateStart");
  gateBtn.disabled=true;gateBtn.textContent="در حال آماده‌سازی بازی...";
