@@ -1461,6 +1461,104 @@ body.playing #hudWallet.hud-wallet{
   right:auto!important;
  }
 }
+
+/* v476: exact top-row HUD arrangement from the approved reference screenshot. */
+body.playing{
+ --mm-top-hud-right:clamp(12px,1.5vw,23px);
+ --mm-top-hud-gap:16px;
+ --mm-wallet-meter-gap:25px;
+ --mm-top-survival-width:clamp(210px,24.75vw,380px);
+ --mm-top-wallet-width:clamp(112px,10.55vw,162px);
+ --mm-top-id-width:clamp(150px,15.9vw,244px);
+}
+body.playing #survivalHud.survival-hud{
+ position:fixed!important;
+ top:max(14px,env(safe-area-inset-top))!important;
+ right:calc(env(safe-area-inset-right) + var(--mm-top-hud-right))!important;
+ left:auto!important;bottom:auto!important;transform:none!important;
+ width:var(--mm-top-survival-width)!important;max-width:none!important;
+ min-height:0!important;height:auto!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:stretch!important;gap:8px!important;
+ padding:0!important;z-index:1053!important;
+}
+body.playing #survivalHud .survival-meter{
+ display:flex!important;flex-direction:row-reverse!important;
+ align-items:center!important;gap:8px!important;width:100%!important;
+ min-width:0!important;flex:0 0 auto!important;
+}
+body.playing #survivalHud .survival-meter>img{
+ display:block!important;width:30px!important;height:30px!important;
+ flex:0 0 30px!important;object-fit:contain!important;
+}
+body.playing #survivalHud .survival-meter-body{
+ position:relative!important;flex:1 1 auto!important;
+ min-width:0!important;height:32px!important;
+}
+body.playing #survivalHud .survival-meter-label{
+ position:absolute!important;inset:0!important;z-index:2!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ margin:0!important;direction:rtl!important;pointer-events:none!important;
+}
+body.playing #survivalHud .survival-meter-label>span{display:none!important}
+body.playing #survivalHud .survival-meter-label strong{
+ color:#fff!important;font-size:14px!important;font-weight:950!important;
+}
+body.playing #survivalHud .survival-track{
+ width:100%!important;height:100%!important;direction:rtl!important;
+ border:0!important;border-radius:999px!important;background:#202326!important;
+}
+body.playing #hudWallet.hud-wallet{
+ position:fixed!important;
+ top:max(14px,env(safe-area-inset-top))!important;
+ right:calc(env(safe-area-inset-right) + var(--mm-top-hud-right) + var(--mm-top-survival-width) + var(--mm-wallet-meter-gap))!important;
+ left:auto!important;bottom:auto!important;transform:none!important;
+ width:var(--mm-top-wallet-width)!important;min-width:0!important;max-width:none!important;
+ height:42px!important;min-height:42px!important;padding:5px 9px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ gap:7px!important;border:0!important;border-radius:11px!important;
+ background:#14232aee!important;z-index:1054!important;
+}
+body.playing #hudWallet.hud-wallet svg{width:24px!important;height:24px!important;flex:0 0 24px!important}
+body.playing #hudWallet.hud-wallet strong{font-size:clamp(12px,1.05vw,16px)!important}
+body.playing #playerIdBadge.player-id-badge{
+ position:fixed!important;
+ top:max(14px,env(safe-area-inset-top))!important;
+ right:calc(env(safe-area-inset-right) + var(--mm-top-hud-right) + var(--mm-top-survival-width) + var(--mm-wallet-meter-gap) + var(--mm-top-wallet-width) + var(--mm-top-hud-gap))!important;
+ left:auto!important;bottom:auto!important;transform:none!important;
+ width:var(--mm-top-id-width)!important;min-width:0!important;max-width:none!important;
+ height:42px!important;min-height:42px!important;padding:5px 8px!important;
+ gap:7px!important;border-radius:11px!important;z-index:1054!important;
+}
+body.playing #playerIdBadge .player-id-value{font-size:clamp(10px,1vw,15px)!important}
+body.playing #playerIdBadge .player-id-user{width:21px!important;height:21px!important;flex-basis:21px!important}
+body.playing #playerIdBadge .player-id-copy{width:18px!important;height:18px!important;flex-basis:18px!important}
+@media(max-width:560px){
+ body.playing{
+  --mm-top-hud-right:8px;
+  --mm-top-hud-gap:8px;
+  --mm-wallet-meter-gap:12px;
+  --mm-top-survival-width:clamp(115px,31vw,160px);
+  --mm-top-wallet-width:clamp(80px,21vw,95px);
+  --mm-top-id-width:clamp(104px,28vw,130px);
+ }
+ body.playing #survivalHud.survival-hud,
+ body.playing #hudWallet.hud-wallet,
+ body.playing #playerIdBadge.player-id-badge{top:max(8px,env(safe-area-inset-top))!important}
+ body.playing #survivalHud .survival-meter{gap:4px!important}
+ body.playing #survivalHud .survival-meter>img{width:19px!important;height:19px!important;flex-basis:19px!important}
+ body.playing #survivalHud .survival-meter-body{height:25px!important}
+ body.playing #survivalHud .survival-meter-label strong{font-size:11px!important}
+ body.playing #hudWallet.hud-wallet,body.playing #playerIdBadge.player-id-badge{
+  height:34px!important;min-height:34px!important;padding:3px 5px!important;border-radius:9px!important;
+ }
+ body.playing #hudWallet.hud-wallet svg{width:18px!important;height:18px!important;flex-basis:18px!important}
+ body.playing #hudWallet.hud-wallet strong{font-size:10px!important}
+ body.playing #playerIdBadge .player-id-value{font-size:9px!important}
+ body.playing #playerIdBadge .player-id-user{width:16px!important;height:16px!important;flex-basis:16px!important}
+ body.playing #playerIdBadge .player-id-copy{width:14px!important;height:14px!important;flex-basis:14px!important}
+}
+
 </style>
 </head>
 <body>
@@ -3212,7 +3310,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=475",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=476",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
