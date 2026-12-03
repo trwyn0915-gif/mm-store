@@ -265,9 +265,8 @@ export function createRipOnline() {
   }
 
   async function loadPlayerId() {
-    // Restore and verify the authenticated user instead of relying on the
-    // module's possibly stale in-memory currentUser after a page resume.
-    await requireVerifiedCurrentUser();
+    // Guest identities are valid game players; only bank actions require Google.
+    await requireVerifiedGameUser();
     const { data, error } = await supabase
       .from("world_players")
       .select("player_id")
@@ -277,43 +276,68 @@ export function createRipOnline() {
     return data?.player_id || null;
   }
 
-  // Verify the live Supabase session with Auth before bank/economy RPCs.
-  // A stale in-memory currentUser is not proof that PostgREST will receive an
-  // authenticated JWT; getUser() verifies the token with the Auth server.
-  async function requireVerifiedCurrentUser() {
+  // Verify the live token for all game actions, including guest sessions.
+  // Bank methods layer their Google-only restriction on top of this helper.
+  async function requireVerifiedGameUser() {
     const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
     if (sessionError) throw sessionError;
-    if (!sessionData?.session?.access_token) {
+    const accessToken = sessionData?.session?.access_token;
+    if (!accessToken) {
       currentUser = null;
-      throw new Error("نشست ورود در مرورگر پیدا نشد؛ یک‌بار با گوگل وارد شو.");
+      throw new Error("نشست ورود در مرورگر پیدا نشد؛ دوباره وارد شو.");
     }
-    const { data, error } = await supabase.auth.getUser(sessionData.session.access_token);
+    const { data, error } = await supabase.auth.getUser(accessToken);
     if (error) {
       currentUser = null;
       throw error;
     }
-    if (!data?.user || data.user.is_anonymous === true) {
-      currentUser = data?.user || null;
-      throw new Error("برای استفاده از بانک باید با حساب گوگل وارد شده باشی.");
+    if (!data?.user) {
+      currentUser = null;
+      throw new Error("حساب بازیکن تأیید نشد؛ دوباره تلاش کن.");
     }
     currentUser = data.user;
     return data.user;
   }
 
-  async function loadEconomy() {
-    // Guest sessions are valid game identities too. Verify the current
-    // Supabase token without rejecting anonymous users; the economy RPC
-    // initializes their starter wallet and owned characters.
-    const { data: sessionData, error: sessionError } = await getSessionAfterRestore();
-    if (sessionError) throw sessionError;
-    const accessToken = sessionData.session?.access_token;
-    if (!accessToken) throw new Error("نشست ورود در مرورگر پیدا نشد؛ دوباره وارد شو.");
-    const { data: verifiedData, error: verifyError } = await supabase.auth.getUser(accessToken);
-    if (verifyError) throw verifyError;
-    if (!verifiedData?.user) throw new Error("حساب بازیکن تأیید نشد؛ دوباره تلاش کن.");
-    currentUser = verifiedData.user;
+  async function requireVerifiedCurrentUser() {
+    const user = await requireVerifiedGameUser();
+    if (user.is_anonymous === true) {
+      throw new Error("برای استفاده از بانک باید با حساب گوگل وارد شده باشی.");
+    }
+    return user;
+  }
 
+  async function loadEconomy() {
+    // The economy RPC seeds the starter wallet and owned characters for guests too.
+    await requireVerifiedGameUser();
     const { data, error } = await supabase.rpc("mm_get_economy");
+    if (error) throw error;
+    return data;
+  }
+
+  async function loadSurvival() {
+    await requireVerifiedGameUser();
+    const { data, error } = await supabase.rpc("mm_get_survival");
+    if (error) throw error;
+    return data;
+  }
+
+  async function eatFood() {
+    await requireVerifiedGameUser();
+    const { data, error } = await supabase.rpc("mm_eat_food");
+    if (error) throw error;
+    return data;
+  }
+
+  async function attackPlayer(targetUserId) {
+    await requireVerifiedGameUser();
+    const target = String(targetUserId || "");
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(target)) {
+      throw new Error("شناسه بازیکن هدف معتبر نیست.");
+    }
+    const { data, error } = await supabase.rpc("mm_attack_player", {
+      p_target_user_id: target
+    });
     if (error) throw error;
     return data;
   }
@@ -656,5 +680,5 @@ export function createRipOnline() {
 
   async function getActiveAuthMethod() { const { data, error } = await getSessionAfterRestore(); if (error) throw error; const user = data.session?.user; if (!user) return null; const hasGoogleIdentity = user.is_anonymous !== true && (user.app_metadata?.provider === "google" || user.identities?.some(identity => identity.provider === "google")); return hasGoogleIdentity ? "google" : "guest"; }
 
-  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await getSessionAfterRestore(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await getSessionAfterRestore(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadSurvival, eatFood, attackPlayer, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
 }
