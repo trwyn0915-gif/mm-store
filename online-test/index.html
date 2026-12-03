@@ -239,6 +239,7 @@ body.playing .bottom.chat-open{display:block;position:fixed;z-index:80;right:10p
 .loading-ui{width:97vw;max-width:none;margin-bottom:clamp(16px,5vh,52px);}
 .loading-track{position:relative;direction:ltr;width:100%;height:clamp(26px,4.2vh,36px);padding:0;overflow:hidden;}
 .loading-fill{min-width:0;margin-left:0;margin-right:auto;}
+#loadingMessage{margin:10px auto 0;max-width:90vw;color:#fff;text-align:center;font-size:clamp(12px,1.9vw,16px);font-weight:850;line-height:1.6;text-shadow:0 1px 3px #241044;}
 .loading-percent{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;direction:ltr;text-align:center;width:100%;color:#fff;font-size:clamp(13px,2.1vw,17px);font-weight:900;line-height:1;text-shadow:none;pointer-events:none;z-index:1;}
 @media(orientation:portrait){.loading-ui{width:97vw;margin-bottom:5vh}.loading-track{height:clamp(26px,4.2vh,36px)}}
 
@@ -1820,7 +1821,7 @@ body.playing #hudWallet #hudCoinBalance{position:relative!important;left:2px!imp
    </div>
   </section>
  </div>
- <div id="loadingScreen" role="status" aria-live="polite" aria-label="در حال بارگذاری بازی"><div class="loading-ui"><img class="loading-logo" src="https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/c5bc433d-5b35-4211-a9b1-7acb00254a4d.png" alt="MM WORLD"><div class="loading-track"><div id="loadingFill" class="loading-fill"></div><span id="loadingPercent" class="loading-percent">۳٪</span></div><section id="loadingErrorPanel" class="loading-error-panel" role="alert" aria-live="assertive" hidden><strong>خطا در برقراری ارتباط</strong><button id="loadingRetryButton" type="button" class="loading-retry-button" onclick="if(typeof window.__mmRetryConnection==='function')window.__mmRetryConnection();else location.reload()">تلاش مجدد</button></section></div></div>
+ <div id="loadingScreen" role="status" aria-live="polite" aria-label="در حال بارگذاری بازی"><div class="loading-ui"><img class="loading-logo" src="https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/c5bc433d-5b35-4211-a9b1-7acb00254a4d.png" alt="MM WORLD"><div class="loading-track"><div id="loadingFill" class="loading-fill"></div><span id="loadingPercent" class="loading-percent">۰٪</span></div><p id="loadingMessage">در انتظار شروع بارگذاری...</p><section id="loadingErrorPanel" class="loading-error-panel" role="alert" aria-live="assertive" hidden><strong>خطا در برقراری ارتباط</strong><button id="loadingRetryButton" type="button" class="loading-retry-button" onclick="if(typeof window.__mmRetryConnection==='function')window.__mmRetryConnection();else location.reload()">تلاش مجدد</button></section></div></div>
  <div id="playerNameSetup" role="dialog" aria-modal="true" aria-labelledby="playerNameSetupTitle" aria-describedby="playerNameSetupSubtitle">
   <section class="player-name-card">
    <button id="playerNameExit" type="button" aria-label="خروج از بازی">
@@ -2561,7 +2562,7 @@ async function copyPlayerId(){
 }
 $("playerIdBadge")?.addEventListener("click",copyPlayerId);
 function status(t){$("status").textContent=t;}
-let loadingProgressCurrent=0,loadingProgressTimer=null,loadingProgressComplete=false;
+let loadingProgressCurrent=0;
 let connectionAttempt=0,connectionWatchdogTimer=null,startupNetworkMonitor=null;
  let gameRoomHandlers=null,gameReconnectTimer=null,gameReconnectBusy=false,gameConnectionLost=false,gameConnectionPending=false;
  function showGameConnectionAlert(){
@@ -2611,12 +2612,10 @@ function cleanupConnectionNonBlocking(connection,label){
  }catch(error){console.warn(label,error);}
 }
 function paintLoadingProgress(){ $("loadingFill").style.width=loadingProgressCurrent+"%";$("loadingPercent").textContent=new Intl.NumberFormat("fa-IR").format(loadingProgressCurrent)+"٪"; }
-function advanceLoadingProgress(){loadingProgressTimer=null;loadingProgressCurrent=Math.min(loadingProgressComplete?100:99,loadingProgressCurrent+1);paintLoadingProgress();if(loadingProgressCurrent<100)loadingProgressTimer=setTimeout(advanceLoadingProgress,300);}
-function setLoadingProgress(value,message){if(Number(value)>=100){loadingProgressComplete=true;if(loadingProgressTimer===null)loadingProgressTimer=setTimeout(advanceLoadingProgress,300);}}
-function showLoading(){clearTimeout(loadingProgressTimer);loadingProgressTimer=null;loadingProgressCurrent=0;loadingProgressComplete=false;gameConnectionPending=false;gameConnectionLost=false;clearTimeout(gameReconnectTimer);gameReconnectTimer=null;$("gameConnectionAlert").classList.remove("visible");const ui=document.querySelector("#loadingScreen .loading-ui");ui.classList.remove("has-error");$("loadingErrorPanel").hidden=true;$("loadingRetryButton").disabled=false;paintLoadingProgress();$("loadingScreen").classList.add("visible");loadingProgressTimer=setTimeout(advanceLoadingProgress,300);}
-function hideLoading(){ $("loadingScreen").classList.remove("visible");clearTimeout(loadingProgressTimer);loadingProgressTimer=null;requestAnimationFrame(showPendingGameConnectionAlert);}
+function setLoadingProgress(value,message){const requested=Number(value);if(Number.isFinite(requested))loadingProgressCurrent=Math.max(loadingProgressCurrent,Math.min(100,Math.max(0,Math.round(requested))));if(typeof message==="string"&&$("loadingMessage"))$("loadingMessage").textContent=message;paintLoadingProgress();}
+function showLoading(){loadingProgressCurrent=0;gameConnectionPending=false;gameConnectionLost=false;clearTimeout(gameReconnectTimer);gameReconnectTimer=null;$("gameConnectionAlert").classList.remove("visible");const ui=document.querySelector("#loadingScreen .loading-ui");ui.classList.remove("has-error");$("loadingErrorPanel").hidden=true;$("loadingRetryButton").disabled=false;if($("loadingMessage"))$("loadingMessage").textContent="در انتظار شروع بارگذاری...";paintLoadingProgress();$("loadingScreen").classList.add("visible");}
+function hideLoading(){ $("loadingScreen").classList.remove("visible");requestAnimationFrame(showPendingGameConnectionAlert);}
 function showLoadingError(message){
- clearTimeout(loadingProgressTimer);loadingProgressTimer=null;
  connected=false;document.body.classList.remove("playing");
  const screen=$("loadingScreen");screen.classList.add("visible");
  const ui=screen.querySelector(".loading-ui");ui.classList.add("has-error");
@@ -3055,10 +3054,10 @@ async function connect(){
   },90000);
  };
  armCriticalWatchdog("auth");
- const btn=$("connect");btn.disabled=true;status("در حال اتصال به دنیای آنلاین...");setLoadingProgress(12,"در حال اتصال به سرور بازی...");
+ const btn=$("connect");btn.disabled=true;status("در حال اتصال به دنیای آنلاین...");setLoadingProgress(3,"در حال اتصال به سرور بازی...");
  try{
   online=online||createRipOnline();
-  const auth=await online.connect();if(attemptId!==connectionAttempt)return;userId=auth.userId;if(Math.abs(auth.offsetMs)>120000)showClockWarning();setLoadingProgress(34,"اتصال برقرار شد؛ در حال دریافت اطلاعات بازیکن...");
+  const auth=await online.connect();if(attemptId!==connectionAttempt)return;userId=auth.userId;if(Math.abs(auth.offsetMs)>120000)showClockWarning();setLoadingProgress(15,"اتصال امن برقرار شد؛ در حال دریافت اطلاعات بازی...");
   const requiredStartup=async(label,task,timeoutMs=20000)=>{
    let timer=null;
    try{
@@ -3069,10 +3068,10 @@ async function connect(){
   const economy=await requiredStartup("Economy loading",online.loadEconomy());
   if(attemptId!==connectionAttempt)return;
   if(!economy||typeof economy!=="object")throw new Error("Economy data was not loaded");
-  applyEconomy(economy);
+  applyEconomy(economy);setLoadingProgress(27,"اطلاعات سکه و دارایی‌ها دریافت شد");
   stage="character";armCriticalWatchdog("character");
   const saved=await requiredStartup("Character loading",online.loadCharacter());
-  if(attemptId!==connectionAttempt)return;setLoadingProgress(52,"اطلاعات بازیکن آماده شد...");
+  if(attemptId!==connectionAttempt)return;setLoadingProgress(38,"اطلاعات بازیکن دریافت شد");
   player.name=saved?.name_setup_completed?saved.display_name:makeDefaultPlayerName(auth.userId);
   $("playerName").value=player.name;
   if(saved){
@@ -3082,24 +3081,24 @@ async function connect(){
    player.skin=CHARACTER_ASSETS[saved.character_id]&&ownedCharacters.has(saved.character_id)?saved.character_id:"hero";
   }else{player.skin="hero";}
   persist();
-  setLoadingProgress(60,"در حال بارگذاری کاراکتر سه‌بعدی...");
+  setLoadingProgress(40,"در حال بارگذاری مدل کاراکتر...");
   stage="avatar";armCriticalWatchdog("avatar");
   const selfAvatar=await requiredStartup("Avatar loading",ensureAvatar("self",player.skin),60000);
   if(attemptId!==connectionAttempt)return;
   if(!selfAvatar)throw new Error("Player character model could not be loaded");
-  setLoadingProgress(68,"در حال ورود به دنیای MM...");
+  setLoadingProgress(55,"مدل کاراکتر بارگذاری شد؛ در حال دریافت بازیکنان آنلاین...");
   // The initial room list is part of startup; a failed or stalled request must not
   // let the game appear partially loaded.
   stage="room_players";armCriticalWatchdog("room_players");
   const roomPlayers=await requiredStartup("Room player list loading",online.loadRoomPlayers(ROOM),20000);
   if(!Array.isArray(roomPlayers))throw new Error("Room player list was not loaded");
-  if(attemptId!==connectionAttempt)return;
+  if(attemptId!==connectionAttempt)return;setLoadingProgress(68,"فهرست بازیکنان اتاق دریافت شد");
   const spawnPoint=chooseSpawnPoint(roomPlayers);player.x=spawnPoint.x;player.y=spawnPoint.y;
   stage="save";armCriticalWatchdog("save");
-  const canonicalPlayer=await online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp});if(attemptId!==connectionAttempt)return;
+  const canonicalPlayer=await online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp});if(attemptId!==connectionAttempt)return;setLoadingProgress(78,"اطلاعات بازیکن در سرور ذخیره شد");
   stage="player_id";armCriticalWatchdog("player_id");
   const playerId=await requiredStartup("Player ID loading",online.loadPlayerId(),10000);
-  if(attemptId!==connectionAttempt)return;
+  if(attemptId!==connectionAttempt)return;setLoadingProgress(87,"شناسه بازیکن دریافت شد؛ در حال اتصال به اتاق...");
   if(!/^MM-\d{8}$/.test(String(playerId||"")))throw new Error("Player ID was not loaded");
   $("playerIdText").textContent=playerId;
   $("playerIdBadge").classList.add("visible");
@@ -3117,12 +3116,12 @@ async function connect(){
    onStatus:state=>handleGameRoomStatus(state)
   };
   await online.joinRoom(ROOM,gameRoomHandlers);
-  if(attemptId!==connectionAttempt)return;
+  if(attemptId!==connectionAttempt)return;setLoadingProgress(96,"اتصال زنده به اتاق بازی برقرار شد");
   for(const row of roomPlayers){
    if(row.user_id&&row.user_id!==userId&&remotePresenceIds.has(row.user_id))applyRemotePlayer(row);
   }
   clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;stage="finish";
-  connected=true;for(const p of Object.values(players))if(p?.userId)ensureAvatar(p.userId,p.skin).catch(console.error);refreshSurvival(true);setLoadingProgress(90,"دنیای بازی آماده شد...");
+  connected=true;for(const p of Object.values(players))if(p?.userId)ensureAvatar(p.userId,p.skin).catch(console.error);refreshSurvival(true);setLoadingProgress(99,"دنیای بازی آماده است؛ ورود نهایی...");
   document.body.classList.remove("exit-to-page");
   const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
   document.body.classList.add("playing");
