@@ -324,7 +324,11 @@ export function createRipOnline() {
 
   async function eatFood() {
     await requireVerifiedGameUser();
-    const { data, error } = await supabase.rpc("mm_eat_food");
+    // Consume on the server, then read the canonical state back from the server.
+    // This avoids relying on a possibly partial/stale RPC response for the HUD.
+    const { error: eatError } = await supabase.rpc("mm_eat_food");
+    if (eatError) throw eatError;
+    const { data, error } = await supabase.rpc("mm_get_survival");
     if (error) throw error;
     return data;
   }
