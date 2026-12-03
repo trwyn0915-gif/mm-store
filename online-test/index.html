@@ -1562,7 +1562,7 @@ body.playing #playerIdBadge .player-id-copy{width:18px!important;height:18px!imp
 
 /* MM HUD reference layout v477: ID + coins on the left; food and health at the upper-right. */
 body.playing{
- --mm-survival-width:clamp(190px,26vw,400px);
+ --mm-survival-width:clamp(150px,20vw,180px);
  --mm-wallet-width:clamp(112px,10.5vw,160px);
  --mm-id-width:clamp(150px,16vw,246px);
  --mm-hud-gap:12px;
@@ -1576,7 +1576,7 @@ body.playing #survivalHud.survival-hud{
  min-width:0!important;max-width:none!important;
  min-height:0!important;height:auto!important;
  display:flex!important;flex-direction:column-reverse!important;
- align-items:stretch!important;gap:8px!important;
+ align-items:stretch!important;gap:6px!important;
  padding:0!important;border:0!important;border-radius:0!important;
  background:transparent!important;box-shadow:none!important;
  direction:ltr!important;pointer-events:none!important;
@@ -1592,9 +1592,13 @@ body.playing #survivalHud .survival-meter>svg{
 }
 body.playing #survivalHud .survival-meter-body{
  position:relative!important;flex:1 1 auto!important;
- min-width:0!important;height:46px!important;
+ min-width:0!important;height:22px!important;
 }
-body.playing #survivalHud .survival-meter-label{
+body.playing #survivalHud .survival-meter>img{
+  display:block!important;width:22px!important;height:22px!important;
+  flex:0 0 22px!important;object-fit:contain!important;
+ }
+ body.playing #survivalHud .survival-meter-label{
  position:absolute!important;inset:0!important;z-index:2!important;
  display:flex!important;align-items:center!important;justify-content:center!important;
  margin:0!important;direction:rtl!important;font-size:12px!important;
@@ -1639,7 +1643,7 @@ body.playing #playerIdBadge .player-id-user{width:23px!important;height:23px!imp
 body.playing #playerIdBadge .player-id-copy{width:20px!important;height:20px!important;flex-basis:20px!important}
 @media(max-width:560px){
  body.playing{
-  --mm-survival-width:clamp(160px,30vw,220px);
+  --mm-survival-width:clamp(140px,30vw,170px);
   --mm-wallet-width:clamp(96px,18vw,130px);
   --mm-id-width:clamp(120px,24vw,180px);
   --mm-hud-gap:6px;
@@ -2667,7 +2671,7 @@ function updateSurvivalHud(raw){
  healthFill.parentElement.setAttribute("aria-valuemax","100");
  hungerFill.parentElement.setAttribute("aria-valuenow",String(state.hunger));
  hungerFill.parentElement.setAttribute("aria-valuemax","100");
- $("survivalStatus").textContent=state.isDead?"بازگشت به بازی: "+state.respawnSeconds+" ثانیه":state.hunger===0?"گرسنگی تمام شده":state.hunger<80?"برای بازیابی سلامتی غذا بخور":"";
+ $("survivalStatus").textContent=state.isDead?"بازگشت به بازی: "+state.respawnSeconds+" ثانیه":"";
  $("survivalHud").hidden=false;
  $("combatControls").hidden=false;
  $("eatFood").disabled=state.isDead||(!state.unlimitedFood&&state.foodCount<1)||state.hunger>=100||eatInFlight;
@@ -3411,7 +3415,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=477",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=478",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
