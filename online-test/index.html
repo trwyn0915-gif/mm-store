@@ -1329,6 +1329,67 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  .survival-action{width:62px;min-width:62px;height:58px;border-radius:12px;font-size:11px}
  .survival-action img{width:30px;height:30px}
 }
+
+/* Reference HUD layout: stacked hunger/health meters at the upper-right, like the supplied game screenshots. */
+body.playing .survival-hud{
+ position:fixed!important;z-index:620!important;top:max(16px,env(safe-area-inset-top))!important;
+ right:max(16px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;
+ width:clamp(190px,24vw,270px)!important;min-height:0!important;
+ display:flex!important;flex-direction:column-reverse!important;align-items:stretch!important;
+ gap:8px!important;padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;direction:rtl!important;
+}
+body.playing .survival-meter{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 34px!important;
+ align-items:center!important;gap:8px!important;min-width:0!important;
+}
+body.playing .survival-meter>svg{
+ grid-column:2;grid-row:1;width:32px!important;height:32px!important;
+ filter:drop-shadow(0 2px 3px #0009);
+}
+body.playing .survival-meter-body{grid-column:1;grid-row:1;position:relative!important;min-width:0!important}
+body.playing .survival-meter-label{
+ position:absolute!important;inset:0!important;z-index:2!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ margin:0!important;color:#fff!important;font-size:12px!important;
+ text-shadow:0 1px 3px #000!important;pointer-events:none!important;
+}
+body.playing .survival-meter-label span{display:none!important}
+body.playing .survival-meter-label strong{font-size:13px!important;font-weight:950!important}
+body.playing .survival-track{
+ height:32px!important;border:1px solid #101010!important;border-radius:999px!important;
+ background:#202124!important;box-shadow:inset 0 2px 5px #0009!important;
+}
+body.playing .survival-track>span{border-radius:999px!important}
+body.playing .survival-status{top:calc(100% + 4px)!important;bottom:auto!important;left:50%!important}
+body.playing .combat-controls{
+ position:fixed!important;z-index:630!important;right:max(16px,env(safe-area-inset-right))!important;
+ bottom:max(16px,env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;
+ display:flex!important;gap:10px!important;
+}
+body.playing .combat-controls .survival-action{
+ width:clamp(64px,8vw,82px)!important;height:clamp(64px,8vw,82px)!important;
+ min-width:clamp(64px,8vw,82px)!important;border-radius:16px!important;
+ background:#172e37ed!important;border:2px solid #8da7a9!important;
+ box-shadow:0 4px 14px #0008!important;color:#fff!important;
+ display:flex!important;flex-direction:column!important;align-items:center!important;
+ justify-content:center!important;gap:2px!important;padding:5px!important;
+}
+body.playing .combat-controls .survival-action svg{width:26px!important;height:26px!important}
+body.playing .combat-controls .survival-action span{font-size:13px!important;font-weight:950!important}
+body.playing .combat-controls .survival-action small{font-size:10px!important;font-weight:900!important}
+@media(max-width:760px) and (orientation:portrait){
+ body.playing .survival-hud{
+  top:max(16px,env(safe-area-inset-top))!important;
+  right:max(16px,env(safe-area-inset-right))!important;
+  width:clamp(190px,24vw,270px)!important;
+ }
+ body.playing .combat-controls{
+  right:max(16px,env(safe-area-inset-right))!important;
+  bottom:max(16px,env(safe-area-inset-bottom))!important;
+ }
+}
+
 </style>
 </head>
 <body>
