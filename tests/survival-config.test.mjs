@@ -6,12 +6,12 @@ test('all eight MM WORLD characters have the approved maximum health', () => {
   assert.deepEqual(CHARACTER_SURVIVAL_STATS, {
     hero: { maxHealth: 100 },
     robot: { maxHealth: 95 },
-    knight: { maxHealth: 100 },
+    knight: { maxHealth: 90 },
     wizard: { maxHealth: 70 },
     pirate: { maxHealth: 85 },
     astronaut: { maxHealth: 80 },
-    zombie: { maxHealth: 95 },
-    princess: { maxHealth: 75 }
+    zombie: { maxHealth: 75 },
+    princess: { maxHealth: 65 }
   });
 });
 
