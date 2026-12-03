@@ -1295,6 +1295,39 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  #bankAmountView .bank-primary{min-height:40px!important}
 }
 
+
+/* MM WORLD survival HUD and server-validated player combat controls. */
+.survival-hud{position:absolute;z-index:16;left:12px;right:154px;bottom:12px;display:flex;align-items:center;gap:14px;min-height:62px;padding:8px 12px;border:1px solid #52636a;border-radius:16px;background:#071116eF;box-shadow:0 6px 24px #0009;direction:ltr;pointer-events:auto}
+.survival-hud[hidden],.combat-controls[hidden]{display:none!important}
+.survival-meter{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+.survival-meter>svg{width:30px;height:30px;flex:0 0 30px}
+.survival-meter-body{flex:1;min-width:0}
+.survival-meter-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;color:#f5f2e9;font-size:12px;font-weight:900;direction:rtl}
+.survival-meter-label strong{font-variant-numeric:tabular-nums;white-space:nowrap}
+.survival-track{height:13px;overflow:hidden;border:1px solid #111a1e;border-radius:999px;background:#25282a;box-shadow:inset 0 2px 4px #0009}
+.survival-track>span{display:block;height:100%;border-radius:999px;transition:width .22s ease}
+.health-fill{background:linear-gradient(90deg,#c52e43,#f05263)}
+.hunger-fill{background:linear-gradient(90deg,#d45d0b,#ff941f)}
+.survival-status{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;color:#fff0c8;font-size:11px;font-weight:900;text-shadow:0 1px 4px #000;direction:rtl}
+.combat-controls{position:absolute;z-index:17;right:12px;bottom:12px;display:flex;gap:7px;pointer-events:auto}
+.survival-action{width:66px;min-width:66px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;border:1px solid #61747b;border-radius:14px;background:#122b35f2;color:#fff;font-family:inherit;font-weight:900;box-shadow:0 4px 12px #0008}
+.survival-action svg{width:28px;height:28px}
+.survival-action small{font-size:10px;line-height:1;color:#ffe4a3}
+.survival-action:disabled{opacity:.42;filter:grayscale(.7)}
+.shop-health{display:flex;align-items:center;gap:8px;margin-top:3px}
+.shop-health small{color:#dce7e5;font-size:11px;font-weight:800;white-space:nowrap}
+.shop-health-track{height:9px;flex:1;overflow:hidden;border-radius:999px;background:#30383b;border:1px solid #111a1e}
+.shop-health-track span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#c52e43,#f05263)}
+@media(max-width:560px){
+ .survival-hud{left:8px;right:144px;bottom:8px;gap:8px;padding:7px 8px;min-height:58px}
+ .survival-meter{gap:5px}
+ .survival-meter>svg{width:24px;height:24px;flex-basis:24px}
+ .survival-meter-label{font-size:10px;margin-bottom:4px}
+ .survival-track{height:11px}
+ .combat-controls{right:8px;bottom:8px;gap:5px}
+ .survival-action{width:62px;min-width:62px;height:58px;border-radius:12px;font-size:11px}
+ .survival-action svg{width:25px;height:25px}
+}
 </style>
 </head>
 <body>
@@ -1328,6 +1361,22 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
   <div class="joy-base" id="joystick" aria-label="جوی‌استیک حرکت"><div class="joy-knob" id="joyKnob"></div></div>
   <div class="right-controls"></div>
   <button type="button" class="bank-interact" id="bankInteract" aria-label="تعامل با بانک" hidden><img src="data:image/png;base64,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" alt="" aria-hidden="true"></button>
+ </div>
+</div>
+ <div id="survivalHud" class="survival-hud" hidden aria-label="وضعیت بقا">
+  <div class="survival-meter health-meter" role="group" aria-label="سلامتی">
+   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28S3 20 3 10.8C3 3.8 12 1.5 16 8c4-6.5 13-4.2 13 2.8C29 20 16 28 16 28Z" fill="#ed4054" stroke="#9e2033" stroke-width="1.5"/></svg>
+   <div class="survival-meter-body"><div class="survival-meter-label"><span>سلامتی</span><strong id="healthValue">100 / 100</strong></div><div class="survival-track"><span id="healthFill" class="health-fill" style="width:100%"></span></div></div>
+  </div>
+  <div class="survival-meter hunger-meter" role="group" aria-label="گرسنگی">
+   <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 21h32l-3 15H11Z" fill="#d87922" stroke="#8c471b" stroke-width="2"/><path d="M9 20c0-7 6-12 15-12s15 5 15 12Z" fill="#e9a43c" stroke="#9a5a22" stroke-width="2"/><path d="M11 23h26l-2 5H13Z" fill="#f3d54b"/><path d="M12 19h24l-3 4H15Z" fill="#6ba94a"/><circle cx="18" cy="13" r="1.2" fill="#fff1c4"/><circle cx="25" cy="11" r="1.2" fill="#fff1c4"/><circle cx="31" cy="14" r="1.2" fill="#fff1c4"/></svg>
+   <div class="survival-meter-body"><div class="survival-meter-label"><span>غذا</span><strong id="hungerValue">100 / 100</strong></div><div class="survival-track"><span id="hungerFill" class="hunger-fill" style="width:100%"></span></div></div>
+  </div>
+  <span id="survivalStatus" class="survival-status" role="status"></span>
+ </div>
+ <div id="combatControls" class="combat-controls" hidden>
+  <button id="eatFood" type="button" class="survival-action food-action" aria-label="خوردن غذا" disabled><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 21h32l-3 15H11Z" fill="#d87922" stroke="#8c471b" stroke-width="2"/><path d="M9 20c0-7 6-12 15-12s15 5 15 12Z" fill="#e9a43c" stroke="#9a5a22" stroke-width="2"/><path d="M11 23h26l-2 5H13Z" fill="#f3d54b"/><path d="M12 19h24l-3 4H15Z" fill="#6ba94a"/></svg><span>غذا</span><small id="foodCount">۵</small></button>
+  <button id="attackPlayer" type="button" class="survival-action attack-action" aria-label="ضربه به بازیکن نزدیک" disabled><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 26 15 13q2-4 5 0l2 5 2-8q2-4 5 0l1 7 2-4q3-3 5 1l-1 12q-1 9-11 12l-9-3q-7-3-6-9Z" fill="#d8e0e5" stroke="#65757e" stroke-width="2" stroke-linejoin="round"/><path d="m16 24 6 3 8-2" fill="none" stroke="#65757e" stroke-width="2" stroke-linecap="round"/></svg><span>ضربه</span></button>
  </div>
 </div>
 <div class="bottom">
@@ -1478,8 +1527,9 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 (()=>{const startButton=document.getElementById("orientationGateStart");let waitTimer=null;let moduleError=null;const status=document.getElementById("status");const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;if(startButton){startButton.disabled=false;startButton.textContent="شروع بازی";}};const fail=(message,error)=>{moduleError=error||new Error(message);if(window.__mmStartRequested){window.__mmStartRequested=false;reset();}if(status)status.textContent=message;console.error("MM World module startup failed:",error||message);};startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}if(moduleError){if(status)status.textContent="فایل‌های بازی بارگذاری نشدند؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.";return;}window.__mmStartRequested=true;startButton.disabled=false;startButton.textContent="در حال آماده‌سازی بازی...";if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested)fail("بارگذاری موتور بازی بیش از حد طول کشید؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.");},20000);});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(event.target&&event.target!==window)return;fail("خطا در بارگذاری فایل‌های بازی؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);});window.addEventListener("unhandledrejection",event=>{if(window.__mmStartRequested)fail("بارگذاری فایل‌های بازی یا سرویس ورود ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.reason);});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=69";
+import { createRipOnline } from "../online/multiplayer.js?v=70";
 import { SUPABASE_URL } from "../online/config.js";
+import { CHARACTER_SURVIVAL_STATS, normalizeSurvivalState } from "../online/survival-config.js?v=1";
 async function importThreeModule(path){
  try{return await import("https://cdn.jsdelivr.net/npm/three@0.160.0/"+path);}
  catch(primaryError){
@@ -1835,6 +1885,7 @@ function chooseSpawnPoint(occupiedRows=[]){
 }
 let player={x:W/2,y:H/2,face:"down",avatarYaw:Math.PI,name:$("playerName").value,skin:savedSkin,level:1,xp:0,moving:false};
 let coins=0,herbs=0,questStarted=false,questDone=false;const collected=new Set();
+let survivalState=null,lastSurvivalPoll=0,survivalPollInFlight=false,attackInFlight=false,eatInFlight=false;
 let online=null,userId="",connected=false,players={},lastSend=0,lastSave=0,lastChat=0,chatCooldown=0,lastRemoteCleanup=0,lastRemoteRefresh=0,remoteRefreshInFlight=false;const seenChatIds=new Set();
 let remotePresenceIds=new Set();
 function removeRemotePlayer(id){
@@ -2041,7 +2092,7 @@ $("bankLookupButton").addEventListener("click",async()=>{
 
 $("bankAmountRange").addEventListener("input",updateBankAmountPreview);
 $("bankSubmitTransfer").addEventListener("click",submitBankTransfer);
-function renderCharacterShop(){const list=$("shopItems");$("shopCoins").textContent=new Intl.NumberFormat("fa-IR").format(coins);list.replaceChildren();for(const id of ["robot","hero","knight","wizard","pirate","astronaut","zombie","princess"]){const owned=ownedCharacters.has(id),price=CHARACTER_PRICES[id]||0,card=document.createElement("article");card.className="shop-item";const name=document.createElement("strong");name.textContent=CHARACTER_NAMES[id];const detail=document.createElement("small");detail.textContent=id==="hero"?"رایگان · کاراکتر پیش‌فرض":id==="robot"?"رایگان":owned?"خریداری‌شده":new Intl.NumberFormat("fa-IR").format(price)+" سکه";const action=document.createElement("button");action.type="button";action.dataset.character=id;action.dataset.action=owned?"equip":"buy";action.className=owned?"":"primary";action.textContent=owned?(player.skin===id?"انتخاب شده":"انتخاب کاراکتر"):"خرید و انتخاب";card.append(name,detail,action);list.append(card);}}
+function renderCharacterShop(){const list=$("shopItems");$("shopCoins").textContent=new Intl.NumberFormat("fa-IR").format(coins);list.replaceChildren();for(const id of ["robot","hero","knight","wizard","pirate","astronaut","zombie","princess"]){const owned=ownedCharacters.has(id),price=CHARACTER_PRICES[id]||0,card=document.createElement("article");card.className="shop-item";const name=document.createElement("strong");name.textContent=CHARACTER_NAMES[id];const detail=document.createElement("small");detail.textContent=id==="hero"?"رایگان · کاراکتر پیش‌فرض":id==="robot"?"رایگان":owned?"خریداری‌شده":new Intl.NumberFormat("fa-IR").format(price)+" سکه";const stats=CHARACTER_SURVIVAL_STATS[id]||{maxHealth:100};const healthRow=document.createElement("div");healthRow.className="shop-health";const healthLabel=document.createElement("small");healthLabel.textContent="جون پایه: "+stats.maxHealth+" / ۱۰۰";const healthTrack=document.createElement("div");healthTrack.className="shop-health-track";healthTrack.setAttribute("role","img");healthTrack.setAttribute("aria-label","جون پایه "+stats.maxHealth+" از ۱۰۰");const healthFill=document.createElement("span");healthFill.style.width=stats.maxHealth+"%";healthTrack.append(healthFill);healthRow.append(healthLabel,healthTrack);const action=document.createElement("button");action.type="button";action.dataset.character=id;action.dataset.action=owned?"equip":"buy";action.className=owned?"":"primary";action.textContent=owned?(player.skin===id?"انتخاب شده":"انتخاب کاراکتر"):"خرید و انتخاب";card.append(name,detail,healthRow,action);list.append(card);}}
 async function chooseCharacter(id){
  if(!connected||!ownedCharacters.has(id))return;
  try{
@@ -2071,6 +2122,28 @@ $("shopItems").addEventListener("click",async e=>{
  }finally{btn.disabled=false;renderCharacterShop();}
 });
 $("openShop").addEventListener("click",openCharacterShop);$("closeShop").addEventListener("click",closeCharacterShop);$("characterShop").addEventListener("click",e=>{if(e.target===$("characterShop"))closeCharacterShop();});
+$("eatFood").addEventListener("click",async()=>{
+ if(!connected||!online||eatInFlight||survivalState?.isDead)return;
+ eatInFlight=true;$("eatFood").disabled=true;
+ try{updateSurvivalHud(await online.eatFood());sayToast("یک وعده غذا خوردی");}
+ catch(error){console.warn("Food consumption rejected:",error);sayToast(/No food/i.test(String(error?.message||error))?"غذای بیشتری نداری":/already full/i.test(String(error?.message||error))?"نوار غذا پر است":"غذا خوردن انجام نشد");}
+ finally{eatInFlight=false;if(survivalState)updateSurvivalHud(survivalState);}
+});
+$("attackPlayer").addEventListener("click",async()=>{
+ if(!connected||!online||attackInFlight||survivalState?.isDead)return;
+ const target=nearestCombatTarget();
+ if(!target){sayToast("بازیکن نزدیکی برای ضربه زدن پیدا نشد");return;}
+ attackInFlight=true;$("attackPlayer").disabled=true;
+ try{
+  const result=await online.attackPlayer(target.id);
+  sayToast(result?.target_dead?"بازیکن حریف از دور خارج شد":"به "+(result?.target_display_name||"بازیکن")+" ضربه زدی · "+result.damage+" جون کم شد");
+  await refreshSurvival(true);
+ }catch(error){
+  console.warn("Player attack rejected by server:",error);
+  const detail=String(error?.message||"");
+  sayToast(/safe zones/i.test(detail)?"در منطقه امن امکان مبارزه نیست":/closer/i.test(detail)?"به بازیکن نزدیک‌تر شو":/Wait before/i.test(detail)?"کمی صبر کن و دوباره تلاش کن":/no longer nearby/i.test(detail)?"بازیکن دیگر در دسترس نیست":"سرور این ضربه را تأیید نکرد");
+ }finally{attackInFlight=false;if(survivalState)updateSurvivalHud(survivalState);}
+});
 function sayToast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2100);}
 async function copyPlayerId(){
  const value=$("playerIdText")?.textContent?.trim();
@@ -2246,6 +2319,41 @@ function waitForLoadingProgress(target=100){return new Promise(resolve=>{const c
 
 function updateCoinDisplays(){const value=new Intl.NumberFormat("en-US").format(coins);$("coins").textContent=value;const hud=$("hudCoinBalance");if(hud)hud.textContent=value;const wallet=$("hudWallet");if(wallet){const digits=Array.from(value).length;const width=Math.max(132,110+Math.max(0,digits-5)*10);wallet.style.setProperty("--coin-wallet-width",width+"px");}}
 function stats(){ $("onlineCount").textContent=String(Object.keys(players).length+ (connected?1:0));$("level").textContent=player.level;$("xp").textContent=player.xp+" / "+(player.level*100);updateCoinDisplays();$("quest").textContent=questDone?"ماموریت تکمیل شد":questStarted?("گیاه جمع کن: "+herbs+" / ۳"):"با نگهبان دهکده صحبت کن"; }
+function updateSurvivalHud(raw){
+ const state=normalizeSurvivalState(raw);
+ survivalState=state;
+ const healthFill=$("healthFill"),hungerFill=$("hungerFill");
+ $("healthValue").textContent=state.health+" / "+state.maxHealth;
+ $("hungerValue").textContent=state.hunger+" / 100";
+ $("foodCount").textContent=new Intl.NumberFormat("fa-IR").format(state.foodCount);
+ healthFill.style.width=(state.maxHealth?state.health/state.maxHealth*100:0)+"%";
+ hungerFill.style.width=state.hunger+"%";
+ healthFill.parentElement.setAttribute("aria-valuenow",String(state.health));
+ healthFill.parentElement.setAttribute("aria-valuemax",String(state.maxHealth));
+ hungerFill.parentElement.setAttribute("aria-valuenow",String(state.hunger));
+ hungerFill.parentElement.setAttribute("aria-valuemax","100");
+ $("survivalStatus").textContent=state.isDead?"بازگشت به بازی: "+state.respawnSeconds+" ثانیه":state.hunger===0?"گرسنگی تمام شده":state.hunger<80?"برای بازیابی سلامتی غذا بخور":"";
+ $("survivalHud").hidden=false;
+ $("combatControls").hidden=false;
+ $("eatFood").disabled=state.isDead||state.foodCount<1||state.hunger>=100||eatInFlight;
+ $("attackPlayer").disabled=state.isDead||attackInFlight;
+}
+async function refreshSurvival(force=false){
+ if(!connected||!online||survivalPollInFlight)return;
+ const now=performance.now();
+ if(!force&&now-lastSurvivalPoll<10000)return;
+ lastSurvivalPoll=now;survivalPollInFlight=true;
+ try{updateSurvivalHud(await online.loadSurvival());}
+ catch(error){console.warn("Survival state refresh failed:",error);}
+ finally{survivalPollInFlight=false;}
+}
+function nearestCombatTarget(){
+ const now=online?.getServerNowMs?.()??Date.now();
+ return Object.entries(players).map(([id,p])=>({id,player:p,distance:Math.hypot(Number(p.x)-player.x,Number(p.y)-player.y)}))
+  .filter(item=>item.id!==userId&&Number.isFinite(item.distance)&&item.distance<=120&&now-(item.player.lastSeenMs||0)<=15000)
+  .sort((a,b)=>a.distance-b.distance)[0]||null;
+}
+
 function scrollChatToLatest(){const log=$("chatlog");if(!log)return;const scroll=()=>{if(!log.isConnected||!log.getClientRects().length)return;const bottom=Math.max(0,log.scrollHeight-log.clientHeight);log.scrollTop=bottom;if(typeof log.scrollTo==="function"){try{log.scrollTo({top:bottom,behavior:"instant"});}catch(_){log.scrollTop=bottom;}}};scroll();requestAnimationFrame(()=>{scroll();requestAnimationFrame(scroll);});setTimeout(scroll,120);setTimeout(scroll,260);}
 function addChat(name,message,id=null){if(id!==null&&id!==undefined){const key=String(id);if(seenChatIds.has(key))return;seenChatIds.add(key);}const log=$("chatlog");const row=document.createElement("div");row.className="chatline";const b=document.createElement("b");b.textContent=name+": ";row.append(b,document.createTextNode(message));log.append(row);while(log.children.length>60)log.firstElementChild.remove();scrollChatToLatest();}
 function setAvatarChatBubble(record,message,expiresAt){
@@ -2604,7 +2712,7 @@ async function connect(){
    if(row.user_id&&row.user_id!==userId&&remotePresenceIds.has(row.user_id))applyRemotePlayer(row);
   }
   clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;stage="finish";
-  connected=true;for(const p of Object.values(players))if(p?.userId)ensureAvatar(p.userId,p.skin).catch(console.error);setLoadingProgress(90,"دنیای بازی آماده شد...");
+  connected=true;for(const p of Object.values(players))if(p?.userId)ensureAvatar(p.userId,p.skin).catch(console.error);refreshSurvival(true);setLoadingProgress(90,"دنیای بازی آماده شد...");
   document.body.classList.remove("exit-to-page");
   const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
   document.body.classList.add("playing");
@@ -2632,7 +2740,7 @@ async function connect(){
   if(attemptId!==connectionAttempt)return;
   clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
   console.error("Online connection failed:",e);
-  connected=false;players={};userId="";$("playerIdBadge")?.classList.remove("visible");
+  connected=false;survivalState=null;$("survivalHud").hidden=true;$("combatControls").hidden=true;players={};userId="";$("playerIdBadge")?.classList.remove("visible");
   if(online){const failedConnection=online;online=null;cleanupConnectionNonBlocking(failedConnection,"Failed connection cleanup failed:");}
   else online=null;
   document.body.classList.remove("playing");
@@ -2957,7 +3065,7 @@ $("full").addEventListener("click",()=>{if(!document.fullscreenElement)enterImme
 window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="w"||k==="arrowup")keys.up=true;if(k==="s"||k==="arrowdown")keys.down=true;if(k==="a"||k==="arrowleft")keys.left=true;if(k==="d"||k==="arrowright")keys.right=true;if(k==="e"||k===" ")interact();});
 window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="w"||k==="arrowup")keys.up=false;if(k==="s"||k==="arrowdown")keys.down=false;if(k==="a"||k==="arrowleft")keys.left=false;if(k==="d"||k==="arrowright")keys.right=false;});
 window.addEventListener("blur",()=>{Object.keys(keys).forEach(k=>keys[k]=false);resetJoy();});window.addEventListener("pagehide",()=>{if(online)online.leave().catch(()=>{});});
-function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;if(connected){const remoteNow=performance.now();if(remoteNow-lastRemoteRefresh>=5000&&!remoteRefreshInFlight){lastRemoteRefresh=remoteNow;remoteRefreshInFlight=true;online.loadRoomPlayers(ROOM).then(rows=>{const activeIds=new Set();for(const row of rows){if(!row.user_id||row.user_id===userId)continue;activeIds.add(row.user_id);applyRemotePlayer(row);}stats();}).catch(error=>console.warn("Room player refresh failed:",error)).finally(()=>{remoteRefreshInFlight=false;});}if(remoteNow-lastRemoteCleanup>=3000){lastRemoteCleanup=remoteNow;for(const [id,p] of Object.entries(players)){if(!p.lastActivityAtMono||remoteNow-p.lastActivityAtMono>20000)removeRemotePlayer(id);}}const yawDelta=Math.atan2(Math.sin(lookYawTarget-lookYaw),Math.cos(lookYawTarget-lookYaw));lookYaw+=yawDelta*(1-Math.exp(-7*dt));move(dt);camera.x=clamp(player.x-480,0,W-960);camera.y=clamp(player.y-270,0,H-540);if(t-lastSend>80){lastSend=t;online.publishMove({x:player.x,y:player.y,facing:player.face,displayName:player.name,skin:player.skin,level:player.level,experience:player.xp}).then(result=>{if(result?.accepted===false&&result.position){player.x=clamp(Number(result.position.x),36,W-36);player.y=clamp(Number(result.position.y),36,H-36);}}).catch(console.error);}if(t-lastSave>10000){lastSave=t;online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp}).then(saved=>{if(saved?.display_name&&saved.display_name!==player.name){player.name=saved.display_name;$("playerName").value=player.name;persist();}}).catch(console.error);}drawWorld(dt);}else{ctx.clearRect(0,0,canvas.width,canvas.height);}requestAnimationFrame(frame);}
+function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;if(connected){refreshSurvival();const remoteNow=performance.now();if(remoteNow-lastRemoteRefresh>=5000&&!remoteRefreshInFlight){lastRemoteRefresh=remoteNow;remoteRefreshInFlight=true;online.loadRoomPlayers(ROOM).then(rows=>{const activeIds=new Set();for(const row of rows){if(!row.user_id||row.user_id===userId)continue;activeIds.add(row.user_id);applyRemotePlayer(row);}stats();}).catch(error=>console.warn("Room player refresh failed:",error)).finally(()=>{remoteRefreshInFlight=false;});}if(remoteNow-lastRemoteCleanup>=3000){lastRemoteCleanup=remoteNow;for(const [id,p] of Object.entries(players)){if(!p.lastActivityAtMono||remoteNow-p.lastActivityAtMono>20000)removeRemotePlayer(id);}}const yawDelta=Math.atan2(Math.sin(lookYawTarget-lookYaw),Math.cos(lookYawTarget-lookYaw));lookYaw+=yawDelta*(1-Math.exp(-7*dt));move(dt);camera.x=clamp(player.x-480,0,W-960);camera.y=clamp(player.y-270,0,H-540);if(t-lastSend>80){lastSend=t;online.publishMove({x:player.x,y:player.y,facing:player.face,displayName:player.name,skin:player.skin,level:player.level,experience:player.xp}).then(result=>{if(result?.accepted===false&&result.position){player.x=clamp(Number(result.position.x),36,W-36);player.y=clamp(Number(result.position.y),36,H-36);}}).catch(console.error);}if(t-lastSave>10000){lastSave=t;online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp}).then(saved=>{if(saved?.display_name&&saved.display_name!==player.name){player.name=saved.display_name;$("playerName").value=player.name;persist();}}).catch(console.error);}drawWorld(dt);}else{ctx.clearRect(0,0,canvas.width,canvas.height);}requestAnimationFrame(frame);}
 function getFriendlyConnectionError(error){
  return "خطا در برقراری ارتباط";
 }
