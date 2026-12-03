@@ -1665,29 +1665,29 @@ body.playing #playerIdBadge .player-id-copy{width:20px!important;height:20px!imp
 }
 
 
-/* v479: compact survival meters; keep only the two bars and their supplied icons. */
+/* v480: match the compact reference HUD dimensions; do not alter combat buttons. */
 body.playing{
- --mm-survival-width:clamp(210px,17vw,260px)!important;
+ --mm-survival-width:clamp(170px,14vw,210px)!important;
  --mm-hud-gap:10px!important;
 }
 body.playing #survivalHud.survival-hud{
  width:var(--mm-survival-width)!important;
- gap:8px!important;
+ gap:6px!important;
 }
-body.playing #survivalHud .survival-meter{gap:8px!important}
+body.playing #survivalHud .survival-meter{gap:6px!important}
 body.playing #survivalHud .survival-meter>img,
 body.playing #survivalHud .survival-meter>svg{
- width:28px!important;height:28px!important;flex-basis:28px!important;
+ width:22px!important;height:22px!important;flex-basis:22px!important;
 }
-body.playing #survivalHud .survival-meter-body{height:40px!important}
-body.playing #survivalHud .survival-meter-label strong{font-size:15px!important}
+body.playing #survivalHud .survival-meter-body{height:22px!important}
+body.playing #survivalHud .survival-meter-label strong{font-size:12px!important}
 body.playing #survivalStatus{display:none!important}
 @media(max-width:560px){
- body.playing{--mm-survival-width:clamp(140px,30vw,170px)!important}
+ body.playing{--mm-survival-width:clamp(110px,25vw,135px)!important}
  body.playing #survivalHud .survival-meter>img,
- body.playing #survivalHud .survival-meter>svg{width:22px!important;height:22px!important;flex-basis:22px!important}
- body.playing #survivalHud .survival-meter-body{height:30px!important}
- body.playing #survivalHud .survival-meter-label strong{font-size:12px!important}
+ body.playing #survivalHud .survival-meter>svg{width:18px!important;height:18px!important;flex-basis:18px!important}
+ body.playing #survivalHud .survival-meter-body{height:22px!important}
+ body.playing #survivalHud .survival-meter-label strong{font-size:11px!important}
 }
 
 </style>
@@ -3441,7 +3441,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=479",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=480",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
