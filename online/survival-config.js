@@ -1,12 +1,12 @@
 export const CHARACTER_SURVIVAL_STATS = Object.freeze({
   hero: Object.freeze({ maxHealth: 100 }),
   robot: Object.freeze({ maxHealth: 95 }),
-  knight: Object.freeze({ maxHealth: 100 }),
+  knight: Object.freeze({ maxHealth: 90 }),
   wizard: Object.freeze({ maxHealth: 70 }),
   pirate: Object.freeze({ maxHealth: 85 }),
   astronaut: Object.freeze({ maxHealth: 80 }),
-  zombie: Object.freeze({ maxHealth: 95 }),
-  princess: Object.freeze({ maxHealth: 75 })
+  zombie: Object.freeze({ maxHealth: 75 }),
+  princess: Object.freeze({ maxHealth: 65 })
 });
 
 export function clampSurvivalValue(value) {
