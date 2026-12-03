@@ -676,11 +676,19 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  .connection-retry-card button{position:static!important;display:block!important;width:100%!important;min-height:52px;margin:12px 0 0!important;padding:10px 20px!important;border:1px solid #ffe66c!important;border-radius:13px!important;background:linear-gradient(135deg,#ffe45a,#ffad12)!important;color:#15234a!important;font:inherit!important;font-weight:950!important}
  .connection-retry-card #connectionError{position:static!important;left:auto!important;right:auto!important;bottom:auto!important;display:block!important;margin:10px 0!important;padding:0!important;border:0!important;background:transparent!important;color:#ffd2d9!important;font-size:13px!important;line-height:1.8!important}
 #orientationGate{
- position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;
+ position:fixed;inset:0;z-index:30000;display:flex;align-items:center;justify-content:center;overflow:hidden;isolation:isolate;
  padding:22px;background:#061a83;
  color:#f4f8ff;text-align:center
 }
-.orientation-gate-card{
+.orientation-gate-bg-video{
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+ z-index:0;pointer-events:none;background:#061a83
+}
+#orientationGate::after{
+ content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
+ background:linear-gradient(180deg,rgba(3,18,62,.12),rgba(3,15,52,.34))
+}
+.orientation-gate-card{position:relative;z-index:2;
  width:min(440px,92vw);padding:30px 22px;border:0;border-radius:0;
  background:transparent;box-shadow:none
 }
@@ -1833,6 +1841,9 @@ body.playing #hudWallet #hudCoinBalance{position:relative!important;left:2px!imp
   </section>
  </div>
  <div id="orientationGate" role="dialog" aria-modal="true" aria-label="آماده‌سازی حالت افقی">
+  <video class="orientation-gate-bg-video" autoplay muted loop playsinline preload="auto" aria-hidden="true">
+   <source src="https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/989c167a-42e9-448e-a0ae-f05469ec1877.mp4" type="video/mp4">
+  </video>
   <div class="orientation-gate-card">
    <strong>آماده ورود به دنیای MM هستی؟</strong>
    <p>برای نمایش درست بازی، ابتدا صفحه را افقی می‌کنیم.</p>
