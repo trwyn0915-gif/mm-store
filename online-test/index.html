@@ -3508,7 +3508,12 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
 })();
 
 </script>
-<style>#hudWallet .hud-coin-icon{display:block;width:24px;height:24px;flex:0 0 24px;object-fit:contain}@media(max-width:520px){#hudWallet .hud-coin-icon{width:20px;height:20px;flex-basis:20px}}</style></body></html>
+<style>#hudWallet .hud-coin-icon{display:block;width:24px;height:24px;flex:0 0 24px;object-fit:contain}@media(max-width:520px){#hudWallet .hud-coin-icon{width:20px;height:20px;flex-basis:20px}}</style>
+<style id="mm-coin-hud-order">
+/* MM coin HUD order: balance left, pixel coin icon right. */
+#hudWallet.hud-wallet{direction:ltr!important;flex-direction:row-reverse!important;}
+</style>
+</body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
  direction:ltr!important;
