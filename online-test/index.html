@@ -2501,14 +2501,18 @@ $("eatFood").addEventListener("click",async()=>{
   foodCount:previousState.unlimitedFood?previousState.foodCount:Math.max(0,previousState.foodCount-1)
  }));
  try{
-  await online.eatFood();
-  // Re-read the canonical server state after the write so the HUD reflects the committed hunger and food count.
-  const confirmed=await online.loadSurvival();
+  const eatResult=await online.eatFood();
+  // Prefer a fresh canonical read; the successful eat RPC remains the fallback confirmation.
+  let confirmed=eatResult;
+  try{
+   const fresh=await online.loadSurvival();
+   if(Number.isFinite(Number(fresh?.hunger))&&Number(fresh.hunger)>previousState.hunger)confirmed=fresh;
+  }catch(refreshError){console.warn("Post-food survival refresh failed; using the eat RPC result:",refreshError);}
   if(!confirmed||!Number.isFinite(Number(confirmed.hunger))||Number(confirmed.hunger)<=previousState.hunger){
    throw new Error("Food consumption was not reflected in the server survival state.");
   }
   survivalRevision++;
-  updateSurvivalHud(confirmed);
+  updateSurvivalHud({...confirmed,unlimited_food:confirmed?.unlimited_food??previousState.unlimitedFood});
   sayToast("یک وعده غذا خوردی");
  }catch(error){
   survivalRevision++;
