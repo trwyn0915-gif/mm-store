@@ -26,6 +26,11 @@ test('survival values are integer-clamped to the 0–100 scale', () => {
 
 test('normalizes server state without allowing health above character maximum', () => {
   assert.deepEqual(normalizeSurvivalState({health: 120, max_health: 80, hunger: -1, food_count: 30}), {
-    health: 80, maxHealth: 80, hunger: 0, foodCount: 20, isDead: false, respawnSeconds: 0
+    health: 80, maxHealth: 80, hunger: 0, foodCount: 20, unlimitedFood: false, isDead: false, respawnSeconds: 0
   });
+});
+
+
+test('preserves the server-authoritative unlimited food entitlement flag', () => {
+  assert.equal(normalizeSurvivalState({health: 60, max_health: 100, hunger: 25, food_count: 5, unlimited_food: true}).unlimitedFood, true);
 });
