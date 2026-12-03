@@ -22,12 +22,12 @@ Add a Minecraft-inspired survival HUD and player-versus-player contact combat to
 All values are on the requested 0–100 scale:
 - hero 100
 - robot 95
-- knight 100
+- knight 90
 - wizard 70
 - pirate 85
 - astronaut 80
-- zombie 95
-- princess 75
+- zombie 75
+- princess 65
 
 Damage is a fixed 10 health per successful hit to keep the first PvP iteration understandable. Health maximum varies by equipped character.
 
