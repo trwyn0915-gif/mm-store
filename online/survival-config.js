@@ -22,6 +22,7 @@ export function normalizeSurvivalState(state = {}) {
     maxHealth,
     hunger: clampSurvivalValue(state.hunger),
     foodCount: Math.max(0, Math.min(20, Math.floor(Number(state.food_count) || 0))),
+    unlimitedFood: state.unlimited_food === true,
     isDead: state.is_dead === true,
     respawnSeconds: Math.max(0, Math.ceil(Number(state.respawn_seconds) || 0))
   };
