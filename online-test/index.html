@@ -1514,7 +1514,7 @@ body.playing #hudWallet.hud-wallet{
  right:calc(env(safe-area-inset-right) + var(--mm-top-hud-right) + var(--mm-top-survival-width) + var(--mm-wallet-meter-gap))!important;
  left:auto!important;bottom:auto!important;transform:none!important;
  width:var(--mm-top-wallet-width)!important;min-width:0!important;max-width:none!important;
- height:42px!important;min-height:42px!important;padding:5px 9px!important;
+ height:25px!important;min-height:25px!important;padding:3px 7px!important;
  display:flex!important;align-items:center!important;justify-content:center!important;
  gap:7px!important;border:0!important;border-radius:11px!important;
  background:#14232aee!important;z-index:1054!important;
@@ -1527,7 +1527,7 @@ body.playing #playerIdBadge.player-id-badge{
  right:calc(env(safe-area-inset-right) + var(--mm-top-hud-right) + var(--mm-top-survival-width) + var(--mm-wallet-meter-gap) + var(--mm-top-wallet-width) + var(--mm-top-hud-gap))!important;
  left:auto!important;bottom:auto!important;transform:none!important;
  width:var(--mm-top-id-width)!important;min-width:0!important;max-width:none!important;
- height:42px!important;min-height:42px!important;padding:5px 8px!important;
+ height:25px!important;min-height:25px!important;padding:3px 7px!important;
  gap:7px!important;border-radius:11px!important;z-index:1054!important;
 }
 body.playing #playerIdBadge .player-id-value{font-size:clamp(10px,1vw,15px)!important}
@@ -1562,11 +1562,11 @@ body.playing #playerIdBadge .player-id-copy{width:18px!important;height:18px!imp
 
 /* MM WORLD HUD: compact reference sizing; placement only. */
 @media(min-width:901px){
- body.playing{--mm-survival-width:clamp(210px,24.75vw,380px);--mm-wallet-width:clamp(112px,10.55vw,162px);--mm-id-width:clamp(150px,15.9vw,244px);--mm-hud-gap:16px;--mm-wallet-meter-gap:25px}
+ body.playing{--mm-survival-width:clamp(210px,24.75vw,380px);--mm-wallet-width:clamp(92px,8.65vw,133px);--mm-id-width:clamp(140px,14.8vw,227px);--mm-hud-gap:16px;--mm-wallet-meter-gap:25px}
  body.playing #survivalHud.survival-hud{position:fixed!important;top:max(14px,env(safe-area-inset-top))!important;right:calc(env(safe-area-inset-right) + 16px)!important;left:auto!important;bottom:auto!important;width:var(--mm-survival-width)!important;max-width:none!important;min-width:0!important;min-height:0!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important;padding:0!important}
  body.playing #survivalHud .survival-meter{display:flex!important;flex-direction:row-reverse!important;align-items:center!important;gap:8px!important;width:100%!important;min-width:0!important;flex:0 0 auto!important}
  body.playing #survivalHud .survival-meter>img{display:block!important;width:30px!important;height:30px!important;flex:0 0 30px!important;object-fit:contain!important}
- body.playing #survivalHud .survival-meter-body{position:relative!important;flex:1 1 auto!important;min-width:0!important;height:32px!important}
+ body.playing #survivalHud .survival-meter-body{position:relative!important;flex:1 1 auto!important;min-width:0!important;height:19px!important}
  body.playing #survivalHud .survival-meter-label{position:absolute!important;inset:0!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;pointer-events:none!important}
  body.playing #survivalHud .survival-meter-label>span{display:none!important}
  body.playing #survivalHud .survival-meter-label strong{color:#fff!important;font-size:14px!important;font-weight:950!important}
@@ -1580,16 +1580,16 @@ body.playing #playerIdBadge .player-id-copy{width:18px!important;height:18px!imp
  body.playing #playerIdBadge .player-id-copy{width:18px!important;height:18px!important;flex-basis:18px!important}
 }
 @media(max-width:900px) and (orientation:landscape){
- body.playing{--mm-survival-width:clamp(145px,22vw,205px);--mm-wallet-width:clamp(96px,13vw,125px);--mm-id-width:clamp(130px,18vw,175px);--mm-hud-gap:7px;--mm-wallet-meter-gap:7px}
+ body.playing{--mm-survival-width:clamp(145px,22vw,205px);--mm-wallet-width:clamp(82px,11vw,106px);--mm-id-width:clamp(118px,16vw,155px);--mm-hud-gap:7px;--mm-wallet-meter-gap:7px}
  body.playing #survivalHud.survival-hud{position:fixed!important;top:calc(env(safe-area-inset-top) + 7px)!important;right:calc(env(safe-area-inset-right) + 8px)!important;left:auto!important;bottom:auto!important;width:var(--mm-survival-width)!important;max-width:none!important;min-width:0!important;min-height:0!important;height:auto!important;display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:5px!important;padding:0!important}
  body.playing #survivalHud .survival-meter{display:flex!important;flex-direction:row-reverse!important;align-items:center!important;gap:5px!important;width:100%!important;min-width:0!important;flex:0 0 auto!important}
  body.playing #survivalHud .survival-meter>img{display:block!important;width:19px!important;height:19px!important;flex:0 0 19px!important;object-fit:contain!important}
- body.playing #survivalHud .survival-meter-body{position:relative!important;flex:1 1 auto!important;min-width:0!important;height:22px!important}
+ body.playing #survivalHud .survival-meter-body{position:relative!important;flex:1 1 auto!important;min-width:0!important;height:17px!important}
  body.playing #survivalHud .survival-meter-label{position:absolute!important;inset:0!important;z-index:2!important;display:flex!important;align-items:center!important;justify-content:center!important;margin:0!important;pointer-events:none!important}
  body.playing #survivalHud .survival-meter-label>span{display:none!important}
  body.playing #survivalHud .survival-meter-label strong{color:#fff!important;font-size:11px!important;font-weight:950!important}
  body.playing #survivalHud .survival-track{width:100%!important;height:100%!important;direction:rtl!important;border:0!important;border-radius:999px!important;background:#202326!important}
- body.playing #hudWallet.hud-wallet,body.playing #playerIdBadge.player-id-badge{position:fixed!important;top:calc(env(safe-area-inset-top) + 7px)!important;height:36px!important;min-height:36px!important;padding:3px 6px!important;border-radius:9px!important}
+ body.playing #hudWallet.hud-wallet,body.playing #playerIdBadge.player-id-badge{position:fixed!important;top:calc(env(safe-area-inset-top) + 7px)!important;height:28px!important;min-height:28px!important;padding:2px 5px!important;border-radius:9px!important}
  body.playing #hudWallet.hud-wallet{right:calc(env(safe-area-inset-right) + 8px + var(--mm-survival-width) + var(--mm-wallet-meter-gap))!important;left:auto!important;bottom:auto!important;transform:none!important;width:var(--mm-wallet-width)!important;min-width:0!important;max-width:none!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:5px!important}
  body.playing #hudWallet.hud-wallet svg{width:20px!important;height:20px!important;flex:0 0 20px!important}
  body.playing #hudWallet.hud-wallet strong{font-size:12px!important}
@@ -1644,7 +1644,6 @@ body.playing #survivalHud .survival-status{display:none!important}
    <img src="./assets/mm-burger-hud.webp" alt="" aria-hidden="true">
    <div class="survival-meter-body"><div class="survival-meter-label"><span>غذا</span><strong id="hungerValue">100 / 100</strong></div><div class="survival-track" role="progressbar" aria-label="غذا" aria-valuemin="0" aria-valuemax="100"><span id="hungerFill" class="hunger-fill" style="width:100%"></span></div></div>
   </div>
-  <span id="survivalStatus" class="survival-status" role="status"></span>
  </div>
  <div id="combatControls" class="combat-controls" hidden>
   <button id="eatFood" type="button" class="survival-action food-action" aria-label="خوردن غذا" disabled><img src="./assets/mm-burger-hud.webp" alt="" aria-hidden="true"><span>غذا</span><small id="foodCount">۵</small></button>
@@ -2607,7 +2606,6 @@ function updateSurvivalHud(raw){
  healthFill.parentElement.setAttribute("aria-valuemax","100");
  hungerFill.parentElement.setAttribute("aria-valuenow",String(state.hunger));
  hungerFill.parentElement.setAttribute("aria-valuemax","100");
- $("survivalStatus").textContent=state.isDead?"بازگشت به بازی: "+state.respawnSeconds+" ثانیه":state.hunger===0?"گرسنگی تمام شده":"";
  $("survivalHud").hidden=false;
  $("combatControls").hidden=false;
  $("eatFood").disabled=state.isDead||(!state.unlimitedFood&&state.foodCount<1)||state.hunger>=100||eatInFlight;
@@ -3351,7 +3349,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=480",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=481",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
