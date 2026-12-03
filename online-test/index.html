@@ -1296,19 +1296,19 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 }
 
 
-/* MM WORLD survival HUD: reference-style transparent top-right meters using the supplied artwork. */
-.survival-hud{position:fixed;z-index:650;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));left:auto;bottom:auto;width:min(270px,38vw);display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;direction:ltr;pointer-events:none}
+/* MM WORLD survival HUD — matched to the supplied game reference: two slim pills at top-right, supplied pixel icons outside the bars. */
+.survival-hud{position:fixed;z-index:650;top:max(16px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));left:auto;bottom:auto;width:260px;display:flex;flex-direction:column;align-items:stretch;gap:22px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;direction:ltr;pointer-events:none}
 .survival-hud[hidden],.combat-controls[hidden]{display:none!important}
-.survival-meter{display:flex;flex-direction:row-reverse;align-items:center;gap:9px;width:100%;min-width:0}
-.survival-meter>img{display:block;width:48px;height:48px;flex:0 0 48px;object-fit:contain}
+.survival-meter{display:flex;flex-direction:row-reverse;align-items:center;gap:8px;width:100%;min-width:0}
+.survival-meter>img{display:block;width:40px;height:40px;flex:0 0 40px;object-fit:contain}
 .survival-meter-body{position:relative;flex:1;min-width:0}
-.survival-meter-label{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;margin:0;color:#fff;font-size:14px;font-weight:950;direction:ltr;text-shadow:0 1px 2px #000;pointer-events:none}
+.survival-meter-label{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;margin:0;color:#fff;font-size:14px;font-weight:950;direction:rtl;text-shadow:0 1px 2px #000;pointer-events:none}
 .survival-meter-label span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .survival-meter-label strong{font-variant-numeric:tabular-nums;white-space:nowrap}
-.survival-track{height:42px;overflow:hidden;border:0;border-radius:999px;background:#17191b;box-shadow:none}
+.survival-track{height:34px;overflow:hidden;border:0;border-radius:999px;background:#17191b;box-shadow:none;direction:rtl}
 .survival-track>span{display:block;height:100%;border-radius:999px;transition:width .22s ease}
-.health-fill{background:linear-gradient(90deg,#d91f35,#ff3449)}
-.hunger-fill{background:linear-gradient(90deg,#f36b00,#ff941f)}
+.health-fill{background:#f2263e}
+.hunger-fill{background:#ff6908}
 .survival-status{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;color:#fff0c8;font-size:11px;font-weight:900;text-shadow:0 1px 4px #000;direction:rtl}
 .combat-controls{position:fixed;z-index:651;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto}
 .survival-action{width:66px;min-width:66px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;border:1px solid #61747b;border-radius:14px;background:#122b35f2;color:#fff;font-family:inherit;font-weight:900;box-shadow:0 4px 12px #0008}
@@ -1320,11 +1320,11 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .shop-health-track{height:9px;flex:1;overflow:hidden;border-radius:999px;background:#30383b;border:1px solid #111a1e}
 .shop-health-track span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#c52e43,#f05263)}
 @media(max-width:560px){
- .survival-hud{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:min(230px,42vw);gap:7px}
+ .survival-hud{top:max(12px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));width:min(260px,68vw);gap:18px}
  .survival-meter{gap:7px}
- .survival-meter>img{width:40px;height:40px;flex-basis:40px}
- .survival-meter-label{font-size:12px}
- .survival-track{height:36px}
+ .survival-meter>img{width:38px;height:38px;flex-basis:38px}
+ .survival-meter-label{font-size:13px}
+ .survival-track{height:32px}
  .combat-controls{right:8px;bottom:8px;gap:5px}
  .survival-action{width:62px;min-width:62px;height:58px;border-radius:12px;font-size:11px}
  .survival-action img{width:30px;height:30px}
@@ -2327,8 +2327,8 @@ function updateSurvivalHud(raw){
  // The server respawns defeated players at the canonical spawn after the timer.
  if(previousState?.isDead&&!state.isDead){player.x=2500;player.y=2500;player.moving=false;persist();}
  const healthFill=$("healthFill"),hungerFill=$("hungerFill");
- $("healthValue").textContent=state.health+" / 100";
- $("hungerValue").textContent=state.hunger+" / 100";
+ $("healthValue").textContent=new Intl.NumberFormat("fa-IR").format(state.health);
+ $("hungerValue").textContent=new Intl.NumberFormat("fa-IR").format(state.hunger);
  $("foodCount").textContent=new Intl.NumberFormat("fa-IR").format(state.foodCount);
  healthFill.style.width=state.health+"%";
  hungerFill.style.width=state.hunger+"%";
