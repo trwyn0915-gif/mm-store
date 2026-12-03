@@ -3202,13 +3202,16 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundM
 let immersiveGesturePromise=Promise.resolve([]);
 function requestGameImmersiveFromGesture(){
  const root=document.documentElement,tasks=[];
+ let fullscreenAttempt=Promise.resolve();
  if(!document.fullscreenElement&&typeof root.requestFullscreen==="function"){
-  try{tasks.push(Promise.resolve(root.requestFullscreen()));}
-  catch(error){tasks.push(Promise.reject(error));}
+  try{fullscreenAttempt=Promise.resolve(root.requestFullscreen());}
+  catch(error){fullscreenAttempt=Promise.reject(error);}
+  tasks.push(fullscreenAttempt);
  }
- try{
-  if(screen.orientation?.lock)tasks.push(Promise.resolve(screen.orientation.lock("landscape")));
- }catch(error){tasks.push(Promise.reject(error));}
+ if(screen.orientation?.lock){
+  // Lock only after fullscreen has actually been entered.
+  tasks.push(fullscreenAttempt.then(()=>screen.orientation.lock("landscape")));
+ }
  immersiveGesturePromise=Promise.allSettled(tasks);
  return immersiveGesturePromise;
 }
