@@ -1690,6 +1690,9 @@ body.playing #survivalStatus{display:none!important}
  body.playing #survivalHud .survival-meter-label strong{font-size:11px!important}
 }
 
+/* v481: move only the in-game coin display 3px left. */
+body.playing #hudWallet.hud-wallet{transform:translateX(-3px)!important}
+
 </style>
 </head>
 <body>
@@ -3441,7 +3444,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=480",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=481",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
