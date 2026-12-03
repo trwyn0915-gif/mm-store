@@ -1390,6 +1390,43 @@ body.playing .combat-controls .survival-action small{font-size:10px!important;fo
  }
 }
 
+
+/* v474: move player ID and wallet to the left; center survival meters. */
+#playerIdBadge.player-id-badge{
+ position:fixed!important;top:max(14px,env(safe-area-inset-top))!important;
+ left:max(14px,env(safe-area-inset-left))!important;right:auto!important;
+ width:148px!important;min-height:32px!important;z-index:1052!important;
+}
+#hudWallet.hud-wallet{
+ position:fixed!important;top:calc(max(14px,env(safe-area-inset-top)) + 42px)!important;
+ left:max(14px,env(safe-area-inset-left))!important;right:auto!important;
+ width:112px!important;min-width:112px!important;max-width:112px!important;
+ height:34px!important;min-height:34px!important;padding:4px 8px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ gap:6px!important;z-index:1052!important;
+}
+.survival-hud{
+ position:fixed!important;top:max(16px,env(safe-area-inset-top))!important;
+ left:50%!important;right:auto!important;bottom:auto!important;
+ transform:translateX(-50%)!important;width:min(280px,calc(100vw - 32px))!important;
+ gap:8px!important;z-index:1053!important;
+}
+.survival-meter{flex-direction:row-reverse!important;gap:7px!important}
+.survival-meter>img{width:30px!important;height:30px!important;flex-basis:30px!important}
+.survival-track{height:30px!important}
+@media(max-width:760px){
+ #playerIdBadge.player-id-badge{top:max(12px,env(safe-area-inset-top))!important;left:max(12px,env(safe-area-inset-left))!important;right:auto!important;width:144px!important}
+ #hudWallet.hud-wallet{top:calc(max(12px,env(safe-area-inset-top)) + 40px)!important;left:max(12px,env(safe-area-inset-left))!important;right:auto!important;width:108px!important;min-width:108px!important;max-width:108px!important}
+ .survival-hud{top:max(78px,calc(env(safe-area-inset-top) + 72px))!important;width:min(250px,calc(100vw - 28px))!important;gap:7px!important}
+ .survival-meter>img{width:27px!important;height:27px!important;flex-basis:27px!important}
+ .survival-track{height:27px!important}
+}
+@media(max-width:900px) and (orientation:landscape){
+ .survival-hud{top:max(10px,env(safe-area-inset-top))!important;width:min(250px,42vw)!important}
+ #playerIdBadge.player-id-badge{top:max(10px,env(safe-area-inset-top))!important}
+ #hudWallet.hud-wallet{top:calc(max(10px,env(safe-area-inset-top)) + 40px)!important}
+}
+
 </style>
 </head>
 <body>
@@ -1591,7 +1628,7 @@ body.playing .combat-controls .survival-action small{font-size:10px!important;fo
 <script type="module">
 import { createRipOnline } from "../online/multiplayer.js?v=70";
 import { SUPABASE_URL } from "../online/config.js";
-import { CHARACTER_SURVIVAL_STATS, normalizeSurvivalState } from "../online/survival-config.js?v=1";
+import { CHARACTER_SURVIVAL_STATS, normalizeSurvivalState } from "../online/survival-config.js?v=2";
 async function importThreeModule(path){
  try{return await import("https://cdn.jsdelivr.net/npm/three@0.160.0/"+path);}
  catch(primaryError){
@@ -2390,7 +2427,7 @@ function updateSurvivalHud(raw){
  const healthFill=$("healthFill"),hungerFill=$("hungerFill");
  $("healthValue").textContent=new Intl.NumberFormat("fa-IR").format(state.health);
  $("hungerValue").textContent=new Intl.NumberFormat("fa-IR").format(state.hunger);
- $("foodCount").textContent=new Intl.NumberFormat("fa-IR").format(state.foodCount);
+ $("foodCount").textContent=state.unlimitedFood?"∞":new Intl.NumberFormat("fa-IR").format(state.foodCount);
  healthFill.style.width=state.health+"%";
  hungerFill.style.width=state.hunger+"%";
  healthFill.parentElement.setAttribute("aria-valuenow",String(state.health));
@@ -2400,7 +2437,7 @@ function updateSurvivalHud(raw){
  $("survivalStatus").textContent=state.isDead?"بازگشت به بازی: "+state.respawnSeconds+" ثانیه":state.hunger===0?"گرسنگی تمام شده":state.hunger<80?"برای بازیابی سلامتی غذا بخور":"";
  $("survivalHud").hidden=false;
  $("combatControls").hidden=false;
- $("eatFood").disabled=state.isDead||state.foodCount<1||state.hunger>=100||eatInFlight;
+ $("eatFood").disabled=state.isDead||(!state.unlimitedFood&&state.foodCount<1)||state.hunger>=100||eatInFlight;
  $("attackPlayer").disabled=state.isDead||attackInFlight;
 }
 async function refreshSurvival(force=false){
@@ -3141,7 +3178,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=473",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=474",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
