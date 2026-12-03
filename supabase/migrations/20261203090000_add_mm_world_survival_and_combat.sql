@@ -262,12 +262,12 @@ begin
    order by wp.user_id
    for update;
 
-  select wp.x, wp.y, wp.character_id, wp.display_name
+  select wp.x, wp.y, wp.character_id, wp.display_name, wp.last_seen_at
     into v_attacker
     from public.world_players wp
    where wp.user_id = v_uid and wp.room_id = 'mm-world-main';
-  if not found then
-    raise exception 'Your player profile is not ready.' using errcode = 'P0002';
+  if not found or v_attacker.last_seen_at < v_now - interval '30 seconds' then
+    raise exception 'Your player session is not active.' using errcode = 'P0002';
   end if;
 
   select wp.x, wp.y, wp.character_id, wp.display_name, wp.last_seen_at
