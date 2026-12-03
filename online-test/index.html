@@ -1296,22 +1296,23 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 }
 
 
-/* MM WORLD survival HUD and server-validated player combat controls. */
-.survival-hud{position:absolute;z-index:16;left:12px;right:154px;bottom:12px;display:flex;align-items:center;gap:14px;min-height:62px;padding:8px 12px;border:1px solid #52636a;border-radius:16px;background:#071116eF;box-shadow:0 6px 24px #0009;direction:ltr;pointer-events:auto}
+/* MM WORLD survival HUD: reference-style transparent top-right meters using the supplied artwork. */
+.survival-hud{position:fixed;z-index:650;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));left:auto;bottom:auto;width:min(270px,38vw);display:flex;flex-direction:column;align-items:stretch;gap:9px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;direction:ltr;pointer-events:none}
 .survival-hud[hidden],.combat-controls[hidden]{display:none!important}
-.survival-meter{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
-.survival-meter>svg{width:30px;height:30px;flex:0 0 30px}
-.survival-meter-body{flex:1;min-width:0}
-.survival-meter-label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:5px;color:#f5f2e9;font-size:12px;font-weight:900;direction:rtl}
+.survival-meter{display:flex;flex-direction:row-reverse;align-items:center;gap:9px;width:100%;min-width:0}
+.survival-meter>img{display:block;width:48px;height:48px;flex:0 0 48px;object-fit:contain}
+.survival-meter-body{position:relative;flex:1;min-width:0}
+.survival-meter-label{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;margin:0;color:#fff;font-size:14px;font-weight:950;direction:ltr;text-shadow:0 1px 2px #000;pointer-events:none}
+.survival-meter-label span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 .survival-meter-label strong{font-variant-numeric:tabular-nums;white-space:nowrap}
-.survival-track{height:13px;overflow:hidden;border:1px solid #111a1e;border-radius:999px;background:#25282a;box-shadow:inset 0 2px 4px #0009}
+.survival-track{height:42px;overflow:hidden;border:0;border-radius:999px;background:#17191b;box-shadow:none}
 .survival-track>span{display:block;height:100%;border-radius:999px;transition:width .22s ease}
-.health-fill{background:linear-gradient(90deg,#c52e43,#f05263)}
-.hunger-fill{background:linear-gradient(90deg,#d45d0b,#ff941f)}
-.survival-status{position:absolute;left:50%;bottom:calc(100% + 5px);transform:translateX(-50%);white-space:nowrap;color:#fff0c8;font-size:11px;font-weight:900;text-shadow:0 1px 4px #000;direction:rtl}
-.combat-controls{position:absolute;z-index:17;right:12px;bottom:12px;display:flex;gap:7px;pointer-events:auto}
+.health-fill{background:linear-gradient(90deg,#d91f35,#ff3449)}
+.hunger-fill{background:linear-gradient(90deg,#f36b00,#ff941f)}
+.survival-status{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;color:#fff0c8;font-size:11px;font-weight:900;text-shadow:0 1px 4px #000;direction:rtl}
+.combat-controls{position:fixed;z-index:651;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto}
 .survival-action{width:66px;min-width:66px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;border:1px solid #61747b;border-radius:14px;background:#122b35f2;color:#fff;font-family:inherit;font-weight:900;box-shadow:0 4px 12px #0008}
-.survival-action svg{width:28px;height:28px}
+.survival-action img{width:34px;height:34px;object-fit:contain}
 .survival-action small{font-size:10px;line-height:1;color:#ffe4a3}
 .survival-action:disabled{opacity:.42;filter:grayscale(.7)}
 .shop-health{display:flex;align-items:center;gap:8px;margin-top:3px}
@@ -1319,14 +1320,14 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .shop-health-track{height:9px;flex:1;overflow:hidden;border-radius:999px;background:#30383b;border:1px solid #111a1e}
 .shop-health-track span{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#c52e43,#f05263)}
 @media(max-width:560px){
- .survival-hud{left:8px;right:144px;bottom:8px;gap:8px;padding:7px 8px;min-height:58px}
- .survival-meter{gap:5px}
- .survival-meter>svg{width:24px;height:24px;flex-basis:24px}
- .survival-meter-label{font-size:10px;margin-bottom:4px}
- .survival-track{height:11px}
+ .survival-hud{top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:min(230px,42vw);gap:7px}
+ .survival-meter{gap:7px}
+ .survival-meter>img{width:40px;height:40px;flex-basis:40px}
+ .survival-meter-label{font-size:12px}
+ .survival-track{height:36px}
  .combat-controls{right:8px;bottom:8px;gap:5px}
  .survival-action{width:62px;min-width:62px;height:58px;border-radius:12px;font-size:11px}
- .survival-action svg{width:25px;height:25px}
+ .survival-action img{width:30px;height:30px}
 }
 </style>
 </head>
@@ -1365,17 +1366,17 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 </div>
  <div id="survivalHud" class="survival-hud" hidden aria-label="وضعیت بقا">
   <div class="survival-meter health-meter" role="group" aria-label="سلامتی">
-   <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 28S3 20 3 10.8C3 3.8 12 1.5 16 8c4-6.5 13-4.2 13 2.8C29 20 16 28 16 28Z" fill="#ed4054" stroke="#9e2033" stroke-width="1.5"/></svg>
-   <div class="survival-meter-body"><div class="survival-meter-label"><span>سلامتی</span><strong id="healthValue">100 / 100</strong></div><div class="survival-track"><span id="healthFill" class="health-fill" style="width:100%"></span></div></div>
+   <img src="./assets/mm-heart-hud.webp" alt="" aria-hidden="true">
+   <div class="survival-meter-body"><div class="survival-meter-label"><span>سلامتی</span><strong id="healthValue">100 / 100</strong></div><div class="survival-track" role="progressbar" aria-label="سلامتی" aria-valuemin="0" aria-valuemax="100"><span id="healthFill" class="health-fill" style="width:100%"></span></div></div>
   </div>
-  <div class="survival-meter hunger-meter" role="group" aria-label="گرسنگی">
-   <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 21h32l-3 15H11Z" fill="#d87922" stroke="#8c471b" stroke-width="2"/><path d="M9 20c0-7 6-12 15-12s15 5 15 12Z" fill="#e9a43c" stroke="#9a5a22" stroke-width="2"/><path d="M11 23h26l-2 5H13Z" fill="#f3d54b"/><path d="M12 19h24l-3 4H15Z" fill="#6ba94a"/><circle cx="18" cy="13" r="1.2" fill="#fff1c4"/><circle cx="25" cy="11" r="1.2" fill="#fff1c4"/><circle cx="31" cy="14" r="1.2" fill="#fff1c4"/></svg>
-   <div class="survival-meter-body"><div class="survival-meter-label"><span>غذا</span><strong id="hungerValue">100 / 100</strong></div><div class="survival-track"><span id="hungerFill" class="hunger-fill" style="width:100%"></span></div></div>
+  <div class="survival-meter hunger-meter" role="group" aria-label="غذا">
+   <img src="./assets/mm-burger-hud.webp" alt="" aria-hidden="true">
+   <div class="survival-meter-body"><div class="survival-meter-label"><span>غذا</span><strong id="hungerValue">100 / 100</strong></div><div class="survival-track" role="progressbar" aria-label="غذا" aria-valuemin="0" aria-valuemax="100"><span id="hungerFill" class="hunger-fill" style="width:100%"></span></div></div>
   </div>
   <span id="survivalStatus" class="survival-status" role="status"></span>
  </div>
  <div id="combatControls" class="combat-controls" hidden>
-  <button id="eatFood" type="button" class="survival-action food-action" aria-label="خوردن غذا" disabled><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 21h32l-3 15H11Z" fill="#d87922" stroke="#8c471b" stroke-width="2"/><path d="M9 20c0-7 6-12 15-12s15 5 15 12Z" fill="#e9a43c" stroke="#9a5a22" stroke-width="2"/><path d="M11 23h26l-2 5H13Z" fill="#f3d54b"/><path d="M12 19h24l-3 4H15Z" fill="#6ba94a"/></svg><span>غذا</span><small id="foodCount">۵</small></button>
+  <button id="eatFood" type="button" class="survival-action food-action" aria-label="خوردن غذا" disabled><img src="./assets/mm-burger-hud.webp" alt="" aria-hidden="true"><span>غذا</span><small id="foodCount">۵</small></button>
   <button id="attackPlayer" type="button" class="survival-action attack-action" aria-label="ضربه به بازیکن نزدیک" disabled><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 26 15 13q2-4 5 0l2 5 2-8q2-4 5 0l1 7 2-4q3-3 5 1l-1 12q-1 9-11 12l-9-3q-7-3-6-9Z" fill="#d8e0e5" stroke="#65757e" stroke-width="2" stroke-linejoin="round"/><path d="m16 24 6 3 8-2" fill="none" stroke="#65757e" stroke-width="2" stroke-linecap="round"/></svg><span>ضربه</span></button>
  </div>
 </div>
