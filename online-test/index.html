@@ -1332,33 +1332,33 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 
 /* Reference HUD layout: stacked hunger/health meters at the upper-right, like the supplied game screenshots. */
 body.playing .survival-hud{
- position:fixed!important;z-index:620!important;top:max(16px,env(safe-area-inset-top))!important;
- right:max(16px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;
- width:clamp(190px,24vw,270px)!important;min-height:0!important;
+ position:fixed!important;z-index:620!important;top:max(76px,calc(env(safe-area-inset-top) + 58px))!important;
+ right:max(14px,env(safe-area-inset-right))!important;left:auto!important;bottom:auto!important;
+ width:clamp(170px,20vw,220px)!important;min-height:0!important;
  display:flex!important;flex-direction:column-reverse!important;align-items:stretch!important;
- gap:8px!important;padding:0!important;border:0!important;border-radius:0!important;
+ gap:6px!important;padding:0!important;border:0!important;border-radius:0!important;
  background:transparent!important;box-shadow:none!important;direction:rtl!important;
 }
 body.playing .survival-meter{
- display:grid!important;grid-template-columns:minmax(0,1fr) 34px!important;
- align-items:center!important;gap:8px!important;min-width:0!important;
+ display:grid!important;grid-template-columns:24px minmax(0,1fr)!important;
+ align-items:center!important;gap:6px!important;min-width:0!important;
 }
 body.playing .survival-meter>img{
- grid-column:2;grid-row:1;width:32px!important;height:32px!important;object-fit:contain!important;
- filter:drop-shadow(0 2px 3px #0009);
+ grid-column:1!important;grid-row:1!important;width:22px!important;height:22px!important;
+ object-fit:contain!important;filter:none!important;-webkit-filter:none!important;
 }
-body.playing .survival-meter-body{grid-column:1;grid-row:1;position:relative!important;min-width:0!important}
+body.playing .survival-meter-body{grid-column:2!important;grid-row:1!important;position:relative!important;min-width:0!important}
 body.playing .survival-meter-label{
  position:absolute!important;inset:0!important;z-index:2!important;
  display:flex!important;align-items:center!important;justify-content:center!important;
- margin:0!important;color:#fff!important;font-size:12px!important;
- text-shadow:0 1px 3px #000!important;pointer-events:none!important;
+ margin:0!important;color:#fff!important;font-size:10px!important;
+ text-shadow:0 1px 2px #000!important;pointer-events:none!important;
 }
 body.playing .survival-meter-label span{display:none!important}
-body.playing .survival-meter-label strong{font-size:13px!important;font-weight:950!important}
+body.playing .survival-meter-label strong{font-size:11px!important;font-weight:950!important}
 body.playing .survival-track{
- height:32px!important;border:1px solid #101010!important;border-radius:999px!important;
- background:#202124!important;box-shadow:inset 0 2px 5px #0009!important;
+ height:22px!important;border:0!important;border-radius:999px!important;
+ background:#202124!important;box-shadow:none!important;
 }
 body.playing .survival-track>span{border-radius:999px!important}
 body.playing .survival-status{top:calc(100% + 4px)!important;bottom:auto!important;left:50%!important}
@@ -3141,7 +3141,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=472",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=473",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
