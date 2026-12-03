@@ -1328,6 +1328,101 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  .survival-action{width:62px;min-width:62px;height:58px;border-radius:12px;font-size:11px}
  .survival-action svg{width:25px;height:25px}
 }
+
+/* v470: top HUD layout — identity/coins to the left, survival meters at the upper-right. */
+body.playing{
+ --mm-survival-width:clamp(190px,22vw,320px);
+ --mm-wallet-width:clamp(112px,11vw,160px);
+ --mm-id-width:clamp(150px,17vw,250px);
+ --mm-hud-gap:10px;
+}
+body.playing #survivalHud{
+ position:absolute!important;
+ top:calc(env(safe-area-inset-top) + 12px)!important;
+ right:calc(env(safe-area-inset-right) + 10px)!important;
+ bottom:auto!important;left:auto!important;
+ width:var(--mm-survival-width)!important;
+ min-height:0!important;height:auto!important;
+ display:flex!important;flex-direction:column!important;
+ align-items:stretch!important;gap:8px!important;
+ padding:0!important;border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;
+}
+body.playing #survivalHud[hidden]{display:none!important}
+body.playing #survivalHud .survival-meter{
+ position:relative!important;display:flex!important;flex-direction:row-reverse!important;
+ align-items:center!important;gap:8px!important;flex:0 0 auto!important;
+ width:100%!important;min-width:0!important;
+}
+body.playing #survivalHud .survival-meter>svg{
+ width:25px!important;height:25px!important;flex:0 0 25px!important;
+ filter:drop-shadow(0 1px 2px #0008);
+}
+body.playing #survivalHud .survival-meter-body{
+ position:relative!important;flex:1 1 auto!important;min-width:0!important;height:32px!important;
+}
+body.playing #survivalHud .survival-meter-label{
+ position:absolute!important;inset:0!important;z-index:2!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ margin:0!important;direction:rtl!important;font-size:12px!important;
+ pointer-events:none!important;text-shadow:0 1px 2px #0008;
+}
+body.playing #survivalHud .survival-meter-label>span{display:none!important}
+body.playing #survivalHud .survival-meter-label strong{
+ color:#fff!important;font-size:14px!important;font-weight:950!important;
+}
+body.playing #survivalHud .survival-track{
+ width:100%!important;height:100%!important;direction:rtl!important;
+ border:0!important;border-radius:999px!important;background:#202326!important;
+ box-shadow:inset 0 1px 3px #0009!important;
+}
+body.playing #survivalHud .survival-track>span{border-radius:999px!important}
+body.playing #hudWallet.hud-wallet{
+ position:absolute!important;top:calc(env(safe-area-inset-top) + 12px)!important;
+ right:calc(env(safe-area-inset-right) + var(--mm-survival-width) + var(--mm-hud-gap))!important;
+ left:auto!important;transform:none!important;
+ width:var(--mm-wallet-width)!important;min-width:0!important;max-width:none!important;
+ height:42px!important;min-height:42px!important;padding:5px 9px!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ gap:7px!important;border:0!important;border-radius:11px!important;
+ background:#14232aee!important;box-shadow:none!important;
+}
+body.playing #hudWallet.hud-wallet svg{width:24px!important;height:24px!important;flex:0 0 24px!important}
+body.playing #hudWallet.hud-wallet strong{font-size:clamp(13px,1.3vw,17px)!important}
+body.playing #playerIdBadge.player-id-badge{
+ position:absolute!important;top:calc(env(safe-area-inset-top) + 12px)!important;
+ right:calc(env(safe-area-inset-right) + var(--mm-survival-width) + var(--mm-hud-gap) + var(--mm-wallet-width) + var(--mm-hud-gap))!important;
+ left:auto!important;transform:none!important;
+ width:var(--mm-id-width)!important;min-width:0!important;max-width:none!important;
+ height:42px!important;min-height:42px!important;padding:5px 8px!important;
+ gap:7px!important;border-radius:11px!important;
+}
+body.playing #playerIdBadge .player-id-value{font-size:clamp(11px,1.2vw,15px)!important}
+body.playing #playerIdBadge .player-id-user{width:21px!important;height:21px!important;flex-basis:21px!important}
+body.playing #playerIdBadge .player-id-copy{width:18px!important;height:18px!important;flex-basis:18px!important}
+@media(max-width:560px){
+ body.playing{
+  --mm-survival-width:clamp(170px,30vw,220px);
+  --mm-wallet-width:clamp(105px,18vw,130px);
+  --mm-id-width:clamp(140px,24vw,180px);
+  --mm-hud-gap:6px;
+ }
+ body.playing #survivalHud{top:calc(env(safe-area-inset-top) + 8px)!important;right:calc(env(safe-area-inset-right) + 8px)!important;gap:6px!important}
+ body.playing #survivalHud .survival-meter{gap:5px!important}
+ body.playing #survivalHud .survival-meter>svg{width:21px!important;height:21px!important;flex-basis:21px!important}
+ body.playing #survivalHud .survival-meter-body{height:28px!important}
+ body.playing #survivalHud .survival-meter-label strong{font-size:12px!important}
+ body.playing #hudWallet.hud-wallet,body.playing #playerIdBadge.player-id-badge{
+  top:calc(env(safe-area-inset-top) + 8px)!important;height:34px!important;min-height:34px!important;
+  padding:3px 6px!important;border-radius:9px!important;
+ }
+ body.playing #hudWallet.hud-wallet svg{width:20px!important;height:20px!important;flex-basis:20px!important}
+ body.playing #hudWallet.hud-wallet strong{font-size:12px!important}
+ body.playing #playerIdBadge .player-id-value{font-size:10px!important}
+ body.playing #playerIdBadge .player-id-user{width:18px!important;height:18px!important;flex-basis:18px!important}
+ body.playing #playerIdBadge .player-id-copy{width:16px!important;height:16px!important;flex-basis:16px!important}
+}
+
 </style>
 </head>
 <body>
@@ -3079,7 +3174,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=469",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=470",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
