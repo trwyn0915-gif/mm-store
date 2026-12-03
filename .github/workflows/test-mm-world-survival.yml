@@ -1,0 +1,45 @@
+name: MM WORLD survival checks
+
+on:
+  pull_request:
+    paths:
+      - "online/**"
+      - "online-test/**"
+      - "supabase/migrations/**"
+      - "tests/**"
+      - ".github/workflows/test-mm-world-survival.yml"
+  push:
+    branches: [main]
+    paths:
+      - "online/**"
+      - "online-test/**"
+      - "supabase/migrations/**"
+      - "tests/**"
+      - ".github/workflows/test-mm-world-survival.yml"
+
+jobs:
+  survival-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test survival catalog and normalization
+        run: node --test tests/survival-config.test.mjs
+      - name: Check JavaScript module syntax
+        run: |
+          node --input-type=module --check < online/survival-config.js
+          node --input-type=module --check < online/multiplayer.js
+      - name: Check inline game module syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          html = Path("online-test/index.html").read_text(encoding="utf-8")
+          modules = re.findall(r'<script type="module">(.*?)</script>', html, re.S)
+          if not modules:
+              raise SystemExit("No inline module script found")
+          Path("/tmp/mm-world-inline.mjs").write_text(modules[-1], encoding="utf-8")
+          PY
+          node --check /tmp/mm-world-inline.mjs
