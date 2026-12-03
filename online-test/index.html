@@ -3197,9 +3197,22 @@ function startBackgroundMusic(){
  backgroundMusic.play().catch(error=>console.info("Background music could not start:",error));
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected)startBackgroundMusic();});
+// Fullscreen and orientation requests must be started synchronously from a real
+// tap. Waiting for authentication first can consume the browser's user activation.
+let immersiveGesturePromise=Promise.resolve([]);
+function requestGameImmersiveFromGesture(){
+ const root=document.documentElement,tasks=[];
+ if(!document.fullscreenElement&&typeof root.requestFullscreen==="function"){
+  try{tasks.push(Promise.resolve(root.requestFullscreen()));}
+  catch(error){tasks.push(Promise.reject(error));}
+ }
+ try{
+  if(screen.orientation?.lock)tasks.push(Promise.resolve(screen.orientation.lock("landscape")));
+ }catch(error){tasks.push(Promise.reject(error));}
+ immersiveGesturePromise=Promise.allSettled(tasks);
+ return immersiveGesturePromise;
+}
 async function enterOrientationGate(method="guest"){
-
- 
  const gate=$("orientationGate"),gateBtn=$("orientationGateStart");
  gateBtn.disabled=true;gateBtn.textContent="در حال آماده‌سازی بازی...";
  try{
@@ -3214,14 +3227,16 @@ async function enterOrientationGate(method="guest"){
   $("authChoice").classList.add("open");
   return;
  }
+ await immersiveGesturePromise;
+ // If this browser supports Fullscreen API but rejected the tap-triggered
+ // request, do not move into the game with the broken portrait layout.
+ if(typeof document.documentElement.requestFullscreen==="function"&&!document.fullscreenElement){
+  gateBtn.disabled=false;gateBtn.textContent="تلاش دوباره برای تمام‌صفحه";
+  status("مرورگر تمام‌صفحه را فعال نکرد؛ دوباره روی شروع بازی بزن");
+  sayToast("برای ورود درست به بازی، دوباره روی شروع بازی بزن");
+  return;
+ }
  exitFlowActive=true;exitApproved=false;installExitGuard();startBackgroundMusic();
- try{
-  const root=document.documentElement;
-  if(!document.fullscreenElement&&root.requestFullscreen)await root.requestFullscreen();
- }catch(e){console.info("Fullscreen unavailable:",e);}
- try{
-  if(screen.orientation?.lock)await screen.orientation.lock("landscape");
- }catch(e){console.info("Landscape lock unavailable; using the landscape fallback:",e);}
  await waitForStableViewport();
  gate.hidden=true;gate.style.display="none";
  document.body.classList.remove("exit-to-page");
@@ -3247,6 +3262,7 @@ function withStartupTimeout(promise,ms,label){
  return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out")),ms);})]).finally(()=>clearTimeout(timer));
 }
 window.__mmStartGame=async()=>{
+ requestGameImmersiveFromGesture();
  clearTimeout(window.__mmStartWaitTimer);
  if(startChoiceCheckInProgress)return;
  startChoiceCheckInProgress=true;
@@ -3299,6 +3315,7 @@ window.__mmStartGame=async()=>{
 };
 window.dispatchEvent(new Event("mm-world-start-ready"));
  async function beginWithAuth(method){
+ requestGameImmersiveFromGesture();
  const choice=$("authChoice"),googleBtn=$("chooseGoogle"),guestBtn=$("chooseGuest");
  googleBtn.disabled=true;guestBtn.disabled=true;
  try{
@@ -3327,7 +3344,7 @@ $("chooseGoogle").addEventListener("click",()=>beginWithAuth("google"));
 $("chooseGuest").addEventListener("click",()=>beginWithAuth("guest"));
 $("cancelAuthChoice").addEventListener("click",()=>$("authChoice").classList.remove("open"));
 async function retryConnection(){
- 
+ requestGameImmersiveFromGesture();
  try{
   online=online||createRipOnline();
   const method=getDeviceAuthChoice()||await online.getActiveAuthMethod()||"guest";
