@@ -2501,9 +2501,14 @@ $("eatFood").addEventListener("click",async()=>{
   foodCount:previousState.unlimitedFood?previousState.foodCount:Math.max(0,previousState.foodCount-1)
  }));
  try{
-  const confirmed=await online.eatFood();
+  await online.eatFood();
+  // Re-read the canonical server state after the write so the HUD reflects the committed hunger and food count.
+  const confirmed=await online.loadSurvival();
+  if(!confirmed||!Number.isFinite(Number(confirmed.hunger))||Number(confirmed.hunger)<=previousState.hunger){
+   throw new Error("Food consumption was not reflected in the server survival state.");
+  }
   survivalRevision++;
-  updateSurvivalHud({...confirmed,unlimited_food:confirmed?.unlimited_food??previousState.unlimitedFood});
+  updateSurvivalHud(confirmed);
   sayToast("یک وعده غذا خوردی");
  }catch(error){
   survivalRevision++;
@@ -3473,7 +3478,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=482",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=484",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
@@ -3512,6 +3517,7 @@ if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.ser
 <style id="mm-coin-hud-order">
 /* MM coin HUD order: balance left, pixel coin icon right. */
 #hudWallet.hud-wallet{direction:ltr!important;flex-direction:row-reverse!important;}
+#hudWallet .hud-coin-icon,#hudWallet #hudCoinBalance{transform:translateX(2px)!important;}
 </style>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
