@@ -2323,13 +2323,13 @@ function updateSurvivalHud(raw){
  const state=normalizeSurvivalState(raw);
  survivalState=state;
  const healthFill=$("healthFill"),hungerFill=$("hungerFill");
- $("healthValue").textContent=state.health+" / "+state.maxHealth;
+ $("healthValue").textContent=state.health+" / 100";
  $("hungerValue").textContent=state.hunger+" / 100";
  $("foodCount").textContent=new Intl.NumberFormat("fa-IR").format(state.foodCount);
- healthFill.style.width=(state.maxHealth?state.health/state.maxHealth*100:0)+"%";
+ healthFill.style.width=state.health+"%";
  hungerFill.style.width=state.hunger+"%";
  healthFill.parentElement.setAttribute("aria-valuenow",String(state.health));
- healthFill.parentElement.setAttribute("aria-valuemax",String(state.maxHealth));
+ healthFill.parentElement.setAttribute("aria-valuemax","100");
  hungerFill.parentElement.setAttribute("aria-valuenow",String(state.hunger));
  hungerFill.parentElement.setAttribute("aria-valuemax","100");
  $("survivalStatus").textContent=state.isDead?"بازگشت به بازی: "+state.respawnSeconds+" ثانیه":state.hunger===0?"گرسنگی تمام شده":state.hunger<80?"برای بازیابی سلامتی غذا بخور":"";
