@@ -1308,7 +1308,7 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .survival-track{height:34px;overflow:hidden;border:0;border-radius:999px;background:#17191b;box-shadow:none;direction:rtl}
 .survival-track>span{display:block;height:100%;border-radius:999px;transition:width .22s ease}
 .health-fill{background:#f2263e}
-.hunger-fill{background:#ff6908}
+.hunger-fill{background:#ff6908;transition:none!important}
 .survival-status{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;color:#fff0c8;font-size:11px;font-weight:900;text-shadow:0 1px 4px #000;direction:rtl}
 .combat-controls{position:fixed;z-index:651;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto}
 .survival-action{width:66px;min-width:66px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;border:1px solid #61747b;border-radius:14px;background:#122b35f2;color:#fff;font-family:inherit;font-weight:900;box-shadow:0 4px 12px #0008}
@@ -1892,7 +1892,7 @@ body.playing #hudWallet.hud-wallet{transform:translateX(-3px)!important}
 (()=>{const startButton=document.getElementById("orientationGateStart");let waitTimer=null;let moduleError=null;const status=document.getElementById("status");const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;if(startButton){startButton.disabled=false;startButton.textContent="شروع بازی";}};const fail=(message,error)=>{moduleError=error||new Error(message);if(window.__mmStartRequested){window.__mmStartRequested=false;reset();}if(status)status.textContent=message;console.error("MM World module startup failed:",error||message);};startButton?.addEventListener("click",()=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}if(moduleError){if(status)status.textContent="فایل‌های بازی بارگذاری نشدند؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.";return;}window.__mmStartRequested=true;startButton.disabled=false;startButton.textContent="در حال آماده‌سازی بازی...";if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested)fail("بارگذاری موتور بازی بیش از حد طول کشید؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.");},20000);});window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(event.target&&event.target!==window)return;fail("خطا در بارگذاری فایل‌های بازی؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);});window.addEventListener("unhandledrejection",event=>{if(window.__mmStartRequested)fail("بارگذاری فایل‌های بازی یا سرویس ورود ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.reason);});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=70";
+import { createRipOnline } from "../online/multiplayer.js?v=71";
 import { SUPABASE_URL } from "../online/config.js";
 import { CHARACTER_SURVIVAL_STATS, normalizeSurvivalState } from "../online/survival-config.js?v=2";
 async function importThreeModule(path){
@@ -2250,7 +2250,7 @@ function chooseSpawnPoint(occupiedRows=[]){
 }
 let player={x:W/2,y:H/2,face:"down",avatarYaw:Math.PI,name:$("playerName").value,skin:savedSkin,level:1,xp:0,moving:false};
 let coins=0,herbs=0,questStarted=false,questDone=false;const collected=new Set();
-let survivalState=null,lastSurvivalPoll=0,survivalPollInFlight=false,attackInFlight=false,eatInFlight=false;
+let survivalState=null,lastSurvivalPoll=0,survivalPollInFlight=false,survivalRevision=0,attackInFlight=false,eatInFlight=false;
 let online=null,userId="",connected=false,players={},lastSend=0,lastSave=0,lastChat=0,chatCooldown=0,lastRemoteCleanup=0,lastRemoteRefresh=0,remoteRefreshInFlight=false;const seenChatIds=new Set();
 let remotePresenceIds=new Set();
 function removeRemotePlayer(id){
@@ -2488,11 +2488,32 @@ $("shopItems").addEventListener("click",async e=>{
 });
 $("openShop").addEventListener("click",openCharacterShop);$("closeShop").addEventListener("click",closeCharacterShop);$("characterShop").addEventListener("click",e=>{if(e.target===$("characterShop"))closeCharacterShop();});
 $("eatFood").addEventListener("click",async()=>{
- if(!connected||!online||eatInFlight||survivalState?.isDead)return;
- eatInFlight=true;$("eatFood").disabled=true;
- try{updateSurvivalHud(await online.eatFood());sayToast("یک وعده غذا خوردی");}
- catch(error){console.warn("Food consumption rejected:",error);sayToast(/No food/i.test(String(error?.message||error))?"غذای بیشتری نداری":/already full/i.test(String(error?.message||error))?"نوار غذا پر است":"غذا خوردن انجام نشد");}
- finally{eatInFlight=false;if(survivalState)updateSurvivalHud(survivalState);}
+ if(!connected||!online||eatInFlight||!survivalState||survivalState.isDead)return;
+ const previousState=survivalState;
+ if(!previousState.unlimitedFood&&previousState.foodCount<1)return;
+ if(previousState.hunger>=100)return;
+ // Apply the expected +25 immediately so the meter never flashes empty while waiting for the server.
+ survivalRevision++;
+ eatInFlight=true;
+ updateSurvivalHud(survivalPayloadFromState({
+  ...previousState,
+  hunger:Math.min(100,previousState.hunger+25),
+  foodCount:previousState.unlimitedFood?previousState.foodCount:Math.max(0,previousState.foodCount-1)
+ }));
+ try{
+  const confirmed=await online.eatFood();
+  survivalRevision++;
+  updateSurvivalHud({...confirmed,unlimited_food:confirmed?.unlimited_food??previousState.unlimitedFood});
+  sayToast("یک وعده غذا خوردی");
+ }catch(error){
+  survivalRevision++;
+  updateSurvivalHud(survivalPayloadFromState(previousState));
+  console.warn("Food consumption rejected:",error);
+  sayToast(/No food/i.test(String(error?.message||error))?"غذای بیشتری نداری":/already full/i.test(String(error?.message||error))?"نوار غذا پر است":"غذا خوردن انجام نشد");
+ }finally{
+  eatInFlight=false;
+  if(survivalState)updateSurvivalHud(survivalPayloadFromState(survivalState));
+ }
 });
 $("attackPlayer").addEventListener("click",async()=>{
  if(!connected||!online||attackInFlight||survivalState?.isDead)return;
@@ -2684,6 +2705,9 @@ function waitForLoadingProgress(target=100){return new Promise(resolve=>{const c
 
 function updateCoinDisplays(){const value=new Intl.NumberFormat("en-US").format(coins);$("coins").textContent=value;const hud=$("hudCoinBalance");if(hud)hud.textContent=value;const wallet=$("hudWallet");if(wallet){const digits=Array.from(value).length;const width=Math.max(132,110+Math.max(0,digits-5)*10);wallet.style.setProperty("--coin-wallet-width",width+"px");}}
 function stats(){ $("onlineCount").textContent=String(Object.keys(players).length+ (connected?1:0));$("level").textContent=player.level;$("xp").textContent=player.xp+" / "+(player.level*100);updateCoinDisplays();$("quest").textContent=questDone?"ماموریت تکمیل شد":questStarted?("گیاه جمع کن: "+herbs+" / ۳"):"با نگهبان دهکده صحبت کن"; }
+function survivalPayloadFromState(state){
+ return {health:state.health,max_health:state.maxHealth,hunger:state.hunger,food_count:state.foodCount,unlimited_food:state.unlimitedFood,is_dead:state.isDead,respawn_seconds:state.respawnSeconds};
+}
 function updateSurvivalHud(raw){
  const previousState=survivalState;
  const state=normalizeSurvivalState(raw);
@@ -2707,11 +2731,16 @@ function updateSurvivalHud(raw){
  $("attackPlayer").disabled=state.isDead||attackInFlight;
 }
 async function refreshSurvival(force=false){
- if(!connected||!online||survivalPollInFlight)return;
+ if(!connected||!online||survivalPollInFlight||eatInFlight)return;
  const now=performance.now();
  if(!force&&now-lastSurvivalPoll<10000)return;
  lastSurvivalPoll=now;survivalPollInFlight=true;
- try{updateSurvivalHud(await online.loadSurvival());}
+ const requestRevision=survivalRevision;
+ try{
+  const raw=await online.loadSurvival();
+  // Ignore a poll that began before a food action; it may contain stale hunger.
+  if(requestRevision===survivalRevision&&!eatInFlight)updateSurvivalHud(raw);
+ }
  catch(error){console.warn("Survival state refresh failed:",error);}
  finally{survivalPollInFlight=false;}
 }
@@ -3444,7 +3473,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=481",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=482",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
