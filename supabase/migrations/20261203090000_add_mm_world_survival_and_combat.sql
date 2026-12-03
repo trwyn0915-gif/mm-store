@@ -26,13 +26,17 @@ as $$
   select case p_character_id
     when 'hero' then 100
     when 'robot' then 95
-    when 'knight' then 100
+    when 'knight' then 90
     when 'wizard' then 70
     when 'pirate' then 85
     when 'astronaut' then 80
-    when 'zombie' then 95
-    when 'princess' then 75
-    else null
+    when 'zombie' then 75
+    when 'princess' then 65
+    when 'teal' then 100
+    when 'gold' then 100
+    when 'violet' then 100
+    when 'red' then 100
+    else 100
   end::smallint;
 $$;
 
@@ -123,9 +127,11 @@ begin
    where user_id = v_uid and room_id = 'mm-world-main';
 
   if v_state.health = 0 and v_state.respawn_at is not null and v_state.respawn_at <= v_now then
+    perform pg_catalog.set_config('mm.allow_position_update', 'on', true);
     update public.world_players
        set x = 2500, y = 2500, position_updated_at = v_now
      where user_id = v_uid and room_id = 'mm-world-main';
+    perform pg_catalog.set_config('mm.allow_position_update', 'off', true);
 
     update mm_private.player_survival
        set health = max_health,
