@@ -1928,6 +1928,7 @@ body.playing #survivalHud .coin-meter .coin-progress-track .coin-track-value{
 /* Restore the original local button click sound. */
 (()=>{
  const clickSoundUrl="./click.wav";
+ let clickPlayerIndex=0,clickEffectVolume=.38;
  const clickPlayers=Array.from({length:4},()=>{
   const audio=new Audio();
   audio.preload="auto";
@@ -1936,7 +1937,6 @@ body.playing #survivalHud .coin-meter .coin-progress-track .coin-track-value{
   audio.load();
   return audio;
  });
- let clickPlayerIndex=0,clickEffectVolume=.38;
  window.MMSetEffectVolume=value=>{clickEffectVolume=Math.max(0,Math.min(1,Number(value)||0));clickPlayers.forEach(audio=>audio.volume=clickEffectVolume);};
  window.MMGetEffectVolume=()=>clickEffectVolume;
  document.addEventListener("click",event=>{
