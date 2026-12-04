@@ -3465,7 +3465,13 @@ let localTypingStopTimer=null,chatPresenceHeartbeat=null;
 function publishLocalChatPresence(){
  if(!connected||!online||!chatPanel?.classList.contains("chat-floating"))return;
  const expiresAt=(online?.getServerNowMs?.()??Date.now())+3000;
- const selfRecord=avatarRecords.get("self");if(selfRecord)setAvatarTypingBubble(selfRecord,expiresAt);
+ // Opening the chat replaces the last self-message bubble, including one waiting for the avatar model.
+ pendingSelfChatBubble=null;
+ const selfRecord=avatarRecords.get("self");
+ if(selfRecord){
+  clearPreviousChatBubbles(selfRecord);
+  setAvatarTypingBubble(selfRecord,expiresAt);
+ }
  online.setTyping(ROOM,true).catch(error=>console.warn("Could not publish chat-open state:",error));
  chatPresenceHeartbeat=setTimeout(publishLocalChatPresence,1200);
 }
