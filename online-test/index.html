@@ -3277,12 +3277,19 @@ function setGameMusicVolume(value){
  if(volume>0&&backgroundMusic.paused&&connected)startBackgroundMusic();
  if(volume===0)backgroundMusic.pause();
 }
+function syncGameSettingsRangeFill(input){
+ if(!input)return;
+ const min=Number(input.min)||0,max=Number(input.max)||100,value=Number(input.value)||0;
+ const percent=max>min?Math.max(0,Math.min(100,(value-min)/(max-min)*100)):0;
+ input.style.setProperty("--range-fill",percent+"%");
+}
 gameSettingsButton?.addEventListener("click",()=>{
  gameSettingsPanel.hidden=!gameSettingsPanel.hidden;
  if(!gameSettingsPanel.hidden){
   gameMusicVolume.value=String(Math.round(mmMusicVolume*100));
   gameEffectsVolume.value=String(Math.round((window.MMGetEffectVolume?.()??.38)*100));
   gameViewDistance.value=String(Math.round(mmCameraDistance));
+  [gameMusicVolume,gameEffectsVolume,gameViewDistance].forEach(syncGameSettingsRangeFill);
  }
 });
 $("closeGameSettings")?.addEventListener("click",()=>{gameSettingsPanel.hidden=true;});
@@ -4121,6 +4128,42 @@ body.playing .side-controls #quickChat.icon-chat-button{
 .icon-chat-button img{
  display:block!important;width:88%!important;height:88%!important;object-fit:contain!important;
  image-rendering:pixelated!important;filter:none!important;box-shadow:none!important;border:0!important;outline:0!important
+}
+</style>
+<style id="mm-settings-range-track-alignment-fix">
+/* Keep the blue fill and white thumb on the same native range track across mobile browsers. */
+#gameSettingsPanel .game-settings-row input[type="range"]{
+ direction:ltr!important;
+ writing-mode:horizontal-tb!important;
+ height:22px!important;
+ min-height:22px!important;
+ padding:0!important;
+ border:0!important;
+ background-color:transparent!important;
+ background-image:linear-gradient(to right,#2563eb 0%,#2563eb var(--range-fill,0%),#050505 var(--range-fill,0%),#050505 100%)!important;
+ background-repeat:no-repeat!important;
+ background-position:center!important;
+ background-size:100% 10px!important;
+}
+#gameSettingsPanel .game-settings-row input[type="range"]::-webkit-slider-runnable-track{
+ width:100%!important;height:10px!important;border:0!important;border-radius:999px!important;
+ background:transparent!important;box-shadow:none!important;
+}
+#gameSettingsPanel .game-settings-row input[type="range"]::-webkit-slider-thumb{
+ -webkit-appearance:none!important;appearance:none!important;
+ width:22px!important;height:22px!important;margin-top:-6px!important;
+ border:0!important;border-radius:50%!important;background:#fff!important;box-shadow:none!important;
+}
+#gameSettingsPanel .game-settings-row input[type="range"]::-moz-range-track{
+ width:100%!important;height:10px!important;border:0!important;border-radius:999px!important;
+ background:transparent!important;box-shadow:none!important;
+}
+#gameSettingsPanel .game-settings-row input[type="range"]::-moz-range-progress{
+ height:10px!important;border:0!important;border-radius:999px!important;background:transparent!important;
+}
+#gameSettingsPanel .game-settings-row input[type="range"]::-moz-range-thumb{
+ width:22px!important;height:22px!important;border:0!important;border-radius:50%!important;
+ background:#fff!important;box-shadow:none!important;
 }
 </style>
 </body></html>
