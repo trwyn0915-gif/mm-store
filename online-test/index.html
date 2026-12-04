@@ -3217,6 +3217,21 @@ function startBackgroundMusic(){
  }catch(error){console.warn("Web Audio volume control unavailable:",error);backgroundMusic.volume=0.05;}
  backgroundMusic.play().catch(error=>console.info("Background music could not start:",error));
 }
+const gameSettingsButton=$("gameSettingsButton");
+const gameSettingsPanel=$("gameSettingsPanel");
+const toggleGameMusicButton=$("toggleGameMusic");
+function refreshGameMusicSetting(){toggleGameMusicButton.textContent=backgroundMusic.paused?"موسیقی: خاموش":"موسیقی: روشن";}
+gameSettingsButton?.addEventListener("click",()=>{
+ gameSettingsPanel.hidden=!gameSettingsPanel.hidden;
+ if(!gameSettingsPanel.hidden)refreshGameMusicSetting();
+});
+$("closeGameSettings")?.addEventListener("click",()=>{gameSettingsPanel.hidden=true;});
+toggleGameMusicButton?.addEventListener("click",async()=>{
+ if(backgroundMusic.paused){startBackgroundMusic();}else{backgroundMusic.pause();}
+ refreshGameMusicSetting();
+});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&gameSettingsPanel&&!gameSettingsPanel.hidden)gameSettingsPanel.hidden=true;});
+
 document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected)startBackgroundMusic();});
 async function enterOrientationGate(method="guest"){
 
@@ -3620,7 +3635,7 @@ body.playing .game-settings-button{
 .game-settings-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
 .game-settings-heading button,.game-settings-option{
  border:1px solid #718a91;border-radius:9px;background:#1b3c48;color:#fff;
- font:900 13px inherit;padding:7px 10px
+ font:inherit;font-size:13px;font-weight:900;padding:7px 10px
 }
 .game-settings-option{width:100%;text-align:center}
 @media(max-width:560px){
