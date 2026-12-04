@@ -4006,6 +4006,51 @@ body.playing .game-settings-panel[hidden]{display:none!important}
  input.addEventListener("input",update);update();
 }})();
 </script>
+
+<style id="mm-settings-compact-fit-screen">
+/* Compact settings dialog: all controls stay visible without scrolling. */
+body.playing .game-settings-panel{padding:12px!important}
+.game-settings-card{
+ width:min(420px,calc(100vw - 32px))!important;max-width:420px!important;
+ max-height:calc(100dvh - 24px)!important;overflow:hidden!important;
+ padding:17px 18px 18px!important;border-radius:16px!important;
+}
+.game-settings-heading{
+ grid-template-columns:38px minmax(0,1fr) 38px!important;
+ gap:6px!important;margin:0 0 17px!important;
+}
+.game-settings-heading button{
+ width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;
+ border-radius:9px!important;font-size:25px!important;
+}
+.game-settings-heading strong{font-size:21px!important}
+.game-settings-row{
+ grid-template-columns:minmax(0,1fr) 88px!important;
+ gap:12px!important;margin:0 0 15px!important;
+}
+.game-settings-row label,.game-settings-id-row>span{font-size:16px!important}
+.game-settings-row input[type="range"]{height:10px!important}
+.game-settings-row input[type="range"]::-webkit-slider-thumb{width:22px!important;height:22px!important}
+.game-settings-row input[type="range"]::-moz-range-thumb{width:22px!important;height:22px!important}
+.game-settings-id-row{
+ grid-template-columns:88px minmax(0,1fr)!important;gap:12px!important;margin-top:2px!important;
+}
+#gameSettingsPanel #playerIdBadge.player-id-badge.visible{
+ min-height:38px!important;padding:5px 8px!important;border-radius:9px!important;
+}
+#gameSettingsPanel #playerIdBadge .player-id-value{font-size:12px!important}
+#gameSettingsPanel #playerIdBadge svg{width:17px!important;height:17px!important;flex-basis:17px!important}
+@media(max-height:500px){
+ .game-settings-card{padding:10px 14px 12px!important}
+ .game-settings-heading{margin-bottom:9px!important}
+ .game-settings-heading button{width:30px!important;height:30px!important;min-width:30px!important;min-height:30px!important;font-size:22px!important}
+ .game-settings-heading strong{font-size:18px!important}
+ .game-settings-row{margin-bottom:8px!important}
+ .game-settings-row label,.game-settings-id-row>span{font-size:14px!important}
+ .game-settings-id-row{gap:8px!important}
+ #gameSettingsPanel #playerIdBadge.player-id-badge.visible{min-height:32px!important;padding:3px 6px!important}
+}
+</style>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
