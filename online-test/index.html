@@ -2191,7 +2191,7 @@ async function loadTownBank3D(){
 const townBankLoadPromise3D=loadTownBank3D();
 
 // MM WORLD ready-made Tailor & Weaver Shop (3DAssets.dev, CC0 1.0).
-// Slightly smaller than the bank and placed directly beside its right side.
+// Slightly smaller than the bank and positioned flush against its right wall.
 const TAILOR_SHOP_MODEL_URL3D="https://cdn.3dassets.dev/assets/32734/v1/model.glb";
 let tailorShopMixer3D=null;
 let tailorShopInteractionPoint3D=null;
@@ -2230,7 +2230,8 @@ async function loadTailorShop3D(){
   const center=bounds.getCenter(new THREE.Vector3());
   if(bankBounds){
    const bankCenter=bankBounds.getCenter(new THREE.Vector3());
-   const desiredCenterX=bankBounds.max.x+shopSize.x/2+1.8;
+   const bankShopGap=0.08; // 8 cm visual seam: effectively attached, without z-fighting.
+   const desiredCenterX=bankBounds.max.x+shopSize.x/2+bankShopGap;
    shop.position.x+=desiredCenterX-center.x;
    shop.position.z+=bankCenter.z-center.z;
   }
