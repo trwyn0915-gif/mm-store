@@ -1788,13 +1788,17 @@ body.playing #survivalHud .coin-meter .coin-progress-track .coin-track-value{
  </div>
 
  <div id="gameSettingsPanel" class="game-settings-panel" hidden>
-  <div class="game-settings-heading"><strong>تنظیمات بازی</strong><button id="closeGameSettings" type="button" aria-label="بستن">×</button></div>
-  <button id="toggleGameMusic" type="button" class="game-settings-option">موسیقی: روشن</button>
-  <button id="playerIdBadge" class="player-id-badge" type="button" aria-label="کپی شناسه بازیکن" title="برای کپی شناسه لمس کن">
+  <section class="game-settings-card" role="dialog" aria-modal="true" aria-labelledby="gameSettingsTitle">
+   <div class="game-settings-heading"><button id="closeGameSettings" type="button" aria-label="بستن">×</button><strong id="gameSettingsTitle">تنظیمات بازی</strong><span aria-hidden="true"></span></div>
+   <div class="game-settings-row"><input id="gameEffectsVolume" type="range" min="0" max="100" value="38" aria-label="صدای افکت‌ها"><label for="gameEffectsVolume">صدا</label></div>
+   <div class="game-settings-row"><input id="gameMusicVolume" type="range" min="0" max="100" value="15" aria-label="صدای موسیقی"><label for="gameMusicVolume">آهنگ</label></div>
+   <div class="game-settings-row"><input id="gameViewDistance" type="range" min="8" max="20" value="12" aria-label="افق دید"><label for="gameViewDistance">افق دید</label></div>
+   <div class="game-settings-id-row"><span>شناسه بازیکن</span><button id="playerIdBadge" class="player-id-badge" type="button" aria-label="کپی شناسه بازیکن" title="برای کپی شناسه لمس کن">
  <svg class="player-id-user" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4" fill="currentColor"/><path d="M3.5 21c.4-4.4 3.8-7 8.5-7s8.1 2.6 8.5 7" fill="currentColor"/></svg>
  <span id="playerIdText" class="player-id-value">MM-00000000</span>
  <svg class="player-id-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="7" width="12" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-</button>
+</button></div>
+  </section>
  </div>
  <div id="combatControls" class="combat-controls" hidden>
   <button id="eatFood" type="button" class="survival-action food-action" aria-label="خوردن غذا" disabled><img src="./assets/mm-burger-hud.webp" alt="" aria-hidden="true"><span>غذا</span><small id="foodCount">۵</small></button>
@@ -1924,15 +1928,17 @@ body.playing #survivalHud .coin-meter .coin-progress-track .coin-track-value{
 /* Restore the original local button click sound. */
 (()=>{
  const clickSoundUrl="./click.wav";
+ let clickPlayerIndex=0,clickEffectVolume=.38;
  const clickPlayers=Array.from({length:4},()=>{
   const audio=new Audio();
   audio.preload="auto";
-  audio.volume=.38;
+  audio.volume=clickEffectVolume;
   audio.src=clickSoundUrl;
   audio.load();
   return audio;
  });
- let clickPlayerIndex=0;
+ window.MMSetEffectVolume=value=>{clickEffectVolume=Math.max(0,Math.min(1,Number(value)||0));clickPlayers.forEach(audio=>audio.volume=clickEffectVolume);};
+ window.MMGetEffectVolume=()=>clickEffectVolume;
  document.addEventListener("click",event=>{
   if(!(event.target instanceof Element)||!event.target.closest("button"))return;
   const audio=clickPlayers[clickPlayerIndex++%clickPlayers.length];
@@ -2353,6 +2359,7 @@ function applyRemotePlayer(row){
  ensureAvatar(row.user_id,row.character_id||row.skin||previous.skin).catch(console.error);
  return true;
 }
+let mmCameraDistance=12;
 let camera={x:0,y:0},keys={up:false,down:false,left:false,right:false},last=0,toastTimer=0,movementSending=false;
 const trees=[];for(let i=0;i<1000;i++){let x=mapX(1200+((i*3170)%21400)),y=mapY(1000+((i*1970)%15800));if(Math.hypot(x-W/2,y-H/2)>700)trees.push({x,y,r:(20+(i%4)*5)*10*MAP_SCALE});}
 const herbsSpots=[{x:mapX(5200),y:mapY(4200)},{x:mapX(6900),y:mapY(5200)},{x:mapX(3900),y:mapY(6900)},{x:mapX(17500),y:mapY(4200)},{x:mapX(19400),y:mapY(6100)},{x:mapX(16400),y:mapY(7600)},{x:mapX(5700),y:mapY(13900)},{x:mapX(8200),y:mapY(15100)},{x:mapX(18300),y:mapY(13900)},{x:mapX(20700),y:mapY(12000)}].map((p,i)=>({...p,id:i,taken:collected.has(i)}));
@@ -2929,7 +2936,7 @@ function drawWorld(dt=0){
  const selfRecord=avatarRecords.get("self");
  if(selfRecord){selfRecord.group.position.set(px,selfRecord.characterId==="hero"?-.55250:selfRecord.characterId==="robot"?-.415:-.404,pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving);selfRecord.mixer?.update(dt);}
  const orbitPitch=clamp(.18+lookPitch*.7,.12,.8);
- const cameraDistance=12;
+ const cameraDistance=mmCameraDistance;
  const orbitHorizontal=cameraDistance*Math.cos(orbitPitch);
  const cameraWallInset=2.5,desiredCameraX=clamp(px-Math.sin(lookYaw)*orbitHorizontal,-arenaHalfExtent+cameraWallInset,arenaHalfExtent-cameraWallInset),desiredCameraZ=clamp(pz+Math.cos(lookYaw)*orbitHorizontal,-arenaHalfExtent+cameraWallInset,arenaHalfExtent-cameraWallInset);
  // Clip the player-to-camera line against the bank's existing mesh colliders.
@@ -3221,6 +3228,7 @@ async function connect(){
  }
 }
 async function waitForStableViewport(){let lastW=0,lastH=0,stableSince=0;const began=performance.now();while(performance.now()-began<2200){const w=Math.round(window.visualViewport?.width||window.innerWidth),h=Math.round(window.visualViewport?.height||window.innerHeight);if(w===lastW&&h===lastH){if(!stableSince)stableSince=performance.now();if(performance.now()-stableSince>=350)return true;}else{lastW=w;lastH=h;stableSince=0;}await new Promise(resolve=>setTimeout(resolve,80));}return true;}
+let mmMusicVolume=.15;
 const backgroundMusic=$("backgroundMusic");
 let musicAudioContext=null,musicGainNode=null,musicSourceNode=null;
 function prepareMusicAudio(){
@@ -3230,7 +3238,7 @@ function prepareMusicAudio(){
  musicAudioContext=new AudioContextClass();
  musicSourceNode=musicAudioContext.createMediaElementSource(backgroundMusic);
  musicGainNode=musicAudioContext.createGain();
- musicGainNode.gain.setValueAtTime(0.15,musicAudioContext.currentTime);
+ musicGainNode.gain.setValueAtTime(mmMusicVolume,musicAudioContext.currentTime);
  musicSourceNode.connect(musicGainNode);
  musicGainNode.connect(musicAudioContext.destination);
  backgroundMusic.volume=1;
@@ -3244,17 +3252,27 @@ function startBackgroundMusic(){
 }
 const gameSettingsButton=$("gameSettingsButton");
 const gameSettingsPanel=$("gameSettingsPanel");
-const toggleGameMusicButton=$("toggleGameMusic");
-function refreshGameMusicSetting(){toggleGameMusicButton.textContent=backgroundMusic.paused?"موسیقی: خاموش":"موسیقی: روشن";}
+const gameMusicVolume=$("gameMusicVolume"),gameEffectsVolume=$("gameEffectsVolume"),gameViewDistance=$("gameViewDistance");
+function setGameMusicVolume(value){
+ const volume=Math.max(0,Math.min(1,Number(value)/100));mmMusicVolume=volume;
+ if(musicGainNode&&musicAudioContext)musicGainNode.gain.setTargetAtTime(volume,musicAudioContext.currentTime,.04);
+ else backgroundMusic.volume=volume;
+ if(volume>0&&backgroundMusic.paused&&connected)startBackgroundMusic();
+ if(volume===0)backgroundMusic.pause();
+}
 gameSettingsButton?.addEventListener("click",()=>{
  gameSettingsPanel.hidden=!gameSettingsPanel.hidden;
- if(!gameSettingsPanel.hidden)refreshGameMusicSetting();
+ if(!gameSettingsPanel.hidden){
+  gameMusicVolume.value=String(Math.round(mmMusicVolume*100));
+  gameEffectsVolume.value=String(Math.round((window.MMGetEffectVolume?.()??.38)*100));
+  gameViewDistance.value=String(Math.round(mmCameraDistance));
+ }
 });
 $("closeGameSettings")?.addEventListener("click",()=>{gameSettingsPanel.hidden=true;});
-toggleGameMusicButton?.addEventListener("click",async()=>{
- if(backgroundMusic.paused){startBackgroundMusic();}else{backgroundMusic.pause();}
- refreshGameMusicSetting();
-});
+gameSettingsPanel?.addEventListener("click",event=>{if(event.target===gameSettingsPanel)gameSettingsPanel.hidden=true;});
+gameMusicVolume?.addEventListener("input",event=>setGameMusicVolume(event.target.value));
+gameEffectsVolume?.addEventListener("input",event=>window.MMSetEffectVolume?.(Number(event.target.value)/100));
+gameViewDistance?.addEventListener("input",event=>{mmCameraDistance=Number(event.target.value);});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&gameSettingsPanel&&!gameSettingsPanel.hidden)gameSettingsPanel.hidden=true;});
 
 document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected)startBackgroundMusic();});
@@ -3903,6 +3921,91 @@ body.playing .game-settings-panel{
 #gameSettingsPanel #playerIdBadge .player-id-value{font-size:12px!important}
 #gameSettingsButton img{display:none!important}
 </style>
+
+<style id="mm-settings-modal-reference-layout">
+body.playing .game-settings-panel{
+ position:fixed!important;inset:0!important;z-index:30000!important;
+ display:flex!important;align-items:center!important;justify-content:center!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;
+ margin:0!important;padding:18px!important;box-sizing:border-box!important;
+ border:0!important;border-radius:0!important;outline:0!important;
+ background:rgba(0,0,0,.62)!important;box-shadow:none!important;
+}
+body.playing .game-settings-panel[hidden]{display:none!important}
+.game-settings-card{
+ width:min(540px,calc(100vw - 36px))!important;max-height:min(88dvh,680px)!important;
+ overflow-y:auto!important;box-sizing:border-box!important;
+ padding:26px 24px 28px!important;border:0!important;outline:0!important;
+ border-radius:18px!important;background:#090909!important;
+ box-shadow:none!important;color:#fff!important;direction:rtl!important;font-family:inherit!important;
+}
+.game-settings-heading{
+ display:grid!important;grid-template-columns:48px 1fr 48px!important;
+ align-items:center!important;gap:8px!important;margin:0 0 34px!important;
+}
+.game-settings-heading strong{
+ grid-column:2!important;text-align:center!important;font-size:clamp(20px,4vw,27px)!important;
+ font-weight:1000!important;color:#fff!important;
+}
+.game-settings-heading button{
+ grid-column:1!important;grid-row:1!important;width:44px!important;height:44px!important;
+ min-width:44px!important;min-height:44px!important;padding:0!important;border:0!important;
+ border-radius:10px!important;background:#ed174c!important;color:#fff!important;
+ font-size:30px!important;font-weight:700!important;line-height:1!important;box-shadow:none!important;
+}
+.game-settings-row{
+ display:grid!important;grid-template-columns:minmax(0,1fr) 130px!important;
+ align-items:center!important;gap:18px!important;margin:0 0 30px!important;direction:ltr!important;
+}
+.game-settings-row label,.game-settings-id-row>span{
+ color:#fff!important;font-size:clamp(17px,3vw,23px)!important;
+ font-weight:900!important;text-align:right!important;white-space:nowrap!important;
+}
+.game-settings-row input[type="range"]{
+ appearance:none!important;-webkit-appearance:none!important;width:100%!important;height:14px!important;
+ margin:0!important;border:0!important;border-radius:999px!important;outline:0!important;
+ background:linear-gradient(to right,#2563eb 0%,#2563eb var(--range-fill,15%),#050505 var(--range-fill,15%),#050505 100%)!important;
+ box-shadow:none!important;cursor:pointer!important;
+}
+.game-settings-row input[type="range"]::-webkit-slider-thumb{
+ appearance:none!important;-webkit-appearance:none!important;width:28px!important;height:28px!important;
+ border:0!important;border-radius:50%!important;background:#fff!important;box-shadow:none!important;
+}
+.game-settings-row input[type="range"]::-moz-range-thumb{
+ width:28px!important;height:28px!important;border:0!important;border-radius:50%!important;
+ background:#fff!important;box-shadow:none!important;
+}
+.game-settings-id-row{
+ display:grid!important;grid-template-columns:130px minmax(0,1fr)!important;
+ align-items:center!important;gap:18px!important;margin-top:8px!important;
+}
+#gameSettingsPanel #playerIdBadge.player-id-badge:not(.visible){display:none!important}
+#gameSettingsPanel #playerIdBadge.player-id-badge.visible{
+ display:flex!important;position:static!important;inset:auto!important;transform:none!important;
+ width:100%!important;max-width:none!important;min-width:0!important;min-height:48px!important;
+ height:auto!important;margin:0!important;padding:8px 12px!important;box-sizing:border-box!important;
+ align-items:center!important;justify-content:center!important;gap:10px!important;
+ border:0!important;border-radius:12px!important;background:#202124!important;
+ color:#fff!important;box-shadow:none!important;
+}
+#gameSettingsPanel #playerIdBadge .player-id-value{font-size:clamp(13px,2.6vw,17px)!important;color:#fff!important}
+#gameSettingsPanel #playerIdBadge svg{flex:0 0 20px!important;width:20px!important;height:20px!important}
+@media(max-width:560px){
+ .game-settings-card{padding:22px 18px 24px!important;border-radius:16px!important}
+ .game-settings-heading{margin-bottom:28px!important}
+ .game-settings-row{grid-template-columns:minmax(0,1fr) 92px!important;gap:12px!important;margin-bottom:26px!important}
+ .game-settings-id-row{grid-template-columns:92px minmax(0,1fr)!important;gap:12px!important}
+ .game-settings-row input[type="range"]{height:12px!important}
+ .game-settings-row input[type="range"]::-webkit-slider-thumb{width:26px!important;height:26px!important}
+ .game-settings-row input[type="range"]::-moz-range-thumb{width:26px!important;height:26px!important}
+}
+</style>
+<script>
+(()=>{for(const input of document.querySelectorAll(".game-settings-row input[type=range]")){
+ const update=()=>input.style.setProperty("--range-fill",((Number(input.value)-Number(input.min))/(Number(input.max)-Number(input.min))*100)+"%");
+ input.addEventListener("input",update);update();
+}})();
+</script>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
