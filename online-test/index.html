@@ -3842,6 +3842,28 @@ body.playing #survivalHud #hudCoinBalance{
 }
 </style>
 
+
+<style id="mm-coin-number-match-health-hunger">
+/* Use exactly the same number typography as the health and hunger meter labels. */
+body.playing #survivalHud #coinTrack #hudCoinBalance{
+ font-family:inherit!important;
+ font-size:12px!important;
+ font-weight:950!important;
+ font-variant-numeric:tabular-nums!important;
+ letter-spacing:normal!important;
+ color:#fff!important;
+ text-shadow:none!important;
+ -webkit-text-stroke:0 transparent!important;
+ filter:none!important;
+ line-height:1!important;
+}
+@media(max-width:560px){
+ body.playing #survivalHud #coinTrack #hudCoinBalance{
+  font-size:11px!important;
+ }
+}
+</style>
+
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
