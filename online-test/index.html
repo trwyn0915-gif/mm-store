@@ -2133,6 +2133,7 @@ let townBankMixer3D=null;
 let townBankCollisionBounds3D=null;
 let townBankFrontPostColliders3D=[];
 let townBankMeshColliders3D=[];
+let townBankWorldBounds3D=null;
 let townBankInteractionPoint3D=null;
 let isNearTownBank3D=false;
 async function loadTownBank3D(){
@@ -2153,6 +2154,7 @@ async function loadTownBank3D(){
   // Recalculate bounds AFTER the final position and rotation so collision
   // geometry follows the visible bank instead of its original load position.
   bankBounds3D.setFromObject(bank);
+  townBankWorldBounds3D=bankBounds3D.clone();
   const bankCenterForInteraction3D=bankBounds3D.getCenter(new THREE.Vector3());
   townBankInteractionPoint3D={x:bankCenterForInteraction3D.x,z:bankBounds3D.max.z+2.6};
   // Build ground-level colliders from each visible mesh separately.
@@ -2186,33 +2188,64 @@ async function loadTownBank3D(){
   console.warn("Medieval town bank model could not be loaded:",error);
  }
 }
-loadTownBank3D();
+const townBankLoadPromise3D=loadTownBank3D();
 
 // MM WORLD ready-made Tailor & Weaver Shop (3DAssets.dev, CC0 1.0).
-// Replaces the small cloth stall with a complete fantasy-town clothing shop.
+// Sized to roughly 1.8x the bank width and placed directly beside its right side.
 const TAILOR_SHOP_MODEL_URL3D="https://cdn.3dassets.dev/assets/32734/v1/model.glb";
-const TAILOR_SHOP_POSITION3D={x:31,z:-34.5};
 let tailorShopMixer3D=null;
 let tailorShopInteractionPoint3D=null;
+let tailorShopMeshColliders3D=[];
+let tailorShopWorldBounds3D=null;
 let isNearTailorShop3D=false;
 async function loadTailorShop3D(){
  try{
+  // Wait for the bank so the shop can be scaled and positioned from its real bounds.
+  await townBankLoadPromise3D;
   const gltf=await gltfLoader.loadAsync(TAILOR_SHOP_MODEL_URL3D);
   const shop=gltf.scene;
   shop.name="MM WORLD Ready-made Tailor and Weaver Shop (CC0)";
-  // The source model is about 9 m across; 0.45 keeps it proportional to town buildings.
-  shop.scale.setScalar(0.45);
-  shop.position.set(TAILOR_SHOP_POSITION3D.x,0,TAILOR_SHOP_POSITION3D.z);
+  shop.scale.setScalar(1);
+  shop.position.set(0,0,0);
   shop.rotation.y=0;
   shop.updateMatrixWorld(true);
+  const sourceBounds=new THREE.Box3().setFromObject(shop);
+  const sourceSize=sourceBounds.getSize(new THREE.Vector3());
+  const bankBounds=townBankWorldBounds3D;
+  if(bankBounds&&!sourceBounds.isEmpty()){
+   const bankSize=bankBounds.getSize(new THREE.Vector3());
+   const targetShopWidth=bankSize.x*1.8;
+   const sourceFootprintWidth=Math.max(sourceSize.x,sourceSize.z);
+   shop.scale.setScalar(targetShopWidth/Math.max(.001,sourceFootprintWidth));
+  }else{
+   shop.scale.setScalar(1.0);
+  }
+  shop.updateMatrixWorld(true);
   let bounds=new THREE.Box3().setFromObject(shop);
-  // Align the model's lowest point with the ground, regardless of its source pivot.
+  // Align its base to the ground and put it immediately beside the bank.
   shop.position.y-=bounds.min.y;
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
+  const shopSize=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
-  // The shop entrance/front is on the +Z side of the model.
-  tailorShopInteractionPoint3D={x:center.x,z:bounds.max.z+1.4};
+  if(bankBounds){
+   const bankCenter=bankBounds.getCenter(new THREE.Vector3());
+   const desiredCenterX=bankBounds.max.x+shopSize.x/2+1.8;
+   shop.position.x+=desiredCenterX-center.x;
+   shop.position.z+=bankCenter.z-center.z;
+  }
+  shop.updateMatrixWorld(true);
+  bounds=new THREE.Box3().setFromObject(shop);
+  const finalCenter=bounds.getCenter(new THREE.Vector3());
+  tailorShopWorldBounds3D=bounds.clone();
+  // Invisible solid footprint wall: blocks both players and the camera from entering the shop.
+  const wallPadding=.35;
+  tailorShopMeshColliders3D=[{
+   minX:bounds.min.x-wallPadding,maxX:bounds.max.x+wallPadding,
+   minZ:bounds.min.z-wallPadding,maxZ:bounds.max.z+wallPadding
+  }];
+  // Interaction remains outside the front (+Z) wall.
+  tailorShopInteractionPoint3D={x:finalCenter.x,z:bounds.max.z+2.7};
   shop.traverse(node=>{
    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}
   });
@@ -2221,7 +2254,7 @@ async function loadTailorShop3D(){
    tailorShopMixer3D=new THREE.AnimationMixer(shop);
    for(const clip of gltf.animations)tailorShopMixer3D.clipAction(clip).play();
   }
-  console.info("Ready-made tailor and weaver shop loaded from 3DAssets.dev (CC0 1.0).");
+  console.info("Ready-made tailor shop loaded beside the bank with player and camera collision walls.");
  }catch(error){
   console.error("Ready-made tailor and weaver shop GLB failed to load:",error);
  }
@@ -3017,10 +3050,10 @@ function drawWorld(dt=0){
  const cameraDistance=mmCameraDistance;
  const orbitHorizontal=cameraDistance*Math.cos(orbitPitch);
  const cameraWallInset=2.5,desiredCameraX=clamp(px-Math.sin(lookYaw)*orbitHorizontal,-arenaHalfExtent+cameraWallInset,arenaHalfExtent-cameraWallInset),desiredCameraZ=clamp(pz+Math.cos(lookYaw)*orbitHorizontal,-arenaHalfExtent+cameraWallInset,arenaHalfExtent-cameraWallInset);
- // Clip the player-to-camera line against the bank's existing mesh colliders.
+ // Clip the player-to-camera line against bank and tailor-shop invisible walls.
  let cameraX=desiredCameraX,cameraZ=desiredCameraZ,firstBankWallHit=1;
  const rayX=desiredCameraX-px,rayZ=desiredCameraZ-pz,rayLength=Math.hypot(rayX,rayZ),cameraClearance=.62;
- if(rayLength>.001)for(const part of townBankMeshColliders3D){
+ if(rayLength>.001)for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D)){
   const minX=part.minX-cameraClearance,maxX=part.maxX+cameraClearance,minZ=part.minZ-cameraClearance,maxZ=part.maxZ+cameraClearance;let enter=0,exit=1;
   for(const [origin,direction,min,max] of [[px,rayX,minX,maxX],[pz,rayZ,minZ,maxZ]]){
    if(Math.abs(direction)<1e-8){if(origin<min||origin>max){enter=2;break;}}
@@ -3103,7 +3136,7 @@ function move(dt){
    return nextDepth<currentDepth;
   };
   // Each collider follows an individual visible bank mesh; no full-building box.
-  for(const part of townBankMeshColliders3D){
+  for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D)){
    const nextInside=overlaps(worldX,worldZ,part);
    if(!nextInside)continue;
    const currentInside=overlaps(currentWorldX,currentWorldZ,part);
