@@ -2233,7 +2233,7 @@ async function loadTailorShop3D(){
    const bankShopGap=0.08; // 8 cm visual seam: effectively attached, without z-fighting.
    const desiredCenterX=bankBounds.max.x+shopSize.x/2+bankShopGap;
    shop.position.x+=desiredCenterX-center.x;
-   shop.position.z+=bankCenter.z-center.z-1.5; // 1m closer to the bank, then 2.5m forward from the prior placement.
+   shop.position.z+=bankCenter.z-center.z-2.0; // Move the shop 50 cm farther back.
   }
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
@@ -2244,8 +2244,8 @@ async function loadTailorShop3D(){
   const colliderInset=.18;
   tailorShopMeshColliders3D=[{
    minX:bounds.min.x+colliderInset,maxX:bounds.max.x-colliderInset,
-   minZ:bounds.min.z+colliderInset,maxZ:bounds.max.z-colliderInset
-  }];
+   minZ:bounds.min.z+colliderInset,maxZ:bounds.max.z-colliderInset-1.0
+  }]; // Shorten the invisible collision barrier by 1 metre at the front.
   // Trigger interaction from any side, based on distance to the shop's actual footprint.
   tailorShopInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
   shop.traverse(node=>{
