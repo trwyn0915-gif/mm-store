@@ -2189,29 +2189,68 @@ async function loadTownBank3D(){
 loadTownBank3D();
 
 // MM WORLD medieval skin merchant stall by vinish.dev (CC BY 4.0).
-// The stall faces +Z; interaction is placed just in front of its counter.
+// Add a guaranteed in-game fallback immediately; replace it with the licensed GLB
+// when the remote asset is reachable. This prevents an empty map if CDN loading fails.
 const CLOTH_MERCHANT_MODEL_URL3D="https://vinish-models.pages.dev/medieval-market/cloth-merchant-stall.glb";
-let clothMerchantInteractionPoint3D=null;
+const CLOTH_MERCHANT_POSITION3D={x:35,z:-39};
+let clothMerchantInteractionPoint3D={x:35,z:-35.1};
 let isNearClothMerchant3D=false;
+let clothMerchantFallback3D=null;
+function makeClothMerchantFallback3D(){
+ const group=new THREE.Group();
+ group.name="MM WORLD Cloth Merchant Stall (local fallback)";
+ const wood=new THREE.MeshStandardMaterial({color:0x704326,roughness:.9});
+ const darkWood=new THREE.MeshStandardMaterial({color:0x3e281b,roughness:.95});
+ const cream=new THREE.MeshStandardMaterial({color:0xe8d8ae,roughness:1});
+ const red=new THREE.MeshStandardMaterial({color:0x9f3430,roughness:1});
+ const gold=new THREE.MeshStandardMaterial({color:0xc99b48,metalness:.18,roughness:.65});
+ const addBox=(w,h,d,mat,x,y,z,rz=0)=>{
+  const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+  mesh.position.set(x,y,z);mesh.rotation.z=rz;mesh.castShadow=true;mesh.receiveShadow=true;group.add(mesh);return mesh;
+ };
+ // Four timber supports and a solid merchant counter.
+ for(const x of [-1.55,1.55])for(const z of [-.82,.82])addBox(.16,2.45,.16,wood,x,1.22,z);
+ addBox(3.55,.18,.2,darkWood,0,2.38,0);
+ addBox(3.65,.18,.18,darkWood,0,.98,.88);
+ addBox(3.45,.12,1.02,wood,0,1.04,.38);
+ addBox(3.8,.12,2.15,darkWood,0,2.57,0);
+ // Gabled cloth roof, striped front valance and hanging fabric.
+ addBox(2.12,.14,2.35,red,-.72,2.94,0,-.48);
+ addBox(2.12,.14,2.35,cream,.72,2.94,0,.48);
+ for(let i=0;i<7;i++){
+  const x=-1.5+i*.5;
+  addBox(.22,.48,.08,i%2?cream:red,x,2.18,1.0);
+ }
+ addBox(3.45,.12,.12,gold,0,1.88,1.02);
+ // Bolts of cloth on the counter make the shop read clearly from a distance.
+ addBox(.58,.42,.42,red,-.95,1.32,.2);
+ addBox(.58,.42,.42,cream,-.25,1.32,.2);
+ addBox(.58,.42,.42,new THREE.MeshStandardMaterial({color:0x315d75,roughness:1}),.45,1.32,.2);
+ // Decorative hanging sign.
+ addBox(1.35,.58,.12,darkWood,0,2.05,-1.0);
+ addBox(1.18,.42,.035,gold,0,2.05,-1.075);
+ group.position.set(CLOTH_MERCHANT_POSITION3D.x,0,CLOTH_MERCHANT_POSITION3D.z);
+ group.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+ scene3D.add(group);
+ return group;
+}
+clothMerchantFallback3D=makeClothMerchantFallback3D();
+// The stall faces +Z; interaction is placed just in front of its counter.
 async function loadClothMerchant3D(){
  try{
   const gltf=await gltfLoader.loadAsync(CLOTH_MERCHANT_MODEL_URL3D);
   const stall=gltf.scene;
   stall.name="MM WORLD Medieval Cloth Merchant Skin Shop";
   stall.scale.setScalar(1.45);
-  stall.position.set(35,0,-39);
+  stall.position.set(CLOTH_MERCHANT_POSITION3D.x,0,CLOTH_MERCHANT_POSITION3D.z);
   stall.rotation.y=0;
   stall.updateMatrixWorld(true);
   const bounds=new THREE.Box3().setFromObject(stall);
   const center=bounds.getCenter(new THREE.Vector3());
   clothMerchantInteractionPoint3D={x:center.x,z:bounds.max.z+1.65};
-  // Reuse the existing world collision collection so the stall also blocks
-  // the player and camera naturally, just like the nearby bank.
   stall.traverse(node=>{
    if(!node.isMesh)return;
-   node.castShadow=true;
-   node.receiveShadow=true;
-   node.updateWorldMatrix(true,false);
+   node.castShadow=true;node.receiveShadow=true;node.updateWorldMatrix(true,false);
    const part=new THREE.Box3().setFromObject(node);
    if(part.isEmpty())return;
    const size=part.getSize(new THREE.Vector3());
@@ -2219,8 +2258,10 @@ async function loadClothMerchant3D(){
    townBankMeshColliders3D.push({minX:part.min.x,maxX:part.max.x,minZ:part.min.z,maxZ:part.max.z});
   });
   scene3D.add(stall);
+  if(clothMerchantFallback3D){scene3D.remove(clothMerchantFallback3D);clothMerchantFallback3D=null;}
  }catch(error){
-  console.warn("Medieval cloth merchant stall could not be loaded:",error);
+  // Keep the locally-built stall visible and usable if the external GLB fails.
+  console.warn("Cloth merchant GLB unavailable; using local fallback stall:",error);
  }
 }
 loadClothMerchant3D();
