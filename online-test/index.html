@@ -2233,24 +2233,19 @@ async function loadTailorShop3D(){
    const bankShopGap=0.08; // 8 cm visual seam: effectively attached, without z-fighting.
    const desiredCenterX=bankBounds.max.x+shopSize.x/2+bankShopGap;
    shop.position.x+=desiredCenterX-center.x;
-   shop.position.z+=bankCenter.z-center.z-5.0; // Move the shop 5 metres back along the street axis.
+   shop.position.z+=bankCenter.z-center.z-1.5; // 1m closer to the bank, then 2.5m forward from the prior placement.
   }
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
   const finalCenter=bounds.getCenter(new THREE.Vector3());
   tailorShopWorldBounds3D=bounds.clone();
-  // Thin invisible perimeter walls: stop entry without blocking the whole approach area.
-  // Leave the interior free of collision boxes so players can walk right up to the shop.
-  const wallThickness=.22;
-  const midX=(bounds.min.x+bounds.max.x)/2;
-  const midZ=(bounds.min.z+bounds.max.z)/2;
-  const frontBarrierLength=2.5; // Reduced by 7.5 metres: final length is 2.5 metres.
-  tailorShopMeshColliders3D=[
-   {minX:bounds.min.x-wallThickness,maxX:bounds.min.x+wallThickness,minZ:bounds.min.z,maxZ:bounds.max.z},
-   {minX:bounds.max.x-wallThickness,maxX:bounds.max.x+wallThickness,minZ:bounds.min.z,maxZ:bounds.max.z},
-   {minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z-wallThickness,maxZ:bounds.min.z+wallThickness},
-   {minX:midX-frontBarrierLength/2,maxX:midX+frontBarrierLength/2,minZ:bounds.max.z-wallThickness,maxZ:bounds.max.z+wallThickness}
-  ];
+  // Solid invisible footprint collider: prevents walking through or inside any part of the shop.
+  // Keep the collider just inside the visible model bounds so the approach remains accessible.
+  const colliderInset=.18;
+  tailorShopMeshColliders3D=[{
+   minX:bounds.min.x+colliderInset,maxX:bounds.max.x-colliderInset,
+   minZ:bounds.min.z+colliderInset,maxZ:bounds.max.z-colliderInset
+  }];
   // Trigger interaction from any side, based on distance to the shop's actual footprint.
   tailorShopInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
   shop.traverse(node=>{
