@@ -4179,6 +4179,19 @@ body.playing .side-controls #quickChat.icon-chat-button{
  background:#fff!important;box-shadow:none!important;
 }
 </style>
+
+<style id="mm-coin-fill-right-to-left-final">
+/* Override every earlier coin-fill rule: anchor the growing fill to the RIGHT edge. */
+body.playing #survivalHud #coinTrack.coin-progress-track > .coin-fill,
+body.playing #survivalHud #coinTrack .coin-fill {
+  left: auto !important;
+  right: 0 !important;
+  inset-inline-start: auto !important;
+  inset-inline-end: 0 !important;
+  transform-origin: right center !important;
+}
+</style>
+
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
