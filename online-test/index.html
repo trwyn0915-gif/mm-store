@@ -2780,7 +2780,16 @@ function addChat(name,message,id=null){if(id!==null&&id!==undefined){const key=S
 function setAvatarChatBubble(record,message,expiresAt){
  if(!record?.group)return;
  const text=String(message||"").trim().slice(0,300);if(!text)return;
- if(record.chatBubble){record.group.remove(record.chatBubble);record.chatBubble.material.map?.dispose();record.chatBubble.material.dispose();}
+ // Remove every previous chat bubble from this avatar, including stale sprites
+ // left behind if the tracked reference was replaced during an update.
+ for(const child of [...record.group.children]){
+  if(child.userData?.mmWorldChatBubble||child===record.chatBubble){
+   record.group.remove(child);
+   child.material?.map?.dispose();
+   child.material?.dispose();
+  }
+ }
+ record.chatBubble=null;record.chatBubbleExpiresAt=0;
  const fontSize=78,padX=88,lineHeight=104,maxTextWidth=820;
  const measureCanvas=document.createElement("canvas"),measure=measureCanvas.getContext("2d");
  measure.font=`bold ${fontSize}px Vazirmatn, Tahoma, sans-serif`;
@@ -2809,7 +2818,7 @@ function setAvatarChatBubble(record,message,expiresAt){
  const bubbleHeightWorld=sprite.scale.y;
  const bubbleTailClearance=record.characterId==="zombie"?5.15:4.85;
  sprite.position.set(0,bubbleTailClearance+bubbleHeightWorld/2,0);
- sprite.renderOrder=30;record.group.add(sprite);
+ sprite.renderOrder=30;sprite.userData.mmWorldChatBubble=true;record.group.add(sprite);
  record.chatBubble=sprite;record.chatBubbleExpiresAt=Number(expiresAt)||0;
 }
 function clearAvatarTypingBubble(record){
