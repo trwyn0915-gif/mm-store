@@ -1908,6 +1908,7 @@ body.playing #hudWallet #hudCoinBalance{position:relative!important;left:2px!imp
 </script>
 <script type="module">
 import { createRipOnline } from "../online/multiplayer.js?v=72";
+import { clearPreviousChatBubbles } from "../online/chat-bubble.js?v=1";
 import { SUPABASE_URL } from "../online/config.js";
 import { CHARACTER_SURVIVAL_STATS, normalizeSurvivalState } from "../online/survival-config.js?v=2";
 async function importThreeModule(path){
@@ -2780,16 +2781,7 @@ function addChat(name,message,id=null){if(id!==null&&id!==undefined){const key=S
 function setAvatarChatBubble(record,message,expiresAt){
  if(!record?.group)return;
  const text=String(message||"").trim().slice(0,300);if(!text)return;
- // Remove every previous chat bubble from this avatar, including stale sprites
- // left behind if the tracked reference was replaced during an update.
- for(const child of [...record.group.children]){
-  if(child.userData?.mmWorldChatBubble||child===record.chatBubble){
-   record.group.remove(child);
-   child.material?.map?.dispose();
-   child.material?.dispose();
-  }
- }
- record.chatBubble=null;record.chatBubbleExpiresAt=0;
+ clearPreviousChatBubbles(record);
  const fontSize=78,padX=88,lineHeight=104,maxTextWidth=820;
  const measureCanvas=document.createElement("canvas"),measure=measureCanvas.getContext("2d");
  measure.font=`bold ${fontSize}px Vazirmatn, Tahoma, sans-serif`;
@@ -2877,7 +2869,7 @@ function showPlayerChatBubble(playerId,message,createdAt){
  const now=online?.getServerNowMs?.()??Date.now();if(expiresAt<=now)return;
  if(playerId===userId){const record=avatarRecords.get("self");if(record)setAvatarChatBubble(record,message,expiresAt);else pendingSelfChatBubble={message,expiresAt};return;}
  const p=players[playerId];if(!p)return;p.chatBubble={message:String(message||"").slice(0,300),expiresAt};
- const record=avatarRecords.get(playerId);if(record)setAvatarChatBubble(record,message,expiresAt);
+ const record=avatarRecords.get(playerId);if(record){clearAvatarTypingBubble(record);pendingRemoteTyping.delete(playerId);setAvatarChatBubble(record,message,expiresAt);}
 }
 let pendingSelfChatBubble=null;
 function worldToScreen(x,y){return{x:x-camera.x,y:y-camera.y};}
