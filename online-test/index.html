@@ -2188,36 +2188,45 @@ async function loadTownBank3D(){
 }
 loadTownBank3D();
 
-// MM WORLD ready-made Cloth Merchant's Stall (tevy.dev, CC0 1.0).
-// This is the published GLB asset, not a procedural/hand-built Three.js model.
-const CLOTH_MERCHANT_MODEL_URL3D="https://tevy.dev/models/cloth-merchants-stall/v1/lod0.glb";
-const CLOTH_MERCHANT_POSITION3D={x:31,z:-34.5};
-let clothMerchantInteractionPoint3D=null;
-let isNearClothMerchant3D=false;
-async function loadClothMerchant3D(){
+// MM WORLD ready-made Tailor & Weaver Shop (3DAssets.dev, CC0 1.0).
+// Replaces the small cloth stall with a complete fantasy-town clothing shop.
+const TAILOR_SHOP_MODEL_URL3D="https://cdn.3dassets.dev/assets/32734/v1/model.glb";
+const TAILOR_SHOP_POSITION3D={x:31,z:-34.5};
+let tailorShopMixer3D=null;
+let tailorShopInteractionPoint3D=null;
+let isNearTailorShop3D=false;
+async function loadTailorShop3D(){
  try{
-  const gltf=await gltfLoader.loadAsync(CLOTH_MERCHANT_MODEL_URL3D);
-  const stall=gltf.scene;
-  stall.name="MM WORLD Ready-made Cloth Merchant Stall (CC0)";
-  // The downloaded model is a compact 1.98 m stall; enlarge it to fit the town.
-  stall.scale.setScalar(1.9);
-  stall.position.set(CLOTH_MERCHANT_POSITION3D.x,0,CLOTH_MERCHANT_POSITION3D.z);
-  stall.rotation.y=0;
-  stall.updateMatrixWorld(true);
-  const bounds=new THREE.Box3().setFromObject(stall);
+  const gltf=await gltfLoader.loadAsync(TAILOR_SHOP_MODEL_URL3D);
+  const shop=gltf.scene;
+  shop.name="MM WORLD Ready-made Tailor and Weaver Shop (CC0)";
+  // The source model is about 9 m across; 0.45 keeps it proportional to town buildings.
+  shop.scale.setScalar(0.45);
+  shop.position.set(TAILOR_SHOP_POSITION3D.x,0,TAILOR_SHOP_POSITION3D.z);
+  shop.rotation.y=0;
+  shop.updateMatrixWorld(true);
+  let bounds=new THREE.Box3().setFromObject(shop);
+  // Align the model's lowest point with the ground, regardless of its source pivot.
+  shop.position.y-=bounds.min.y;
+  shop.updateMatrixWorld(true);
+  bounds=new THREE.Box3().setFromObject(shop);
   const center=bounds.getCenter(new THREE.Vector3());
-  // Interaction point is in front of the counter, on the road-facing side.
-  clothMerchantInteractionPoint3D={x:center.x,z:bounds.max.z+1.9};
-  stall.traverse(node=>{
+  // The shop entrance/front is on the +Z side of the model.
+  tailorShopInteractionPoint3D={x:center.x,z:bounds.max.z+1.4};
+  shop.traverse(node=>{
    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}
   });
-  scene3D.add(stall);
-  console.info("Ready-made cloth merchant stall loaded from tevy.dev (CC0 1.0).");
+  scene3D.add(shop);
+  if(gltf.animations?.length){
+   tailorShopMixer3D=new THREE.AnimationMixer(shop);
+   for(const clip of gltf.animations)tailorShopMixer3D.clipAction(clip).play();
+  }
+  console.info("Ready-made tailor and weaver shop loaded from 3DAssets.dev (CC0 1.0).");
  }catch(error){
-  console.error("Ready-made cloth merchant GLB failed to load:",error);
+  console.error("Ready-made tailor and weaver shop GLB failed to load:",error);
  }
 }
-loadClothMerchant3D();
+loadTailorShop3D();
 const pendingRemoteTyping=new Map();
 let clockWarningDismissed=false;
 function showClockWarning(){if(clockWarningDismissed)return;const box=$("clockWarning");if(box)box.hidden=false;}
@@ -2559,7 +2568,7 @@ function closeBankTransfer(){
  bankSelectedRecipient=null;
 }
 $("bankInteract").addEventListener("click",()=>{
- if(isNearClothMerchant3D){openCharacterShop();return;}
+ if(isNearTailorShop3D){openCharacterShop();return;}
  if(isNearTownBank3D)openBankTransfer();
 });
 $("bankClose").addEventListener("click",closeBankTransfer);
@@ -2995,12 +3004,12 @@ function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
  const arenaHalfExtent=5000/16,playerWorldInset=36/8;const px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
  isNearTownBank3D=!!townBankInteractionPoint3D&&Math.hypot(px-townBankInteractionPoint3D.x,pz-townBankInteractionPoint3D.z)<=6.5;
- isNearClothMerchant3D=!!clothMerchantInteractionPoint3D&&Math.hypot(px-clothMerchantInteractionPoint3D.x,pz-clothMerchantInteractionPoint3D.z)<=5.5;
+ isNearTailorShop3D=!!tailorShopInteractionPoint3D&&Math.hypot(px-tailorShopInteractionPoint3D.x,pz-tailorShopInteractionPoint3D.z)<=5.5;
  const bankInteractButton=$("bankInteract");
  const interactionOverlayOpen=$("bankTransfer").classList.contains("open")||$("characterShop").classList.contains("open");
  if(bankInteractButton){
-  bankInteractButton.hidden=!(connected&&(isNearClothMerchant3D||isNearTownBank3D)&&!interactionOverlayOpen);
-  bankInteractButton.setAttribute("aria-label",isNearClothMerchant3D?"تعامل با فروشنده اسکین":"تعامل با بانک");
+  bankInteractButton.hidden=!(connected&&(isNearTailorShop3D||isNearTownBank3D)&&!interactionOverlayOpen);
+  bankInteractButton.setAttribute("aria-label",isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
  }
  const selfRecord=avatarRecords.get("self");
  if(selfRecord){selfRecord.group.position.set(px,selfRecord.characterId==="hero"?-.55250:selfRecord.characterId==="robot"?-.415:-.404,pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving);selfRecord.mixer?.update(dt);}
@@ -3056,6 +3065,7 @@ function drawWorld(dt=0){
   }
  }
  townBankMixer3D?.update(dt);
+ tailorShopMixer3D?.update(dt);
  renderer3D.render(scene3D,camera3D);
 }
 
