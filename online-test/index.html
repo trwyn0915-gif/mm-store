@@ -1752,6 +1752,19 @@ body.playing .joy-base #joyKnob.joy-knob{
  -webkit-image-rendering:pixelated!important;
 }
 </style>
+
+<style id="mm-coin-bar-rtl-fix">
+/* Keep the coin progress fill aligned to the right, matching health and hunger. */
+body.playing #survivalHud .coin-progress-track {
+  direction: rtl !important;
+}
+body.playing #survivalHud .coin-progress-track .coin-fill {
+  left: auto !important;
+  right: 0 !important;
+  inset: 0 0 0 auto !important;
+  transform-origin: right center !important;
+}
+</style>
 </head>
 <body>
 
