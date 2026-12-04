@@ -3890,6 +3890,19 @@ body.playing .game-settings-panel{
 }
 </style>
 
+
+<style id="mm-player-id-inside-settings">
+/* Player ID is a normal row inside the settings panel, not a floating HUD badge. */
+#gameSettingsPanel #playerIdBadge.player-id-badge{
+ position:static!important;inset:auto!important;transform:none!important;
+ display:none!important;width:100%!important;max-width:none!important;min-width:0!important;
+ min-height:38px!important;height:auto!important;margin-top:8px!important;
+ padding:6px 8px!important;z-index:auto!important;box-sizing:border-box!important;
+}
+#gameSettingsPanel #playerIdBadge.player-id-badge.visible{display:flex!important}
+#gameSettingsPanel #playerIdBadge .player-id-value{font-size:12px!important}
+#gameSettingsButton img{display:none!important}
+</style>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
