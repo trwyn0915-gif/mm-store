@@ -2244,13 +2244,12 @@ async function loadTailorShop3D(){
   const wallThickness=.22;
   const midX=(bounds.min.x+bounds.max.x)/2;
   const midZ=(bounds.min.z+bounds.max.z)/2;
-  const doorwayHalfWidth=1.15;
+  const frontBarrierLength=2.5; // Reduced by 7.5 metres: final length is 2.5 metres.
   tailorShopMeshColliders3D=[
    {minX:bounds.min.x-wallThickness,maxX:bounds.min.x+wallThickness,minZ:bounds.min.z,maxZ:bounds.max.z},
    {minX:bounds.max.x-wallThickness,maxX:bounds.max.x+wallThickness,minZ:bounds.min.z,maxZ:bounds.max.z},
    {minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z-wallThickness,maxZ:bounds.min.z+wallThickness},
-   {minX:bounds.min.x,maxX:midX-doorwayHalfWidth,minZ:bounds.max.z-wallThickness,maxZ:bounds.max.z+wallThickness},
-   {minX:midX+doorwayHalfWidth,maxX:bounds.max.x,minZ:bounds.max.z-wallThickness,maxZ:bounds.max.z+wallThickness}
+   {minX:midX-frontBarrierLength/2,maxX:midX+frontBarrierLength/2,minZ:bounds.max.z-wallThickness,maxZ:bounds.max.z+wallThickness}
   ];
   // Trigger interaction from any side, based on distance to the shop's actual footprint.
   tailorShopInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
