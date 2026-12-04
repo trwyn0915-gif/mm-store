@@ -1,4 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" shape-rendering="crispEdges">
+<g transform="rotate(90 64 64)">
+
 <defs>
  <radialGradient id="orb" cx="34%" cy="28%" r="78%">
   <stop offset="0" stop-color="#fff"/>
@@ -21,4 +23,6 @@
 <path fill="#fff" d="M32 20h8v-4h16v4h8v8H48v4H36v8h-4v8h-8V32h4v-8h4z"/>
 <path fill="#fff" opacity=".9" d="M56 11h16v4H56zM24 40h8v12h-8zM36 28h12v8H36z"/>
 <path fill="#eee8ff" opacity=".65" d="M40 40h16v4H40zM32 52h8v8h-8z"/>
+
+</g>
 </svg>
