@@ -2191,7 +2191,7 @@ async function loadTownBank3D(){
 const townBankLoadPromise3D=loadTownBank3D();
 
 // MM WORLD ready-made Tailor & Weaver Shop (3DAssets.dev, CC0 1.0).
-// Sized to roughly 1.8x the bank width and placed directly beside its right side.
+// Slightly smaller than the bank and placed directly beside its right side.
 const TAILOR_SHOP_MODEL_URL3D="https://cdn.3dassets.dev/assets/32734/v1/model.glb";
 let tailorShopMixer3D=null;
 let tailorShopInteractionPoint3D=null;
@@ -2214,7 +2214,7 @@ async function loadTailorShop3D(){
   const bankBounds=townBankWorldBounds3D;
   if(bankBounds&&!sourceBounds.isEmpty()){
    const bankSize=bankBounds.getSize(new THREE.Vector3());
-   const targetShopWidth=bankSize.x*1.8;
+   const targetShopWidth=bankSize.x*1.45;
    const sourceFootprintWidth=Math.max(sourceSize.x,sourceSize.z);
    shop.scale.setScalar(targetShopWidth/Math.max(.001,sourceFootprintWidth));
   }else{
@@ -2222,8 +2222,8 @@ async function loadTailorShop3D(){
   }
   shop.updateMatrixWorld(true);
   let bounds=new THREE.Box3().setFromObject(shop);
-  // Align its base to the ground and put it immediately beside the bank.
-  shop.position.y-=bounds.min.y;
+  // Ground the shop by 1.5 metres so its lower section sits naturally into the terrain.
+  shop.position.y-=bounds.min.y+1.5;
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
   const shopSize=bounds.getSize(new THREE.Vector3());
@@ -2238,14 +2238,21 @@ async function loadTailorShop3D(){
   bounds=new THREE.Box3().setFromObject(shop);
   const finalCenter=bounds.getCenter(new THREE.Vector3());
   tailorShopWorldBounds3D=bounds.clone();
-  // Invisible solid footprint wall: blocks both players and the camera from entering the shop.
-  const wallPadding=.35;
-  tailorShopMeshColliders3D=[{
-   minX:bounds.min.x-wallPadding,maxX:bounds.max.x+wallPadding,
-   minZ:bounds.min.z-wallPadding,maxZ:bounds.max.z+wallPadding
-  }];
-  // Interaction remains outside the front (+Z) wall.
-  tailorShopInteractionPoint3D={x:finalCenter.x,z:bounds.max.z+2.7};
+  // Thin invisible perimeter walls: stop entry without blocking the whole approach area.
+  // Leave the interior free of collision boxes so players can walk right up to the shop.
+  const wallThickness=.22;
+  const midX=(bounds.min.x+bounds.max.x)/2;
+  const midZ=(bounds.min.z+bounds.max.z)/2;
+  const doorwayHalfWidth=1.15;
+  tailorShopMeshColliders3D=[
+   {minX:bounds.min.x-wallThickness,maxX:bounds.min.x+wallThickness,minZ:bounds.min.z,maxZ:bounds.max.z},
+   {minX:bounds.max.x-wallThickness,maxX:bounds.max.x+wallThickness,minZ:bounds.min.z,maxZ:bounds.max.z},
+   {minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z-wallThickness,maxZ:bounds.min.z+wallThickness},
+   {minX:bounds.min.x,maxX:midX-doorwayHalfWidth,minZ:bounds.max.z-wallThickness,maxZ:bounds.max.z+wallThickness},
+   {minX:midX+doorwayHalfWidth,maxX:bounds.max.x,minZ:bounds.max.z-wallThickness,maxZ:bounds.max.z+wallThickness}
+  ];
+  // Trigger interaction from any side, based on distance to the shop's actual footprint.
+  tailorShopInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
   shop.traverse(node=>{
    if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}
   });
@@ -3037,7 +3044,11 @@ function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
  const arenaHalfExtent=5000/16,playerWorldInset=36/8;const px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
  isNearTownBank3D=!!townBankInteractionPoint3D&&Math.hypot(px-townBankInteractionPoint3D.x,pz-townBankInteractionPoint3D.z)<=6.5;
- isNearTailorShop3D=!!tailorShopInteractionPoint3D&&Math.hypot(px-tailorShopInteractionPoint3D.x,pz-tailorShopInteractionPoint3D.z)<=5.5;
+ if(tailorShopInteractionPoint3D){
+  const shopDx=Math.max(tailorShopInteractionPoint3D.minX-px,0,px-tailorShopInteractionPoint3D.maxX);
+  const shopDz=Math.max(tailorShopInteractionPoint3D.minZ-pz,0,pz-tailorShopInteractionPoint3D.maxZ);
+  isNearTailorShop3D=Math.hypot(shopDx,shopDz)<=3.6;
+ }else isNearTailorShop3D=false;
  const bankInteractButton=$("bankInteract");
  const interactionOverlayOpen=$("bankTransfer").classList.contains("open")||$("characterShop").classList.contains("open");
  if(bankInteractButton){
