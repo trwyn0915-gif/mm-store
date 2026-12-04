@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" shape-rendering="crispEdges">
+<defs>
+ <radialGradient id="orb" cx="34%" cy="28%" r="78%">
+  <stop offset="0" stop-color="#fff"/>
+  <stop offset=".38" stop-color="#f4efff"/>
+  <stop offset=".76" stop-color="#d5c6ff"/>
+  <stop offset="1" stop-color="#9677f0"/>
+ </radialGradient>
+ <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+  <stop stop-color="#292044"/><stop offset=".55" stop-color="#51418d"/><stop offset="1" stop-color="#21183f"/>
+ </linearGradient>
+</defs>
+<!-- stepped dark pixel rim -->
+<path fill="url(#rim)" d="M48 2h32v4h8v4h8v4h8v8h8v8h4v8h4v32h-4v8h-4v8h-8v8h-8v8h-8v4h-8v4H48v-4h-8v-4h-8v-8h-8v-8h-8v-8h-4v-8h-4V40h4v-8h4v-8h8v-8h8v-8h8V6h8z"/>
+<!-- lavender pixel body -->
+<path fill="url(#orb)" d="M48 7h32v4h8v4h8v8h8v8h4v8h4v32h-4v8h-4v8h-8v8h-8v8h-8v4H48v-4h-8v-4h-8v-8h-8v-8h-8v-8h-4v-8h-4V40h4v-8h4v-8h8v-8h8v-4h8z"/>
+<!-- subtle pixel facets -->
+<path fill="#c6b3ff" opacity=".8" d="M80 11h8v4h8v8h8v8h4v8h4v24h-8V43h-4v-8h-8v-8h-8v-4h-8z"/>
+<path fill="#a88bf4" opacity=".72" d="M108 48h4v32h-4v8h-4v8h-8v8h-8v4h-8v4H48v-4h-8v-4h-8v-8h-8v-8h-4v-8h-4v-8h8v8h8v8h8v4h8v4h32v-4h8v-4h8v-8h8v-8h4z"/>
+<!-- glossy pixel highlight -->
+<path fill="#fff" d="M32 20h8v-4h16v4h8v8H48v4H36v8h-4v8h-8V32h4v-8h4z"/>
+<path fill="#fff" opacity=".9" d="M56 11h16v4H56zM24 40h8v12h-8zM36 28h12v8H36z"/>
+<path fill="#eee8ff" opacity=".65" d="M40 40h16v4H40zM32 52h8v8h-8z"/>
+</svg>
