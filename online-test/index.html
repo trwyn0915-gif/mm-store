@@ -2833,6 +2833,7 @@ function addChat(name,message,id=null){if(id!==null&&id!==undefined){const key=S
 function setAvatarChatBubble(record,message,expiresAt){
  if(!record?.group)return;
  const text=String(message||"").trim().slice(0,300);if(!text)return;
+ clearAvatarTypingBubble(record);
  clearPreviousChatBubbles(record);
  const fontSize=78,padX=88,lineHeight=104,maxTextWidth=820;
  const measureCanvas=document.createElement("canvas"),measure=measureCanvas.getContext("2d");
@@ -2873,6 +2874,8 @@ function clearAvatarTypingBubble(record){
 }
 function setAvatarTypingBubble(record,expiresAt){
  if(!record?.group)return;
+ // A typing indicator replaces the previous message bubble; never stack both.
+ clearPreviousChatBubbles(record);
  if(record.typingBubble){record.typingBubbleExpiresAt=expiresAt;return;}
  const width=390,bodyHeight=164,tailHeight=42,height=bodyHeight+tailHeight+20;
  const canvas=document.createElement("canvas");canvas.width=width;canvas.height=height;
