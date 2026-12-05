@@ -2953,7 +2953,7 @@ function updateSurvivalHud(raw){
  survivalState=state;
  // The server respawns defeated players at the canonical spawn after the timer.
  if(previousState?.isDead&&!state.isDead){const spawn=chooseSpawnPoint();player.x=spawn.x;player.y=spawn.y;player.moving=false;persist();hideDeathSequence();}
-  if(!previousState?.isDead&&state.isDead){showDeathSequence();online?.loadEconomy?.().then(data=>{const before=coins;applyEconomy(data);const lost=Math.max(0,before-coins);showCoinLoss(lost||Math.min(50,before));stats();}).catch(error=>console.warn("Death wallet refresh failed:",error));}
+  if(!previousState?.isDead&&state.isDead){showDeathSequence();online?.loadEconomy?.().then(data=>{const before=coins;applyEconomy(data);const lost=Math.max(0,before-coins);showCoinLoss(lost);stats();}).catch(error=>console.warn("Death wallet refresh failed:",error));}
  const healthFill=$("healthFill"),hungerFill=$("hungerFill");
  $("healthValue").textContent=new Intl.NumberFormat("fa-IR").format(state.health);
  $("hungerValue").textContent=new Intl.NumberFormat("fa-IR").format(state.hunger);
@@ -3359,7 +3359,7 @@ async function connect(){
     if(p?.userId&&p.userId!==userId)applyRemotePlayer({user_id:p.userId,x:p.x,y:p.y,facing:p.facing,display_name:p.displayName,character_id:p.skin,level:p.level,experience:p.experience,last_seen_at:p.last_seen_at});
     stats();
    },
-   onCombatHit:p=>{if(!p||p.room_id!==ROOM)return;flashAvatarHit(p.target_id);if(p.target_id===userId){showVictimHitFeedback();if(p.target_dead===true){playCombatSound("death");showDeathSequence();}}else{playCombatSound("punch");}},
+   onCombatHit:p=>{if(!p||p.room_id!==ROOM)return;flashAvatarHit(p.target_id===userId?"self":p.target_id);if(p.target_id===userId){playCombatSound("punch");showVictimHitFeedback();if(p.target_dead===true){playCombatSound("death");showDeathSequence();}}else{playCombatSound("punch");}},
     onChat:p=>{if(p?.userId!==userId){addChat(p.displayName||"بازیکن",p.message||"",p.id);showPlayerChatBubble(p.userId,p.message||"",p.createdAt);}},
    onTyping:p=>{if(!p?.userId||p.userId===userId)return;const record=avatarRecords.get(p.userId);if(p.isTyping){const expiresAt=(online?.getServerNowMs?.()??Date.now())+3500;pendingRemoteTyping.set(p.userId,expiresAt);if(players[p.userId])players[p.userId].typingExpiresAt=expiresAt;if(record)setAvatarTypingBubble(record,expiresAt);}else{pendingRemoteTyping.delete(p.userId);if(players[p.userId])players[p.userId].typingExpiresAt=0;if(record)clearAvatarTypingBubble(record);}},
    onStatus:state=>handleGameRoomStatus(state)
@@ -3773,7 +3773,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=487",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=488",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
