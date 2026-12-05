@@ -1350,10 +1350,10 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .survival-status{position:absolute;left:50%;top:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;color:#fff0c8;font-size:11px;font-weight:900;text-shadow:0 1px 4px #000;direction:rtl}
 .combat-controls{position:fixed;z-index:651;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));display:flex;gap:7px;pointer-events:auto}
 #attackPlayer[hidden]{display:none!important}
-#attackPlayer.attack-action{position:fixed;z-index:652;top:36%;right:clamp(18px,13vw,200px);width:100px;height:100px;min-width:100px;padding:8px;display:grid;place-items:center;gap:0;border:2px solid #ffffff55;border-radius:50%;background:#ffffff2b;box-shadow:0 2px 12px #0002;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
+#attackPlayer.attack-action{position:fixed;z-index:652;top:36%;right:16%;width:100px;height:100px;min-width:100px;padding:8px;display:grid;place-items:center;gap:0;border:2px solid #ffffff55;border-radius:50%;background:#ffffff2b;box-shadow:0 2px 12px #0002;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #attackPlayer.attack-action img{display:block;width:76px;height:76px;object-fit:contain;filter:drop-shadow(0 2px 2px #0005)}
 #attackPlayer.attack-action:disabled{opacity:.58;filter:none}
-@media(max-width:560px){#attackPlayer.attack-action{top:36%;right:12%;width:84px;height:84px;min-width:84px}#attackPlayer.attack-action img{width:66px;height:66px}}
+@media(max-width:560px){#attackPlayer.attack-action{top:36%;right:16%;width:84px;height:84px;min-width:84px}#attackPlayer.attack-action img{width:66px;height:66px}}
 .survival-action{width:66px;min-width:66px;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px;border:1px solid #61747b;border-radius:14px;background:#122b35f2;color:#fff;font-family:inherit;font-weight:900;box-shadow:0 4px 12px #0008}
 .survival-action img{width:34px;height:34px;object-fit:contain}
 .survival-action small{font-size:10px;line-height:1;color:#ffe4a3}
