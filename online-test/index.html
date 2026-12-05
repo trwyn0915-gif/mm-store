@@ -1800,7 +1800,19 @@ body.playing #survivalHud .coin-progress-track .coin-fill {
   transform-origin: right center !important;
 }
 </style>
-</head>
+<style id="mm-combat-feedback-v488">
+#mm-hit-vignette{position:fixed;inset:0;z-index:24000;pointer-events:none;opacity:0;background:radial-gradient(ellipse at center,transparent 48%,rgba(255,0,20,.05) 66%,rgba(255,0,24,.72) 100%);box-shadow:inset 0 0 42px 18px rgba(255,0,24,.92)}
+#mm-hit-vignette.show{animation:mmHitVignette .52s ease-out both}
+@keyframes mmHitVignette{0%{opacity:0}18%{opacity:1}55%{opacity:.9}100%{opacity:0}}
+#mm-death-overlay{position:fixed;inset:0;z-index:24001;display:none;background:#000;pointer-events:none;opacity:0}
+#mm-death-overlay.show{display:block;animation:mmDeathBlink 1.35s ease-in forwards}
+#mm-death-overlay.blackout{display:block;opacity:1;animation:none}
+@keyframes mmDeathBlink{0%{opacity:0}12%{opacity:1}24%{opacity:.12}38%{opacity:1}52%{opacity:.2}68%{opacity:1}100%{opacity:1}}
+#mm-coin-loss{position:fixed;z-index:24002;top:calc(max(16px,env(safe-area-inset-top)) + 86px);left:max(14px,env(safe-area-inset-left));min-width:108px;text-align:center;color:#ff283f;font-size:20px;font-weight:1000;text-shadow:0 2px 8px #000;opacity:0;pointer-events:none}
+#mm-coin-loss.show{animation:mmCoinLossFade 4.8s ease-out forwards}
+@keyframes mmCoinLossFade{0%{opacity:0;transform:translateY(-3px)}8%{opacity:1;transform:translateY(0)}68%{opacity:1}100%{opacity:0}}
+@media(max-width:760px){#mm-coin-loss{top:calc(max(12px,env(safe-area-inset-top)) + 80px);font-size:17px}}
+</style></head>
 <body>
 
 <audio id="backgroundMusic" src="./assets/music/Purrple%20Cat%20-%20Butterfly-1.mp3" preload="auto" loop></audio>
@@ -1874,6 +1886,7 @@ body.playing #survivalHud .coin-progress-track .coin-fill {
 </section>
 <div class="foot">MM WORLD · دنیای مشترک آنلاین · اطلاعات اتصال از Supabase Realtime</div>
 </main>
+<div id="mm-hit-vignette"></div><div id="mm-death-overlay"></div><div id="mm-coin-loss" aria-live="polite"></div>
 <div id="characterShop" class="shop-overlay" aria-hidden="true"><section class="shop-dialog" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-head"><h2 id="shopTitle">فروشگاه کاراکترها</h2><strong class="shop-balance">سکه: <span id="shopCoins">۰</span></strong><button type="button" class="shop-close" id="closeShop">بستن</button></div><div class="shop-grid" id="shopItems"></div><p class="shop-note">ربات کاراکتر رایگان و پیش‌فرض است. برای خرید کاراکترهای دیگر از سکه‌های بازی استفاده کن.</p></section></div>
 
 <div id="bankTransfer" class="bank-overlay" aria-hidden="true">
@@ -2346,14 +2359,15 @@ async function ensureAvatar(id,characterId){
   model.scale.setScalar((chosen==="hero"?1.716:chosen==="wizard"?3.45:chosen==="pirate"?2.04:chosen==="astronaut"?2.70:2.15)/(size.y||1));model.updateMatrixWorld(true);
   const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
   model.position.x-=center.x;model.position.y-=fitted.min.y+(chosen==="wizard"?.70:chosen==="astronaut"?.25:chosen==="princess"?.005:chosen==="zombie"?.01:0);model.position.z-=center.z;
-  const group=new THREE.Group();group.add(model);
+  const hitMaterials=[];model.traverse(node=>{if(!node.isMesh||!node.material)return;const originals=Array.isArray(node.material)?node.material:[node.material];const clones=originals.map(material=>{const copy=material.clone();if(copy.emissive)hitMaterials.push({material:copy,base:copy.emissive.clone(),intensity:copy.emissiveIntensity||0});return copy;});node.material=Array.isArray(node.material)?clones:clones[0];});
+   const group=new THREE.Group();group.add(model);
   const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
   const idleClip=gltf.animations.find(a=>/idle|stand/i.test(a.name))||gltf.animations[0]||null;
   const walkClip=gltf.animations.find(a=>/walk|run/i.test(a.name))||idleClip;
   const idleAction=idleClip&&mixer?mixer.clipAction(idleClip):null;
   const walkAction=walkClip&&mixer?mixer.clipAction(walkClip):null;
   if(idleAction)idleAction.play();
-  const record={characterId:chosen,group,mixer,idleAction,walkAction,activeAction:idleAction,model};
+  const record={characterId:chosen,group,mixer,idleAction,walkAction,activeAction:idleAction,model,hitMaterials,hitFlashUntil:0};
   updateAvatarNameTag(record,id==="self"?player.name:players[id]?.displayName);
   const old=avatarRecords.get(id);if(old)scene3D.remove(old.group);
   avatarRecords.set(id,record);scene3D.add(group);
@@ -2738,7 +2752,9 @@ $("attackPlayer").addEventListener("click",async()=>{
  if(!target){sayToast("بازیکن نزدیکی برای ضربه زدن پیدا نشد");return;}
  attackInFlight=true;$("attackPlayer").disabled=true;
  try{
-  const result=await online.attackPlayer(target.id);
+  playCombatSound("punch");
+   const result=await online.attackPlayer(target.id);
+   if(Number.isFinite(Number(result?.attacker_balance))){coins=Math.max(0,Number(result.attacker_balance));updateCoinDisplays();if(Number(result.coin_loss)>0)playCombatSound("coin");}
   sayToast(result?.target_dead?"بازیکن حریف از دور خارج شد":"به "+(result?.target_display_name||"بازیکن")+" ضربه زدی · "+result.damage+" جون کم شد");
   await refreshSurvival(true);
  }catch(error){
@@ -2747,6 +2763,12 @@ $("attackPlayer").addEventListener("click",async()=>{
   sayToast(/safe zones/i.test(detail)?"در منطقه امن امکان مبارزه نیست":/closer/i.test(detail)?"به بازیکن نزدیک‌تر شو":/Wait before/i.test(detail)?"کمی صبر کن و دوباره تلاش کن":/no longer nearby/i.test(detail)?"بازیکن دیگر در دسترس نیست":"سرور این ضربه را تأیید نکرد");
  }finally{attackInFlight=false;if(survivalState)updateSurvivalHud(survivalState);}
 });
+function showVictimHitFeedback(){const el=$("mm-hit-vignette");if(!el)return;el.classList.remove("show");void el.offsetWidth;el.classList.add("show");}
+function showCoinLoss(amount){const el=$("mm-coin-loss");if(!el||amount<=0)return;el.textContent="-"+new Intl.NumberFormat("fa-IR").format(amount);el.classList.remove("show");void el.offsetWidth;el.classList.add("show");}
+function showDeathSequence(){const el=$("mm-death-overlay");if(!el)return;el.classList.remove("blackout","show");void el.offsetWidth;el.classList.add("show");setTimeout(()=>el.classList.add("blackout"),1350);}
+function hideDeathSequence(){const el=$("mm-death-overlay");if(el)el.classList.remove("show","blackout");}
+function flashAvatarHit(id){const record=avatarRecords.get(id);if(record)record.hitFlashUntil=performance.now()+420;}
+function playCombatSound(kind){const src=kind==="death"?"./assets/mm-death.ogg":kind==="coin"?"./assets/mm-coin.ogg":"./assets/mm-punch.mp3";const audio=new Audio(src);audio.volume=window.MMGetEffectVolume?.()??.38;audio.play().catch(()=>{});}
 function sayToast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2100);}
 async function copyPlayerId(){
  const value=$("playerIdText")?.textContent?.trim();
@@ -2930,7 +2952,8 @@ function updateSurvivalHud(raw){
  const state=normalizeSurvivalState(raw);
  survivalState=state;
  // The server respawns defeated players at the canonical spawn after the timer.
- if(previousState?.isDead&&!state.isDead){player.x=2500;player.y=2500;player.moving=false;persist();}
+ if(previousState?.isDead&&!state.isDead){const spawn=chooseSpawnPoint();player.x=spawn.x;player.y=spawn.y;player.moving=false;persist();hideDeathSequence();}
+  if(!previousState?.isDead&&state.isDead){showDeathSequence();online?.loadEconomy?.().then(data=>{const before=coins;applyEconomy(data);const lost=Math.max(0,before-coins);showCoinLoss(lost||Math.min(50,before));stats();}).catch(error=>console.warn("Death wallet refresh failed:",error));}
  const healthFill=$("healthFill"),hungerFill=$("hungerFill");
  $("healthValue").textContent=new Intl.NumberFormat("fa-IR").format(state.health);
  $("hungerValue").textContent=new Intl.NumberFormat("fa-IR").format(state.hunger);
@@ -3135,7 +3158,7 @@ function drawWorld(dt=0){
    else{record.group.position.x=targetX;record.group.position.z=targetZ;record.group.position.y=record.characterId==="hero"?-.55250:record.characterId==="robot"?-.415:-.404;}
    const targetYaw=Number.isFinite(p.yaw)?p.yaw:Math.PI;
    record.group.rotation.y+=Math.atan2(Math.sin(targetYaw-record.group.rotation.y),Math.cos(targetYaw-record.group.rotation.y))*(1-Math.exp(-12*Math.min(dt,.05)));
-   const remoteMoving=!!p.samples&&p.samples.length>1&&Math.hypot(p.samples[p.samples.length-1].x-p.samples[p.samples.length-2].x,p.samples[p.samples.length-1].y-p.samples[p.samples.length-2].y)>.02&&remoteFrameNow-(p.receivedAtMono||0)<700;setAvatarMoving(record,remoteMoving);record.mixer?.update(dt);
+   const remoteMoving=!!p.samples&&p.samples.length>1&&Math.hypot(p.samples[p.samples.length-1].x-p.samples[p.samples.length-2].x,p.samples[p.samples.length-1].y-p.samples[p.samples.length-2].y)>.02&&remoteFrameNow-(p.receivedAtMono||0)<700;setAvatarMoving(record,remoteMoving);record.mixer?.update(dt);const hitActive=remoteFrameNow<(record.hitFlashUntil||0);for(const item of record.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(hitActive?0xff1010:item.base);item.material.emissiveIntensity=hitActive?1.35:item.intensity;}}
   }
  }
  const serverNowForBubbles=online?.getServerNowMs?.()??Date.now();for(const record of avatarRecords.values()){
@@ -3336,7 +3359,8 @@ async function connect(){
     if(p?.userId&&p.userId!==userId)applyRemotePlayer({user_id:p.userId,x:p.x,y:p.y,facing:p.facing,display_name:p.displayName,character_id:p.skin,level:p.level,experience:p.experience,last_seen_at:p.last_seen_at});
     stats();
    },
-   onChat:p=>{if(p?.userId!==userId){addChat(p.displayName||"بازیکن",p.message||"",p.id);showPlayerChatBubble(p.userId,p.message||"",p.createdAt);}},
+   onCombatHit:p=>{if(!p||p.room_id!==ROOM)return;flashAvatarHit(p.target_id);if(p.target_id===userId){showVictimHitFeedback();if(p.target_dead===true){playCombatSound("death");showDeathSequence();}}else{playCombatSound("punch");}},
+    onChat:p=>{if(p?.userId!==userId){addChat(p.displayName||"بازیکن",p.message||"",p.id);showPlayerChatBubble(p.userId,p.message||"",p.createdAt);}},
    onTyping:p=>{if(!p?.userId||p.userId===userId)return;const record=avatarRecords.get(p.userId);if(p.isTyping){const expiresAt=(online?.getServerNowMs?.()??Date.now())+3500;pendingRemoteTyping.set(p.userId,expiresAt);if(players[p.userId])players[p.userId].typingExpiresAt=expiresAt;if(record)setAvatarTypingBubble(record,expiresAt);}else{pendingRemoteTyping.delete(p.userId);if(players[p.userId])players[p.userId].typingExpiresAt=0;if(record)clearAvatarTypingBubble(record);}},
    onStatus:state=>handleGameRoomStatus(state)
   };
