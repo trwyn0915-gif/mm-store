@@ -2768,7 +2768,19 @@ function showCoinLoss(amount){const el=$("mm-coin-loss");if(!el||amount<=0)retur
 function showDeathSequence(){const el=$("mm-death-overlay");if(!el)return;el.classList.remove("blackout","show");void el.offsetWidth;el.classList.add("show");setTimeout(()=>el.classList.add("blackout"),1350);}
 function hideDeathSequence(){const el=$("mm-death-overlay");if(el)el.classList.remove("show","blackout");}
 function flashAvatarHit(id){const record=avatarRecords.get(id);if(record)record.hitFlashUntil=performance.now()+420;}
-function playCombatSound(kind){const src=kind==="death"?"./assets/mm-death.ogg":kind==="coin"?"./assets/mm-coin.ogg":"./assets/mm-punch.mp3";const audio=new Audio(src);audio.volume=window.MMGetEffectVolume?.()??.38;audio.play().catch(()=>{});}
+function playCombatSound(kind){
+ const src=kind==="death"?"./assets/mm-death.ogg":kind==="coin"?"./assets/mm-coin.ogg":"./assets/mm-punch.mp3";
+ const fallback=()=>{
+  try{
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   const ac=playCombatSound.context||(playCombatSound.context=new AC());if(ac.state==="suspended")ac.resume();
+   const now=ac.currentTime,master=ac.createGain();master.gain.setValueAtTime((window.MMGetEffectVolume?.()??.38)*.55,now);master.connect(ac.destination);
+   const notes=kind==="coin"?[740,988,1318]:kind==="death"?[240,170,95]:[105,72];
+   notes.forEach((hz,index)=>{const osc=ac.createOscillator(),gain=ac.createGain(),start=now+index*(kind==="coin"?.075:.045),duration=kind==="death"?.22:kind==="coin"?.14:.085;osc.type=kind==="coin"?"triangle":kind==="death"?"sawtooth":"square";osc.frequency.setValueAtTime(hz,start);if(kind==="death")osc.frequency.exponentialRampToValueAtTime(Math.max(35,hz*.55),start+duration);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.5,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);osc.connect(gain);gain.connect(master);osc.start(start);osc.stop(start+duration+.02);});
+  }catch(error){console.warn("Combat audio fallback unavailable:",error);}
+ };
+ const audio=new Audio(src);audio.volume=window.MMGetEffectVolume?.()??.38;audio.addEventListener("error",fallback,{once:true});audio.play().catch(fallback);
+}
 function sayToast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2100);}
 async function copyPlayerId(){
  const value=$("playerIdText")?.textContent?.trim();
