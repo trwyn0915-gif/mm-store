@@ -2467,7 +2467,7 @@ function chooseSpawnPoint(occupiedRows=[]){
  return leastCrowded[Math.floor(Math.random()*leastCrowded.length)].point;
 }
 let player={x:W/2,y:H/2,face:"down",avatarYaw:Math.PI,name:$("playerName").value,skin:savedSkin,level:1,xp:0,moving:false};
-let coins=0,herbs=0,questStarted=false,questDone=false;const collected=new Set();
+let coins=0,herbs=0,questStarted=false,questDone=false,economyAudioReady=false,walletPollTimer=null,walletPollBusy=false;const collected=new Set();
 let survivalState=null,lastSurvivalPoll=0,survivalPollInFlight=false,survivalRevision=0,attackInFlight=false,eatInFlight=false;
 let online=null,userId="",connected=false,players={},lastSend=0,lastSave=0,lastChat=0,chatCooldown=0,lastRemoteCleanup=0,lastRemoteRefresh=0,remoteRefreshInFlight=false;const seenChatIds=new Set();
 let remotePresenceIds=new Set();
@@ -2519,7 +2519,7 @@ const buildings=[{x:mapX(10500),y:mapY(6500),w:2800*MAP_SCALE,h:1500*MAP_SCALE,l
 function persist(){localStorage.setItem("mmworld-profile",JSON.stringify({name:player.name,skin:player.skin}));}
 function applyEconomy(data){
  if(!data||typeof data!=="object")throw new Error("اطلاعات اقتصاد بازی از سرور معتبر نیست.");
- coins=Math.max(0,Number(data.balance)||0);
+ const previousBalance=coins;coins=Math.max(0,Number(data.balance)||0);if(economyAudioReady&&coins>previousBalance)playCombatSound("coin");economyAudioReady=true;
  ownedCharacters.clear();
  for(const id of Array.isArray(data.owned_characters)?data.owned_characters:[])if(CHARACTER_IDS.includes(id))ownedCharacters.add(id);
  collected.clear();
@@ -3370,7 +3370,7 @@ async function connect(){
    if(row.user_id&&row.user_id!==userId&&remotePresenceIds.has(row.user_id))applyRemotePlayer(row);
   }
   clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;stage="finish";
-  connected=true;for(const p of Object.values(players))if(p?.userId)ensureAvatar(p.userId,p.skin).catch(console.error);refreshSurvival(true);setLoadingProgress(90,"دنیای بازی آماده شد...");
+  connected=true;for(const p of Object.values(players))if(p?.userId)ensureAvatar(p.userId,p.skin).catch(console.error);refreshSurvival(true);if(walletPollTimer)clearInterval(walletPollTimer);walletPollTimer=setInterval(async()=>{if(!connected||!online||walletPollBusy)return;walletPollBusy=true;try{const wallet=await online.loadEconomy();applyEconomy(wallet);}catch(error){console.warn("Wallet refresh failed:",error);}finally{walletPollBusy=false;}},8000);setLoadingProgress(90,"دنیای بازی آماده شد...");
   document.body.classList.remove("exit-to-page");
   const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
   document.body.classList.add("playing");
