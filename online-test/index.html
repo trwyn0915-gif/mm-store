@@ -1864,7 +1864,7 @@ body.playing #survivalHud .coin-progress-track .coin-fill {
  </div>
  <div id="combatControls" class="combat-controls" hidden>
   <button id="eatFood" type="button" class="survival-action food-action" aria-label="خوردن غذا" disabled><img src="./assets/mm-burger-hud.webp" alt="" aria-hidden="true"><span>غذا</span><small id="foodCount">۵</small></button>
-  <button id="attackPlayer" type="button" class="survival-action attack-action" aria-label="ضربه به بازیکن نزدیک" disabled hidden><img src="./assets/mm-fist-pixel.svg" alt="" aria-hidden="true"></button>
+  <button id="attackPlayer" type="button" class="survival-action attack-action" aria-label="ضربه به بازیکن نزدیک" disabled hidden><img src="./assets/mm-punch-fist-v2.svg?v=487" alt="" aria-hidden="true"></button>
  </div>
 </div>
 <div class="bottom">
@@ -3749,7 +3749,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=486",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=487",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
