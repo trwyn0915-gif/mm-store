@@ -343,6 +343,16 @@ export function createRipOnline() {
       p_target_user_id: target
     });
     if (error) throw error;
+    // The server-approved hit is broadcast only after the authoritative RPC succeeds.
+    // Nearby clients can play the same punch sound; only the target gets victim feedback.
+    if (channel && data?.success) {
+      channel.send({ type: "broadcast", event: "combat_hit", payload: {
+        room_id: currentRoom, attacker_id: currentUser.id, target_id: target,
+        target_health: Number(data.target_health), target_dead: data.target_dead === true,
+        coin_loss: Number(data.coin_loss || 0), attacker_balance: Number(data.attacker_balance || 0),
+        event_id: crypto.randomUUID(), created_at: new Date(Date.now() + serverClockOffsetMs).toISOString()
+      }}).catch(error => console.warn("Combat feedback broadcast failed:", error));
+    }
     return data;
   }
 
@@ -503,6 +513,10 @@ export function createRipOnline() {
           experience: payload.experience,
           last_seen_at: payload.last_seen_at
         });
+      })
+      .on("broadcast", { event: "combat_hit" }, ({ payload }) => {
+        if (!payload?.attacker_id || payload.room_id !== room || payload.attacker_id === currentUser.id) return;
+        handlers.onCombatHit?.(payload);
       })
       .on("broadcast", { event: "player_typing" }, ({ payload }) => {
         if (!payload?.user_id || payload.user_id === currentUser.id || payload.room_id !== room) return;
