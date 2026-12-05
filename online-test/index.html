@@ -2770,7 +2770,7 @@ function hideDeathSequence(){const el=$("mm-death-overlay");if(el)el.classList.r
 function flashAvatarHit(id){const record=avatarRecords.get(id);if(record)record.hitFlashUntil=performance.now()+420;}
 function playCombatSound(kind){
  const src=kind==="death"?"./assets/mm-death.ogg":kind==="coin"?"./assets/mm-coin.ogg":"./assets/mm-punch.mp3";
- const fallback=()=>{
+ let fallbackPlayed=false;const fallback=()=>{if(fallbackPlayed)return;fallbackPlayed=true;
   try{
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
    const ac=playCombatSound.context||(playCombatSound.context=new AC());if(ac.state==="suspended")ac.resume();
