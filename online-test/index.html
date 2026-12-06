@@ -3299,6 +3299,51 @@ function showPlayerChatBubble(playerId,message,createdAt){
  const record=avatarRecords.get(playerId);if(record){clearAvatarTypingBubble(record);pendingRemoteTyping.delete(playerId);setAvatarChatBubble(record,message,expiresAt);}
 }
 let pendingSelfChatBubble=null;
+
+// Reusable soft dust-puff particle effect for characters walking on the dirt road.
+const dustCanvas3D=document.createElement("canvas");dustCanvas3D.width=64;dustCanvas3D.height=64;
+const dustCtx3D=dustCanvas3D.getContext("2d");
+const dustGradient3D=dustCtx3D.createRadialGradient(32,32,2,32,32,31);
+dustGradient3D.addColorStop(0,"rgba(218,190,145,.72)");
+dustGradient3D.addColorStop(.38,"rgba(190,164,126,.38)");
+dustGradient3D.addColorStop(1,"rgba(170,145,112,0)");
+dustCtx3D.fillStyle=dustGradient3D;dustCtx3D.fillRect(0,0,64,64);
+const dustTexture3D=new THREE.CanvasTexture(dustCanvas3D);
+const dustRoadBounds3D={minX:-255,maxX:255,minZ:-35.95,maxZ:-8.05};
+function updateDustEffects3D(dt){
+ const now=performance.now();
+ for(const record of avatarRecords.values()){
+  if(!record?.group)continue;
+  const pos=record.group.position;
+  const isMoving=!!record.isMoving;
+  const onDirtRoad=pos.x>=dustRoadBounds3D.minX&&pos.x<=dustRoadBounds3D.maxX&&pos.z>=dustRoadBounds3D.minZ&&pos.z<=dustRoadBounds3D.maxZ;
+  record.dustParticles3D ||= [];
+  record.dustSpawnTimer3D=(record.dustSpawnTimer3D||0)+dt;
+  if(isMoving&&onDirtRoad&&record.dustSpawnTimer3D>=.085){
+   record.dustSpawnTimer3D=0;
+   const yaw=record.group.rotation.y;
+   const puff=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTexture3D,color:0xffffff,transparent:true,opacity:.48,depthWrite:false,depthTest:true}));
+   const spread=(Math.random()-.5)*.62;
+   puff.position.set(pos.x-Math.sin(yaw)*.52+Math.cos(yaw)*spread,.035+Math.random()*.08,pos.z-Math.cos(yaw)*.52-Math.sin(yaw)*spread);
+   const size=.32+Math.random()*.28;puff.scale.set(size,size,1);
+   puff.userData.life=.62+Math.random()*.35;puff.userData.maxLife=puff.userData.life;
+   puff.userData.vx=(Math.random()-.5)*.48-Math.sin(yaw)*.12;
+   puff.userData.vy=.28+Math.random()*.35;
+   puff.userData.vz=(Math.random()-.5)*.48-Math.cos(yaw)*.12;
+   scene3D.add(puff);record.dustParticles3D.push(puff);
+  }
+  for(let n=record.dustParticles3D.length-1;n>=0;n--){
+   const puff=record.dustParticles3D[n];puff.userData.life-=dt;
+   if(puff.userData.life<=0){
+    scene3D.remove(puff);puff.material.dispose();record.dustParticles3D.splice(n,1);continue;
+   }
+   puff.position.x+=puff.userData.vx*dt;puff.position.y+=puff.userData.vy*dt;puff.position.z+=puff.userData.vz*dt;
+   const life=puff.userData.life/puff.userData.maxLife;
+   puff.material.opacity=.48*life;
+   const scale=1+(1-life)*.8;puff.scale.setScalar((.32+(.62-life)*.18)*scale);
+  }
+ }
+}
 function worldToScreen(x,y){return{x:x-camera.x,y:y-camera.y};}
 function drawTree(x,y,r){const p=worldToScreen(x,y);ctx.fillStyle="#4b392b";ctx.fillRect(p.x-5,p.y+5,10,22);ctx.fillStyle="#1d4e3d";ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fill();ctx.fillStyle="#28654a";ctx.beginPath();ctx.arc(p.x-r*.25,p.y-r*.25,r*.65,0,Math.PI*2);ctx.fill();}
 function drawPerson(p,isSelf=false){const q=worldToScreen(p.x,p.y),color=skins[p.skin]||"#35c4b2";ctx.save();ctx.fillStyle="#10201d";ctx.beginPath();ctx.ellipse(q.x,q.y+10,13,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(q.x,q.y,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle=isSelf?"#fff0b5":"#14252a";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#f8f5e8";ctx.font="bold 13px Vazirmatn";ctx.textAlign="center";ctx.direction="rtl";ctx.lineWidth=3;ctx.strokeStyle="#071116";ctx.strokeText(p.name||"بازیکن",q.x,q.y-19);ctx.fillText(p.name||"بازیکن",q.x,q.y-19);if(isSelf){ctx.fillStyle="#fff1b6";ctx.font="10px Vazirmatn";ctx.fillText("شما",q.x,q.y+27);}ctx.restore();}
@@ -3323,7 +3368,7 @@ function drawWorld(dt=0){
   bankInteractButton.setAttribute("aria-label",isNearGroceryShop3D?"تعامل با فروشگاه خوراکی":isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
  }
  const selfRecord=avatarRecords.get("self");
- if(selfRecord){selfRecord.group.position.set(px,selfRecord.characterId==="hero"?-.55250:selfRecord.characterId==="robot"?-.415:-.404,pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving);selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
+ if(selfRecord){selfRecord.group.position.set(px,selfRecord.characterId==="hero"?-.55250:selfRecord.characterId==="robot"?-.415:-.404,pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving);selfRecord.isMoving=!!player.moving;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
  const orbitPitch=clamp(.18+lookPitch*.7,.12,.8);
  const cameraDistance=mmCameraDistance;
  const orbitHorizontal=cameraDistance*Math.cos(orbitPitch);
@@ -3365,7 +3410,7 @@ function drawWorld(dt=0){
    else{record.group.position.x=targetX;record.group.position.z=targetZ;record.group.position.y=record.characterId==="hero"?-.55250:record.characterId==="robot"?-.415:-.404;}
    const targetYaw=Number.isFinite(p.yaw)?p.yaw:Math.PI;
    record.group.rotation.y+=Math.atan2(Math.sin(targetYaw-record.group.rotation.y),Math.cos(targetYaw-record.group.rotation.y))*(1-Math.exp(-12*Math.min(dt,.05)));
-   const remoteMoving=!!p.samples&&p.samples.length>1&&Math.hypot(p.samples[p.samples.length-1].x-p.samples[p.samples.length-2].x,p.samples[p.samples.length-1].y-p.samples[p.samples.length-2].y)>.02&&remoteFrameNow-(p.receivedAtMono||0)<700;setAvatarMoving(record,remoteMoving);record.mixer?.update(dt);const hitActive=remoteFrameNow<(record.hitFlashUntil||0);for(const item of record.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(hitActive?0xff1010:item.base);item.material.emissiveIntensity=hitActive?1.35:item.intensity;}}
+   const remoteMoving=!!p.samples&&p.samples.length>1&&Math.hypot(p.samples[p.samples.length-1].x-p.samples[p.samples.length-2].x,p.samples[p.samples.length-1].y-p.samples[p.samples.length-2].y)>.02&&remoteFrameNow-(p.receivedAtMono||0)<700;setAvatarMoving(record,remoteMoving);record.isMoving=remoteMoving;record.mixer?.update(dt);const hitActive=remoteFrameNow<(record.hitFlashUntil||0);for(const item of record.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(hitActive?0xff1010:item.base);item.material.emissiveIntensity=hitActive?1.35:item.intensity;}}
   }
  }
  const serverNowForBubbles=online?.getServerNowMs?.()??Date.now();for(const record of avatarRecords.values()){
@@ -3378,6 +3423,7 @@ function drawWorld(dt=0){
  townBankMixer3D?.update(dt);
  tailorShopMixer3D?.update(dt);
  groceryShopMixer3D?.update(dt);
+ updateDustEffects3D(dt);
  renderer3D.render(scene3D,camera3D);
 }
 
