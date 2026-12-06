@@ -1815,8 +1815,8 @@ body.playing #survivalHud .coin-progress-track .coin-fill {
 </style>
 <style id="mm-joystick-size-adjust">
 /* Reduce the complete movement joystick by 25px while keeping its anchor and touch behavior. */
-body.playing #joystick.joy-base{width:103px!important;height:103px!important;left:27px!important;}
-body.playing #joystick #joyKnob.joy-knob{width:45px!important;height:45px!important;margin:-22.5px!important;}
+body.playing #joystick.joy-base{width:108px!important;height:108px!important;left:27px!important;}
+body.playing #joystick #joyKnob.joy-knob{width:50px!important;height:50px!important;margin:-25px!important;}
 </style>
 </head>
 <body>
@@ -1874,7 +1874,6 @@ body.playing #joystick #joyKnob.joy-knob{width:45px!important;height:45px!import
    <div class="game-settings-row"><input id="gameMusicVolume" type="range" min="0" max="100" value="15" aria-label="صدای موسیقی"><label for="gameMusicVolume">آهنگ</label></div>
     <div class="game-settings-row music-track-row">
     <div class="music-track-choice-column">
-     <button id="gameMusicTrack" type="button" class="music-track-open" aria-label="آهنگ انتخاب‌شده">موسیقی اصلی بازی</button>
      <div id="musicTrackPicker" class="music-track-inline" aria-label="انتخاب آهنگ بازی">
       <button type="button" class="music-picker-option" data-music-track="original"><span>موسیقی اصلی بازی</span><small>پیش‌فرض</small></button>
       <button type="button" class="music-picker-option" data-music-track="golden-brown"><span>قهوه‌ای طلایی</span><small>نسخه آهسته</small></button>
@@ -4794,6 +4793,18 @@ body.playing .game-settings-panel{z-index:30000!important}
  #gameSettingsPanel .music-picker-option{min-height:44px!important;height:44px!important;padding:7px 12px!important}
  #gameSettingsPanel .music-track-inline{gap:6px!important;margin:7px 0 9px!important;padding:6px!important}
 }
+</style>
+
+<style id="mm-settings-music-three-options-v517">
+/* Three compact track choices only; the redundant selected-track card is removed. */
+#gameSettingsPanel .music-track-choice-column{gap:0!important}
+#gameSettingsPanel .music-track-inline{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
+#gameSettingsPanel .music-picker-option{display:flex!important;width:100%!important;min-height:48px!important;height:48px!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin:0!important;padding:8px 12px!important;border:1px solid #454545!important;border-radius:10px!important;background:#202124!important;color:#fff!important;direction:rtl!important;text-align:right!important;font:900 16px Vazirmatn,Tahoma,sans-serif!important}
+#gameSettingsPanel .music-picker-option small{color:#fff!important;font-size:14px!important;font-weight:800!important}
+#gameSettingsPanel .music-picker-option.active{border:1px solid rgba(255,255,255,.78)!important;background:rgba(155,162,170,.48)!important;box-shadow:none!important}
+#gameSettingsPanel .game-settings-card{height:auto!important;min-height:0!important;overflow:hidden!important}
+@media(max-width:560px){#gameSettingsPanel .music-picker-option{min-height:46px!important;height:46px!important;padding:7px 10px!important;font-size:15px!important}#gameSettingsPanel .music-picker-option small{font-size:13px!important}}
+@media(max-height:500px){#gameSettingsPanel .music-picker-option{min-height:38px!important;height:38px!important;padding:5px 9px!important;font-size:13px!important}#gameSettingsPanel .music-picker-option small{font-size:12px!important}}
 </style>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
