@@ -4592,7 +4592,7 @@ body.playing #survivalHud #coinTrack .coin-fill {
 .food-slot-count{position:absolute;right:3px;top:2px;min-width:17px;padding:1px 3px;border-radius:7px;background:#111;color:#fff;font-size:10px;font-weight:950}
 .food-slot-empty{font-size:23px;color:#b9a17c;line-height:1}
 .food-slot-index{font-size:10px;color:#c5b08c}
-.food-eat-selected{width:55px;height:55px;display:grid;place-items:center;border:2px solid #f5e1ad;border-radius:50%;background:linear-gradient(145deg,#d9a83b,#7c4c16);color:#fff;box-shadow:0 4px 15px #0009;pointer-events:auto}
+.food-eat-selected{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:55px;height:55px;display:grid;place-items:center;border:2px solid #f5e1ad;border-radius:50%;background:linear-gradient(145deg,#d9a83b,#7c4c16);color:#fff;box-shadow:0 4px 15px #0009;pointer-events:auto}
 .food-eat-selected[hidden]{display:none!important}
 .food-eat-selected svg{width:29px;height:29px}
 .food-shop-overlay{position:fixed;inset:0;z-index:26000;display:none;align-items:center;justify-content:center;padding:12px;background:#090d0bd9;direction:rtl}
