@@ -1812,7 +1812,13 @@ body.playing #survivalHud .coin-progress-track .coin-fill {
 #mm-coin-loss.show{animation:mmCoinLossFade 4.8s ease-out forwards}
 @keyframes mmCoinLossFade{0%{opacity:0;transform:translateY(-3px)}8%{opacity:1;transform:translateY(0)}68%{opacity:1}100%{opacity:0}}
 @media(max-width:760px){#mm-coin-loss{top:calc(max(12px,env(safe-area-inset-top)) + 80px);font-size:17px}}
-</style></head>
+</style>
+<style id="mm-joystick-size-adjust">
+/* Reduce the complete movement joystick by 25px while keeping its anchor and touch behavior. */
+body.playing #joystick.joy-base{width:103px!important;height:103px!important;}
+body.playing #joystick #joyKnob.joy-knob{width:45px!important;height:45px!important;margin:-22.5px!important;}
+</style>
+</head>
 <body>
 
 <audio id="backgroundMusic" src="./assets/music/Purrple%20Cat%20-%20Butterfly-1.mp3" preload="auto" loop></audio>
