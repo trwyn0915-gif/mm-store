@@ -5063,12 +5063,12 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.4
 /* Final override after all legacy styles: uploaded exact art, charcoal translucent button, plain gray border. */
 body.playing #foodEatSelected.food-eat-selected{
  position:fixed!important;z-index:680!important;
- right:max(18px,env(safe-area-inset-right))!important;left:auto!important;
- bottom:max(18px,env(safe-area-inset-bottom))!important;top:auto!important;
+ right:calc(max(18px,env(safe-area-inset-right)) - 10px)!important;left:auto!important;
+ bottom:calc(max(18px,env(safe-area-inset-bottom)) + 10px)!important;top:auto!important;
  transform:none!important;width:72px!important;height:72px!important;
  display:grid!important;place-items:center!important;padding:6px!important;
  border:2px solid #858b92!important;border-radius:50%!important;
- background:rgba(0,0,0,.62)!important;
+ background:#142a35a8!important;
  box-shadow:none!important;outline:0!important;filter:none!important;
 }
 body.playing #foodEatSelected.food-eat-selected:focus,
@@ -5078,7 +5078,7 @@ body.playing #foodEatSelected.food-eat-selected:focus-visible{
 body.playing #foodEatSelected img{
  display:block!important;width:54px!important;height:54px!important;
  object-fit:contain!important;image-rendering:auto!important;
- filter:none!important;
+ transform:translate(3px,-4px)!important;filter:none!important;
 }
 body.playing #foodEatSelected[hidden]{display:none!important;}
 @media(max-width:560px){
