@@ -4855,7 +4855,7 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.4
 }
 </style>
 
-<style id="mm-toast-top-slide-v524">
+<style id="mm-toast-top-slide-v525">
 /* Mirror the sample's edge-clipped banner at the top; retain the original toast show/hide timing. */
 body.playing #toast{
  position:fixed!important;
@@ -4872,7 +4872,8 @@ body.playing #toast{
  justify-content:center!important;
  padding:10px 16px 0!important;
  margin:0!important;
- border-radius:0!important;
+ border-radius:0px 0px 0px 0px!important;
+ clip-path:polygon(0 0,100% 0,100% 100%,0 100%)!important;
  background:rgba(8,12,18,.94)!important;
  border:0!important;
  color:#fff!important;
