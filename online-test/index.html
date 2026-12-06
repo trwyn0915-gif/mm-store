@@ -1824,13 +1824,14 @@ body.playing #joystick #joyKnob.joy-knob{width:50px!important;height:50px!import
 .music-picker-option.music-picker-locked{border-style:dashed!important;border-color:#e4b64d88!important}
 .music-picker-option:disabled{opacity:.65;cursor:wait}
 </style>
-<style id="mm-food-eat-button-white-pixel-v528">
-body.playing #foodEatSelected.food-eat-selected{position:fixed!important;z-index:680!important;right:max(18px,env(safe-area-inset-right))!important;left:auto!important;bottom:max(18px,env(safe-area-inset-bottom))!important;top:auto!important;transform:none!important;width:72px!important;height:72px!important;display:grid!important;place-items:center!important;padding:7px!important;border:2px solid #858b92!important;border-radius:50%!important;background:#fff!important;box-shadow:none!important;outline:0!important;filter:none!important;touch-action:manipulation!important;}
+<style id="mm-food-eat-button-dark-fork-v529">
+/* Eat button: translucent charcoal face, plain gray outline, fork-only pixel icon. */
+body.playing #foodEatSelected.food-eat-selected{position:fixed!important;z-index:680!important;right:max(18px,env(safe-area-inset-right))!important;left:auto!important;bottom:max(18px,env(safe-area-inset-bottom))!important;top:auto!important;transform:none!important;width:72px!important;height:72px!important;display:grid!important;place-items:center!important;padding:7px!important;border:2px solid #858b92!important;border-radius:50%!important;background:rgba(8,12,18,.72)!important;box-shadow:none!important;outline:0!important;filter:none!important;touch-action:manipulation!important;}
 body.playing #foodEatSelected.food-eat-selected:focus,body.playing #foodEatSelected.food-eat-selected:focus-visible{outline:0!important;box-shadow:none!important;}
-body.playing #foodEatSelected img{width:54px!important;height:54px!important;object-fit:contain!important;image-rendering:pixelated!important;filter:none!important;}
+body.playing #foodEatSelected img{width:48px!important;height:48px!important;object-fit:contain!important;image-rendering:pixelated!important;filter:none!important;}
 body.playing #foodEatSelected[hidden]{display:none!important;}
 body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.35)!important;}
-@media(max-width:560px){body.playing #foodEatSelected.food-eat-selected{width:64px!important;height:64px!important;}body.playing #foodEatSelected img{width:49px!important;height:49px!important;}}
+@media(max-width:560px){body.playing #foodEatSelected.food-eat-selected{width:64px!important;height:64px!important;}body.playing #foodEatSelected img{width:43px!important;height:43px!important;}}
 </style></head>
 <body>
 
@@ -4717,7 +4718,7 @@ body.playing #survivalHud #coinTrack .coin-fill {
  <button type="button" class="food-slot" data-food-slot="5"></button>
  <button type="button" class="food-slot" data-food-slot="6"></button>
  </div>
- <button type="button" id="foodEatSelected" class="food-eat-selected" aria-label="خوردن غذای انتخاب‌شده" hidden><img src="./assets/mm-eat-food-pixel.svg?v=528" alt="" aria-hidden="true"></button>
+ <button type="button" id="foodEatSelected" class="food-eat-selected" aria-label="خوردن غذای انتخاب‌شده" hidden><img src="./assets/mm-eat-fork-pixel.svg?v=529" alt="" aria-hidden="true"></button>
 </div>
 <div id="foodShop" class="food-shop-overlay" aria-hidden="true">
  <section class="food-shop-dialog" role="dialog" aria-modal="true" aria-labelledby="foodShopTitle">
