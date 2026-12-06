@@ -4023,7 +4023,21 @@ $("chatToggle").addEventListener("click",toggleChat);
 $("quickChat").addEventListener("click",toggleChat);
 const joy=$("joystick"),knob=$("joyKnob");let joyPointer=null,joyAxisX=0,joyAxisY=0;
 function resetJoy(){joyPointer=null;joyAxisX=0;joyAxisY=0;smoothForward=0;smoothStrafe=0;player.moving=false;knob.style.transform="translate3d(0,0,0)";}
-joy.addEventListener("pointerdown",e=>{e.preventDefault();if(joyPointer!==null)return;joyPointer=e.pointerId;try{joy.setPointerCapture(e.pointerId);}catch(_){}updateJoy(e);});
+// Ask the browser for landscape on every fresh joystick touch. This is intentionally
+// fire-and-forget: unsupported/denied orientation locking must never delay movement input.
+let mmLandscapeLockPending=false,mmLandscapeLockGranted=false;
+function requestLandscapeFromJoystick(){
+ if(mmLandscapeLockGranted||mmLandscapeLockPending)return;
+ const orientation=screen.orientation;
+ if(!orientation||typeof orientation.lock!=="function")return;
+ if(/^landscape/.test(orientation.type||"")){mmLandscapeLockGranted=true;return;}
+ mmLandscapeLockPending=true;
+ try{
+  const request=orientation.lock("landscape");
+  Promise.resolve(request).then(()=>{mmLandscapeLockGranted=true;}).catch(()=>{}).finally(()=>{mmLandscapeLockPending=false;});
+ }catch(_){mmLandscapeLockPending=false;}
+}
+joy.addEventListener("pointerdown",e=>{requestLandscapeFromJoystick();e.preventDefault();if(joyPointer!==null)return;joyPointer=e.pointerId;try{joy.setPointerCapture(e.pointerId);}catch(_){}updateJoy(e);});
 joy.addEventListener("pointermove",e=>{if(e.pointerId===joyPointer){e.preventDefault();updateJoy(e);}});
 joy.addEventListener("pointerup",e=>{if(e.pointerId===joyPointer)resetJoy();});
 joy.addEventListener("pointercancel",e=>{if(e.pointerId===joyPointer)resetJoy();});
