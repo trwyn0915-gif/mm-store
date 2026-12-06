@@ -333,6 +333,38 @@ export function createRipOnline() {
     return data;
   }
 
+  async function loadFoodInventory() {
+    await requireVerifiedGameUser();
+    const { data, error } = await supabase.rpc("mm_get_food_inventory");
+    if (error) throw error;
+    return data;
+  }
+
+  async function buyFood(itemId, quantity = 1) {
+    await requireVerifiedGameUser();
+    const item = String(itemId || "");
+    const amount = Math.max(1, Math.min(64, Math.trunc(Number(quantity) || 1)));
+    const { data, error } = await supabase.rpc("mm_buy_food", {
+      p_item_id: item,
+      p_quantity: amount
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function consumeFood(slot) {
+    await requireVerifiedGameUser();
+    const index = Math.trunc(Number(slot));
+    if (!Number.isInteger(index) || index < 0 || index > 4) {
+      throw new Error("Invalid inventory slot.");
+    }
+    const { data, error } = await supabase.rpc("mm_consume_food", {
+      p_slot: index
+    });
+    if (error) throw error;
+    return data;
+  }
+
   async function attackPlayer(targetUserId) {
     await requireVerifiedGameUser();
     const target = String(targetUserId || "");
@@ -710,5 +742,5 @@ export function createRipOnline() {
 
   async function getActiveAuthMethod() { const { data, error } = await getSessionAfterRestore(); if (error) throw error; const user = data.session?.user; if (!user) return null; const hasGoogleIdentity = user.is_anonymous !== true && (user.app_metadata?.provider === "google" || user.identities?.some(identity => identity.provider === "google")); return hasGoogleIdentity ? "google" : "guest"; }
 
-  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await getSessionAfterRestore(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadSurvival, eatFood, attackPlayer, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await getSessionAfterRestore(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadSurvival, eatFood, loadFoodInventory, buyFood, consumeFood, attackPlayer, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
 }
