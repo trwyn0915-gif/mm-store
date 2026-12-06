@@ -2974,7 +2974,8 @@ async function consumeSelectedFood(){
   sayToast("غذا خوردی و گرسنگی کمتر شد");
  }catch(error){
   console.warn("Food consumption rejected:",error);
-  sayToast(/Hunger is already full/i.test(String(error?.message||error))?"گرسنگی‌ات کامل است":"نمی‌توانی این غذا را بخوری");
+  const detail=String(error?.message||error?.details||error?.hint||"");
+  sayToast(/Hunger is already full/i.test(detail)?"گرسنگی‌ات کامل است":/inventory slot is empty/i.test(detail)?"اول یک خانه خوراکی انتخاب کن":/cannot eat while waiting to respawn/i.test(detail)?"بعد از زنده‌شدن می‌توانی غذا بخوری":/Authentication required|JWT|session/i.test(detail)?"اتصال ورود منقضی شده؛ دوباره وارد شو":"خوردن غذا ناموفق شد؛ جزئیات خطا در گزارش بازی ثبت شد");
   await refreshFoodInventory();
  }finally{foodUseInFlight=false;renderFoodInventory();}
 }
@@ -4649,9 +4650,7 @@ body.playing #survivalHud #coinTrack .coin-fill {
  <button type="button" class="food-slot" data-food-slot="5"></button>
  <button type="button" class="food-slot" data-food-slot="6"></button>
  </div>
- <button type="button" id="foodEatSelected" class="food-eat-selected" aria-label="خوردن غذای انتخاب‌شده" hidden>
-  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13h16a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7Z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 9c1-2 2-2 3 0m3-2c1-2 2-2 3 0m2 2c1-2 2-2 3 0M12 3v2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
- </button>
+ <button type="button" id="foodEatSelected" class="food-eat-selected" aria-label="خوردن غذای انتخاب‌شده" hidden><img src="./assets/mm-eat-food-pixel.png?v=522" alt="" aria-hidden="true"></button>
 </div>
 <div id="foodShop" class="food-shop-overlay" aria-hidden="true">
  <section class="food-shop-dialog" role="dialog" aria-modal="true" aria-labelledby="foodShopTitle">
@@ -4823,6 +4822,37 @@ body.playing .game-settings-panel{z-index:30000!important}
 <style id="mm-food-slots-fill-right-to-left-v520">
 /* Food inventory order: slot 0 starts at the right and continues toward the left. */
 body.playing #foodInventorySlots{direction:rtl!important;}
+</style>
+
+<style id="mm-food-eat-button-position-icon-v522">
+/* Keep the inventory centered while the eat control is anchored independently at the lower-right. */
+body.playing #foodInventoryBar{
+ left:0!important;right:0!important;width:100%!important;
+ transform:none!important;justify-content:center!important;
+}
+body.playing #foodInventorySlots{margin-inline:auto!important;}
+body.playing #foodEatSelected.food-eat-selected{
+ position:fixed!important;z-index:680!important;
+ right:max(18px,env(safe-area-inset-right))!important;
+ left:auto!important;bottom:max(18px,env(safe-area-inset-bottom))!important;
+ top:auto!important;transform:none!important;
+ width:72px!important;height:72px!important;
+ display:grid!important;place-items:center!important;
+ border:2px solid #f5e1ad!important;border-radius:50%!important;
+ background:linear-gradient(145deg,#d9a83b,#7c4c16)!important;
+ box-shadow:0 4px 15px #0009!important;
+ touch-action:manipulation!important;
+}
+body.playing #foodEatSelected[hidden]{display:none!important;}
+body.playing #foodEatSelected img{
+ width:58px!important;height:48px!important;object-fit:contain!important;
+ image-rendering:pixelated!important;filter:none!important;
+}
+body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.45)!important;}
+@media(max-width:560px){
+ body.playing #foodEatSelected.food-eat-selected{width:62px!important;height:62px!important;}
+ body.playing #foodEatSelected img{width:50px!important;height:40px!important;}
+}
 </style>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
