@@ -1880,7 +1880,7 @@ body.playing #joystick #joyKnob.joy-knob{width:50px!important;height:50px!import
       <button type="button" class="music-picker-option" data-music-track="stickwar-funk"><span>فانک استیک‌وار</span><small>میراث</small></button>
      </div>
     </div>
-    <label for="gameMusicTrack">آهنگ پس‌زمینه</label>
+    <label>آهنگ پس‌زمینه</label>
    </div>
    <div class="game-settings-row"><input id="gameViewDistance" type="range" min="8" max="20" value="12" aria-label="افق دید"><label for="gameViewDistance">افق دید</label></div>
    <div class="game-settings-id-row"><span>شناسه بازیکن</span><button id="playerIdBadge" class="player-id-badge" type="button" aria-label="کپی شناسه بازیکن" title="برای کپی شناسه لمس کن">
@@ -4922,4 +4922,16 @@ body.playing .game-settings-panel{z-index:30000!important}
  #gameSettingsPanel .music-track-choice-column .music-track-open,
  #gameSettingsPanel .music-picker-option{min-height:32px!important;padding:4px 8px!important;font-size:11px!important}
 }
+</style>
+
+<style id="mm-settings-music-three-options-v517-final">
+/* Final cascade: three larger white-text music options; no redundant selected-track card. */
+#gameSettingsPanel .music-track-choice-column{gap:0!important}
+#gameSettingsPanel .music-track-inline{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:7px!important;margin:0!important;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important}
+#gameSettingsPanel .music-picker-option{display:flex!important;width:100%!important;min-width:0!important;min-height:48px!important;height:48px!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin:0!important;padding:8px 12px!important;border:1px solid #454545!important;border-radius:10px!important;background:#202124!important;color:#fff!important;direction:rtl!important;text-align:right!important;font:900 16px Vazirmatn,Tahoma,sans-serif!important}
+#gameSettingsPanel .music-picker-option small{color:#fff!important;font-size:14px!important;font-weight:800!important}
+#gameSettingsPanel .music-picker-option.active{border:1px solid rgba(255,255,255,.78)!important;background:rgba(155,162,170,.48)!important;box-shadow:none!important}
+#gameSettingsPanel .game-settings-card{height:auto!important;min-height:0!important;overflow:hidden!important}
+@media(max-width:560px){#gameSettingsPanel .music-picker-option{min-height:46px!important;height:46px!important;padding:7px 10px!important;font-size:15px!important}#gameSettingsPanel .music-picker-option small{font-size:13px!important}}
+@media(max-height:500px){#gameSettingsPanel .music-picker-option{min-height:38px!important;height:38px!important;padding:5px 9px!important;font-size:13px!important}#gameSettingsPanel .music-picker-option small{font-size:12px!important}}
 </style>
