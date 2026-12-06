@@ -1872,11 +1872,16 @@ body.playing #joystick #joyKnob.joy-knob{width:45px!important;height:45px!import
    <div class="game-settings-heading"><button id="closeGameSettings" type="button" aria-label="بستن">×</button><strong id="gameSettingsTitle">تنظیمات بازی</strong><span aria-hidden="true"></span></div>
    <div class="game-settings-row"><input id="gameEffectsVolume" type="range" min="0" max="100" value="38" aria-label="صدای افکت‌ها"><label for="gameEffectsVolume">صدا</label></div>
    <div class="game-settings-row"><input id="gameMusicVolume" type="range" min="0" max="100" value="15" aria-label="صدای موسیقی"><label for="gameMusicVolume">آهنگ</label></div>
-    <div class="game-settings-row music-track-row"><button id="gameMusicTrack" type="button" class="music-track-open" aria-label="باز کردن انتخاب آهنگ">موسیقی اصلی بازی</button><label for="gameMusicTrack">آهنگ پس‌زمینه</label></div>
-   <div id="musicTrackPicker" class="music-track-inline" hidden aria-label="انتخاب آهنگ بازی">
-    <button type="button" class="music-picker-option" data-music-track="original"><span>موسیقی اصلی بازی</span><small>پیش‌فرض</small></button>
-    <button type="button" class="music-picker-option" data-music-track="golden-brown"><span>قهوه‌ای طلایی</span><small>نسخه آهسته</small></button>
-    <button type="button" class="music-picker-option" data-music-track="stickwar-funk"><span>فانک استیک‌وار</span><small>میراث</small></button>
+    <div class="game-settings-row music-track-row">
+    <div class="music-track-choice-column">
+     <button id="gameMusicTrack" type="button" class="music-track-open" aria-label="آهنگ انتخاب‌شده">موسیقی اصلی بازی</button>
+     <div id="musicTrackPicker" class="music-track-inline" aria-label="انتخاب آهنگ بازی">
+      <button type="button" class="music-picker-option" data-music-track="original"><span>موسیقی اصلی بازی</span><small>پیش‌فرض</small></button>
+      <button type="button" class="music-picker-option" data-music-track="golden-brown"><span>قهوه‌ای طلایی</span><small>نسخه آهسته</small></button>
+      <button type="button" class="music-picker-option" data-music-track="stickwar-funk"><span>فانک استیک‌وار</span><small>میراث</small></button>
+     </div>
+    </div>
+    <label for="gameMusicTrack">آهنگ پس‌زمینه</label>
    </div>
    <div class="game-settings-row"><input id="gameViewDistance" type="range" min="8" max="20" value="12" aria-label="افق دید"><label for="gameViewDistance">افق دید</label></div>
    <div class="game-settings-id-row"><span>شناسه بازیکن</span><button id="playerIdBadge" class="player-id-badge" type="button" aria-label="کپی شناسه بازیکن" title="برای کپی شناسه لمس کن">
@@ -3732,10 +3737,8 @@ gameSettingsButton?.addEventListener("click",()=>{
 $("closeGameSettings")?.addEventListener("click",()=>{gameSettingsPanel.hidden=true;});
 gameSettingsPanel?.addEventListener("click",event=>{if(event.target===gameSettingsPanel)gameSettingsPanel.hidden=true;});
 gameMusicVolume?.addEventListener("input",event=>setGameMusicVolume(event.target.value));
-musicTrackSelect?.addEventListener("click",()=>{const picker=$("musicTrackPicker");if(picker)picker.hidden=!picker.hidden;});
 document.querySelectorAll("[data-music-track]").forEach(button=>button.addEventListener("click",()=>{
  applyMusicTrack(button.dataset.musicTrack,{play:true});
- $("musicTrackPicker").hidden=true;
 }));
 
 gameEffectsVolume?.addEventListener("input",event=>window.MMSetEffectVolume?.(Number(event.target.value)/100));
@@ -4833,4 +4836,79 @@ body.playing .game-settings-panel{z-index:30000!important}
 .food-icon-sprite{display:block;flex:none;background-image:url("./assets/food-icons-user-atlas.png?v=508");background-size:400% 200%;background-repeat:no-repeat;image-rendering:pixelated;}
 .food-slot-icon{width:100%;height:100%;object-fit:contain;}
 .food-shop-icon{width:48px;height:48px;}
+</style>
+
+<style id="mm-music-picker-always-visible-v516">
+/* Keep the selected track label and its three choices together in the track column. */
+#gameSettingsPanel .music-track-row{
+ direction:ltr!important;
+ grid-template-columns:minmax(0,1fr) 130px!important;
+ align-items:start!important;
+}
+#gameSettingsPanel .music-track-choice-column{
+ min-width:0!important;
+ display:flex!important;
+ flex-direction:column!important;
+ gap:6px!important;
+}
+#gameSettingsPanel .music-track-choice-column .music-track-open{
+ width:100%!important;
+ min-height:42px!important;
+ height:auto!important;
+ padding:7px 10px!important;
+ border:1px solid #454545!important;
+ border-radius:10px!important;
+ background:#202124!important;
+ color:#fff!important;
+ font:800 13px Vazirmatn,Tahoma,sans-serif!important;
+ direction:rtl!important;
+ text-align:right!important;
+}
+#gameSettingsPanel .music-track-inline,
+#gameSettingsPanel .music-track-inline[hidden]{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ gap:6px!important;
+ width:100%!important;
+ margin:0!important;
+ padding:0!important;
+ border:0!important;
+ border-radius:0!important;
+ background:transparent!important;
+}
+#gameSettingsPanel .music-picker-option{
+ width:100%!important;
+ min-width:0!important;
+ min-height:42px!important;
+ height:auto!important;
+ margin:0!important;
+ padding:7px 10px!important;
+ border:1px solid #454545!important;
+ border-radius:10px!important;
+ background:#202124!important;
+ color:#fff!important;
+ font:800 13px Vazirmatn,Tahoma,sans-serif!important;
+}
+#gameSettingsPanel .music-picker-option.active{
+ border:1px solid rgba(255,255,255,.78)!important;
+ background:rgba(155,162,170,.48)!important;
+ box-shadow:none!important;
+}
+#gameSettingsPanel .game-settings-card,
+#gameSettingsPanel .game-settings-card:has(#musicTrackPicker){
+ max-height:calc(100dvh - 20px)!important;
+ overflow-x:hidden!important;
+ overflow-y:hidden!important;
+}
+@media(max-width:560px){
+ #gameSettingsPanel .music-track-row{grid-template-columns:minmax(0,1fr) 92px!important;gap:12px!important}
+ #gameSettingsPanel .music-track-choice-column .music-track-open,
+ #gameSettingsPanel .music-picker-option{min-height:38px!important;padding:7px 10px!important;font-size:12px!important}
+}
+@media(max-height:500px){
+ #gameSettingsPanel .music-track-choice-column{gap:4px!important}
+ #gameSettingsPanel .music-track-inline{gap:4px!important}
+ #gameSettingsPanel .music-track-choice-column .music-track-open,
+ #gameSettingsPanel .music-picker-option{min-height:32px!important;padding:4px 8px!important;font-size:11px!important}
+}
 </style>
