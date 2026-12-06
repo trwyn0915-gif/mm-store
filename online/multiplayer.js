@@ -333,6 +333,22 @@ export function createRipOnline() {
     return data;
   }
 
+  async function loadMusicUnlocks() {
+    await requireVerifiedGameUser();
+    const { data, error } = await supabase.rpc("mm_get_music_unlocks");
+    if (error) throw error;
+    return data || { owned_tracks: [] };
+  }
+
+  async function buyMusicTrack(trackId) {
+    await requireVerifiedGameUser();
+    const id = String(trackId || "");
+    if (id !== "stickwar-funk") throw new Error("Unknown music track.");
+    const { data, error } = await supabase.rpc("mm_buy_music_track", { p_track_id: id });
+    if (error) throw error;
+    return data;
+  }
+
   async function loadFoodInventory() {
     await requireVerifiedGameUser();
     const { data, error } = await supabase.rpc("mm_get_food_inventory");
@@ -742,5 +758,5 @@ export function createRipOnline() {
 
   async function getActiveAuthMethod() { const { data, error } = await getSessionAfterRestore(); if (error) throw error; const user = data.session?.user; if (!user) return null; const hasGoogleIdentity = user.is_anonymous !== true && (user.app_metadata?.provider === "google" || user.identities?.some(identity => identity.provider === "google")); return hasGoogleIdentity ? "google" : "guest"; }
 
-  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await getSessionAfterRestore(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadSurvival, eatFood, loadFoodInventory, buyFood, consumeFood, attackPlayer, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await getSessionAfterRestore(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadSurvival, eatFood, loadMusicUnlocks, buyMusicTrack, loadFoodInventory, buyFood, consumeFood, attackPlayer, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
 }

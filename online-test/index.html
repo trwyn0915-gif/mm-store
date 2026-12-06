@@ -1818,6 +1818,12 @@ body.playing #survivalHud .coin-progress-track .coin-fill {
 body.playing #joystick.joy-base{width:108px!important;height:108px!important;left:27px!important;}
 body.playing #joystick #joyKnob.joy-knob{width:50px!important;height:50px!important;margin:-25px!important;}
 </style>
+<style id="mm-stickwar-music-purchase">
+.music-picker-option.music-picker-locked small{color:#ffd166!important;font-weight:950}
+.music-picker-option.music-picker-owned small{color:#86efac!important;font-weight:950}
+.music-picker-option.music-picker-locked{border-style:dashed!important;border-color:#e4b64d88!important}
+.music-picker-option:disabled{opacity:.65;cursor:wait}
+</style>
 </head>
 <body>
 
@@ -1877,7 +1883,7 @@ body.playing #joystick #joyKnob.joy-knob{width:50px!important;height:50px!import
      <div id="musicTrackPicker" class="music-track-inline" aria-label="انتخاب آهنگ بازی">
       <button type="button" class="music-picker-option" data-music-track="original"><span>موسیقی اصلی بازی</span><small>پیش‌فرض</small></button>
       <button type="button" class="music-picker-option" data-music-track="golden-brown"><span>قهوه‌ای طلایی</span><small>نسخه آهسته</small></button>
-      <button type="button" class="music-picker-option" data-music-track="stickwar-funk"><span>فانک استیک‌وار</span><small>میراث</small></button>
+      <button type="button" class="music-picker-option music-picker-locked" data-music-track="stickwar-funk"><span>فانک استیک‌وار</span><small>۳۰ سکه · خرید دائمی</small></button>
      </div>
     </div>
     <label>آهنگ پس‌زمینه</label>
@@ -3578,6 +3584,11 @@ async function connect(){
   if(attemptId!==connectionAttempt)return;
   if(!economy||typeof economy!=="object")throw new Error("Economy data was not loaded");
   applyEconomy(economy);
+  const musicUnlocks=await requiredStartup("Music unlocks loading",online.loadMusicUnlocks());
+  if(attemptId!==connectionAttempt)return;
+  ownedMusicTracks=new Set(Array.isArray(musicUnlocks?.owned_tracks)?musicUnlocks.owned_tracks:[]);
+  refreshMusicTrackButtons();
+  if(preferredMusicTrack==="stickwar-funk"&&ownedMusicTracks.has("stickwar-funk"))applyMusicTrack("stickwar-funk");
   stage="character";armCriticalWatchdog("character");
   const saved=await requiredStartup("Character loading",online.loadCharacter());
   if(attemptId!==connectionAttempt)return;setLoadingProgress(52,"اطلاعات بازیکن آماده شد...");
@@ -3689,10 +3700,26 @@ const musicTracks={
  "golden-brown":{src:"https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/b8d5d75a-f067-4429-ba90-a997026d2749.mp3"},
  "stickwar-funk":{src:"https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/9eacd5f7-3381-443f-9840-1234c4543fbd.mp3"}
 };
+let ownedMusicTracks=new Set();
+let preferredMusicTrack="original";
 let selectedMusicTrack="original";
-try{const savedTrack=localStorage.getItem("mm_world_music_track");if(savedTrack&&musicTracks[savedTrack])selectedMusicTrack=savedTrack;}catch(error){console.info("Music preference storage unavailable:",error);}
+try{const savedTrack=localStorage.getItem("mm_world_music_track");if(savedTrack&&musicTracks[savedTrack])preferredMusicTrack=savedTrack;selectedMusicTrack=preferredMusicTrack==="stickwar-funk"?"original":preferredMusicTrack;}catch(error){console.info("Music preference storage unavailable:",error);}
+function refreshMusicTrackButtons(){
+ const button=document.querySelector('[data-music-track="stickwar-funk"]');
+ if(!button)return;
+ const owned=ownedMusicTracks.has("stickwar-funk");
+ button.classList.toggle("music-picker-locked",!owned);
+ button.classList.toggle("music-picker-owned",owned);
+ const small=button.querySelector("small");
+ if(small)small.textContent=owned?"خریداری‌شده · دائمی":"۳۰ سکه · خرید دائمی";
+ button.setAttribute("aria-label",owned?"فانک استیک‌وار، خریداری‌شده و دائمی":"خرید دائمی فانک استیک‌وار، ۳۰ سکه");
+}
 function applyMusicTrack(trackId,{play=false}={}){
- const validTrack=musicTracks[trackId]?trackId:"original";
+ let validTrack=musicTracks[trackId]?trackId:"original";
+ if(validTrack==="stickwar-funk"&&!ownedMusicTracks.has("stickwar-funk")){
+  validTrack="original";
+  if(play)sayToast("برای پخش فانک استیک‌وار، اول آن را با ۳۰ سکه بخر.");
+ }
  const track=musicTracks[validTrack];selectedMusicTrack=validTrack;
  if(musicTrackSelect){
   musicTrackSelect.dataset.track=validTrack;
@@ -3737,9 +3764,32 @@ gameSettingsButton?.addEventListener("click",()=>{
 $("closeGameSettings")?.addEventListener("click",()=>{gameSettingsPanel.hidden=true;});
 gameSettingsPanel?.addEventListener("click",event=>{if(event.target===gameSettingsPanel)gameSettingsPanel.hidden=true;});
 gameMusicVolume?.addEventListener("input",event=>setGameMusicVolume(event.target.value));
-document.querySelectorAll("[data-music-track]").forEach(button=>button.addEventListener("click",()=>{
- applyMusicTrack(button.dataset.musicTrack,{play:true});
-}));
+async function handleMusicTrackChoice(button){
+ const trackId=button.dataset.musicTrack;
+ if(trackId!=="stickwar-funk"||ownedMusicTracks.has(trackId)){
+  applyMusicTrack(trackId,{play:true});
+  return;
+ }
+ if(!connected||!online){sayToast("برای خرید آهنگ ابتدا وارد دنیای آنلاین شو.");return;}
+ if(button.disabled)return;
+ button.disabled=true;
+ try{
+  sayToast("در حال خرید دائمی آهنگ...");
+  const result=await online.buyMusicTrack(trackId);
+  if(!result?.success||!Number.isSafeInteger(Number(result.balance)))throw new Error("پاسخ خرید از سرور معتبر نیست.");
+  ownedMusicTracks.add(trackId);
+  coins=Number(result.balance);
+  stats();
+  refreshMusicTrackButtons();
+  applyMusicTrack(trackId,{play:true});
+  sayToast(result.already_owned?"این آهنگ قبلاً خریداری شده؛ همیشه در دسترس توست.":"آهنگ فانک استیک‌وار برای همیشه خریداری شد!");
+ }catch(error){
+  console.warn("Music purchase rejected:",error);
+  const detail=String(error?.message||"");
+  sayToast(/Not enough coins/i.test(detail)?"برای خرید این آهنگ ۳۰ سکه لازم داری.":detail||"خرید آهنگ انجام نشد؛ دوباره تلاش کن.");
+ }finally{button.disabled=false;}
+}
+document.querySelectorAll("[data-music-track]").forEach(button=>button.addEventListener("click",()=>handleMusicTrackChoice(button)));
 
 gameEffectsVolume?.addEventListener("input",event=>window.MMSetEffectVolume?.(Number(event.target.value)/100));
 gameViewDistance?.addEventListener("input",event=>{mmCameraDistance=Number(event.target.value);});
