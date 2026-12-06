@@ -3740,7 +3740,8 @@ function applyMusicTrack(trackId,{play=false}={}){
  try{localStorage.setItem("mm_world_music_track",validTrack);}catch(error){console.info("Music preference could not be saved:",error);}
  if(play&&mmMusicVolume>0)startBackgroundMusic();
 }
-applyMusicTrack(selectedMusicTrack);
+// Keep a saved Stickwar Funk choice intact until permanent unlocks finish loading.
+if(preferredMusicTrack!=="stickwar-funk")applyMusicTrack(selectedMusicTrack);
 function startBackgroundMusic(){
  backgroundMusic.volume=mmMusicVolume;
  const playback=backgroundMusic.play();
@@ -5117,4 +5118,9 @@ body.playing #foodEatSelected img{
 @media(max-width:560px){
  #toast{width:calc(100vw - 20px)!important;min-width:0!important;max-width:calc(100vw - 20px)!important;padding:4px 12px!important;font-size:12px!important;}
 }
+</style>
+
+<style id="mm-food-button-final-right-shift-v534">
+/* Final 10px rightward adjustment from the approved screenshot position. */
+body.playing #foodEatSelected.food-eat-selected{left:calc(74.8vw + 10px)!important;right:auto!important;top:74.3dvh!important;bottom:auto!important;transform:translate(-50%,-50%)!important;}
 </style>
