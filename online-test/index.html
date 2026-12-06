@@ -2292,8 +2292,8 @@ async function loadTailorShop3D(){
   const colliderInset=.18;
   tailorShopMeshColliders3D=[{
    minX:bounds.min.x+colliderInset,maxX:bounds.max.x-colliderInset,
-   minZ:bounds.min.z+colliderInset,maxZ:bounds.max.z-colliderInset-0.5
-  }]; // Shorten the invisible collision barrier by 50 centimetres at the front.
+   minZ:bounds.min.z+colliderInset,maxZ:bounds.max.z-colliderInset-1.5
+  }]; // Shorten the invisible collision barrier by another metre at the front.
   // Trigger interaction from any side, based on distance to the shop's actual footprint.
   tailorShopInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
   shop.traverse(node=>{
@@ -3785,7 +3785,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=489",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=490",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
