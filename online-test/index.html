@@ -1866,6 +1866,7 @@ body.playing #survivalHud .coin-progress-track .coin-fill {
    <div class="game-settings-heading"><button id="closeGameSettings" type="button" aria-label="بستن">×</button><strong id="gameSettingsTitle">تنظیمات بازی</strong><span aria-hidden="true"></span></div>
    <div class="game-settings-row"><input id="gameEffectsVolume" type="range" min="0" max="100" value="38" aria-label="صدای افکت‌ها"><label for="gameEffectsVolume">صدا</label></div>
    <div class="game-settings-row"><input id="gameMusicVolume" type="range" min="0" max="100" value="15" aria-label="صدای موسیقی"><label for="gameMusicVolume">آهنگ</label></div>
+    <div class="game-settings-row music-track-row"><select id="gameMusicTrack" aria-label="انتخاب آهنگ پس‌زمینه"><option value="original">موسیقی اصلی بازی</option><option value="golden-brown">قهوه‌ای طلایی – نسخه آهسته</option><option value="stickwar-funk">فانک استیک‌وار: میراث</option></select><label for="gameMusicTrack">آهنگ پس‌زمینه</label></div>
    <div class="game-settings-row"><input id="gameViewDistance" type="range" min="8" max="20" value="12" aria-label="افق دید"><label for="gameViewDistance">افق دید</label></div>
    <div class="game-settings-id-row"><span>شناسه بازیکن</span><button id="playerIdBadge" class="player-id-badge" type="button" aria-label="کپی شناسه بازیکن" title="برای کپی شناسه لمس کن">
  <svg class="player-id-user" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4" fill="currentColor"/><path d="M3.5 21c.4-4.4 3.8-7 8.5-7s8.1 2.6 8.5 7" fill="currentColor"/></svg>
@@ -3625,24 +3626,25 @@ async function connect(){
 async function waitForStableViewport(){let lastW=0,lastH=0,stableSince=0;const began=performance.now();while(performance.now()-began<2200){const w=Math.round(window.visualViewport?.width||window.innerWidth),h=Math.round(window.visualViewport?.height||window.innerHeight);if(w===lastW&&h===lastH){if(!stableSince)stableSince=performance.now();if(performance.now()-stableSince>=350)return true;}else{lastW=w;lastH=h;stableSince=0;}await new Promise(resolve=>setTimeout(resolve,80));}return true;}
 let mmMusicVolume=.15;
 const backgroundMusic=$("backgroundMusic");
-let musicAudioContext=null,musicGainNode=null,musicSourceNode=null;
-function prepareMusicAudio(){
- if(musicGainNode)return;
- const AudioContextClass=window.AudioContext||window.webkitAudioContext;
- if(!AudioContextClass)return;
- musicAudioContext=new AudioContextClass();
- musicSourceNode=musicAudioContext.createMediaElementSource(backgroundMusic);
- musicGainNode=musicAudioContext.createGain();
- musicGainNode.gain.setValueAtTime(mmMusicVolume,musicAudioContext.currentTime);
- musicSourceNode.connect(musicGainNode);
- musicGainNode.connect(musicAudioContext.destination);
- backgroundMusic.volume=1;
+const musicTrackSelect=$("gameMusicTrack");
+const musicTracks={
+ original:{src:"./assets/music/Purrple%20Cat%20-%20Butterfly-1.mp3"},
+ "golden-brown":{src:"https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/b8d5d75a-f067-4429-ba90-a997026d2749.mp3"},
+ "stickwar-funk":{src:"https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/9eacd5f7-3381-443f-9840-1234c4543fbd.mp3"}
+};
+let selectedMusicTrack="original";
+try{const savedTrack=localStorage.getItem("mm_world_music_track");if(savedTrack&&musicTracks[savedTrack])selectedMusicTrack=savedTrack;}catch(error){console.info("Music preference storage unavailable:",error);}
+function applyMusicTrack(trackId,{play=false}={}){
+ const validTrack=musicTracks[trackId]?trackId:"original";
+ const track=musicTracks[validTrack];selectedMusicTrack=validTrack;
+ if(musicTrackSelect)musicTrackSelect.value=validTrack;
+ if(backgroundMusic.getAttribute("src")!==track.src){backgroundMusic.pause();backgroundMusic.setAttribute("src",track.src);backgroundMusic.load();}
+ try{localStorage.setItem("mm_world_music_track",validTrack);}catch(error){console.info("Music preference could not be saved:",error);}
+ if(play&&connected&&mmMusicVolume>0)startBackgroundMusic();
 }
+applyMusicTrack(selectedMusicTrack);
 function startBackgroundMusic(){
- try{
-  prepareMusicAudio();
-  if(musicAudioContext?.state==="suspended")musicAudioContext.resume().catch(error=>console.info("Music audio context could not resume:",error));
- }catch(error){console.warn("Web Audio volume control unavailable:",error);backgroundMusic.volume=0.05;}
+ backgroundMusic.volume=mmMusicVolume;
  backgroundMusic.play().catch(error=>console.info("Background music could not start:",error));
 }
 const gameSettingsButton=$("gameSettingsButton");
@@ -3650,8 +3652,7 @@ const gameSettingsPanel=$("gameSettingsPanel");
 const gameMusicVolume=$("gameMusicVolume"),gameEffectsVolume=$("gameEffectsVolume"),gameViewDistance=$("gameViewDistance");
 function setGameMusicVolume(value){
  const volume=Math.max(0,Math.min(1,Number(value)/100));mmMusicVolume=volume;
- if(musicGainNode&&musicAudioContext)musicGainNode.gain.setTargetAtTime(volume,musicAudioContext.currentTime,.04);
- else backgroundMusic.volume=volume;
+ backgroundMusic.volume=volume;
  if(volume>0&&backgroundMusic.paused&&connected)startBackgroundMusic();
  if(volume===0)backgroundMusic.pause();
 }
@@ -3665,6 +3666,7 @@ gameSettingsButton?.addEventListener("click",()=>{
  gameSettingsPanel.hidden=!gameSettingsPanel.hidden;
  if(!gameSettingsPanel.hidden){
   gameMusicVolume.value=String(Math.round(mmMusicVolume*100));
+  if(musicTrackSelect)musicTrackSelect.value=selectedMusicTrack;
   gameEffectsVolume.value=String(Math.round((window.MMGetEffectVolume?.()??.38)*100));
   gameViewDistance.value=String(Math.round(mmCameraDistance));
   [gameMusicVolume,gameEffectsVolume,gameViewDistance].forEach(syncGameSettingsRangeFill);
@@ -3673,6 +3675,7 @@ gameSettingsButton?.addEventListener("click",()=>{
 $("closeGameSettings")?.addEventListener("click",()=>{gameSettingsPanel.hidden=true;});
 gameSettingsPanel?.addEventListener("click",event=>{if(event.target===gameSettingsPanel)gameSettingsPanel.hidden=true;});
 gameMusicVolume?.addEventListener("input",event=>setGameMusicVolume(event.target.value));
+ musicTrackSelect?.addEventListener("change",event=>applyMusicTrack(event.target.value,{play:connected}));
 gameEffectsVolume?.addEventListener("input",event=>window.MMSetEffectVolume?.(Number(event.target.value)/100));
 gameViewDistance?.addEventListener("input",event=>{mmCameraDistance=Number(event.target.value);});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&gameSettingsPanel&&!gameSettingsPanel.hidden)gameSettingsPanel.hidden=true;});
@@ -4615,6 +4618,13 @@ body.playing .combat-controls .food-action{display:none!important}
 @media(max-width:420px){.food-inventory-bar{gap:5px}.food-inventory-slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px}.food-slot{width:clamp(45px,15vw,56px);height:56px}.food-eat-selected{width:48px;height:48px}.food-shop-items{grid-template-columns:1fr}.food-shop-dialog{padding:10px}}
 </style>
 
+
+<style id="mm-music-track-settings">
+ #gameSettingsPanel .music-track-row{direction:ltr!important;grid-template-columns:minmax(0,1fr) 130px!important;margin-bottom:16px!important}
+ #gameSettingsPanel .music-track-row select{width:100%!important;min-width:0!important;height:42px!important;padding:7px 10px!important;border:1px solid #454545!important;border-radius:10px!important;background:#202124!important;color:#fff!important;font:800 13px Vazirmatn,Tahoma,sans-serif!important;direction:rtl!important}
+ @media(max-width:560px){#gameSettingsPanel .music-track-row{grid-template-columns:minmax(0,1fr) 92px!important;gap:12px!important;margin-bottom:12px!important}#gameSettingsPanel .music-track-row select{height:38px!important;font-size:12px!important}}
+ @media(max-height:500px){#gameSettingsPanel .music-track-row{margin-bottom:7px!important}#gameSettingsPanel .music-track-row select{height:32px!important}}
+</style>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
