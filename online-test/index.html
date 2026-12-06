@@ -2869,18 +2869,21 @@ function playCombatSound(kind){
 function sayToast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2100);}
 
 const FOOD_ITEMS=[
- {id:"bread",name:"نان",icon:"./assets/food-bread.svg",price:12},
- {id:"apple",name:"سیب",icon:"./assets/food-apple.svg",price:8},
- {id:"cheese",name:"پنیر",icon:"./assets/food-cheese.svg",price:18},
- {id:"roast_chicken",name:"مرغ بریان",icon:"./assets/food-roast-chicken.svg",price:35},
- {id:"carrot",name:"هویج",icon:"./assets/food-carrot.svg",price:7},
- {id:"fish",name:"ماهی",icon:"./assets/food-fish.svg",price:28},
- {id:"berries",name:"توت",icon:"./assets/food-berries.svg",price:10},
- {id:"soup",name:"سوپ",icon:"./assets/food-soup.svg",price:30}
+ {id:"bread",name:"نان",spriteIndex:0,price:12},
+ {id:"apple",name:"سیب",spriteIndex:1,price:8},
+ {id:"cheese",name:"پنیر",spriteIndex:2,price:18},
+ {id:"roast_chicken",name:"مرغ بریان",spriteIndex:3,price:35},
+ {id:"carrot",name:"هویج",spriteIndex:4,price:7},
+ {id:"fish",name:"ماهی",spriteIndex:5,price:28},
+ {id:"berries",name:"توت",spriteIndex:6,price:10},
+ {id:"soup",name:"سوپ",spriteIndex:7,price:30}
 ];
 let foodInventory=Array.from({length:10},(_,slot)=>({slot,item_id:null,quantity:0}));
 let selectedFoodSlot=0,foodPurchaseInFlight=false,foodUseInFlight=false;
 const foodItemById=Object.fromEntries(FOOD_ITEMS.map(item=>[item.id,item]));
+function foodSpritePosition(item){return ((item.spriteIndex%4)*100/3)+"% "+(Math.floor(item.spriteIndex/4)*100)+"%";}
+function foodSpriteMarkup(item,className){return '<span class="'+className+' food-icon-sprite" style="background-position:'+foodSpritePosition(item)+'" aria-hidden="true"></span>';}
+
 const foodNumber=value=>new Intl.NumberFormat("fa-IR").format(Number(value)||0);
 function setFoodInventory(raw){
  const rows=Array.isArray(raw?.slots)?raw.slots:[];
@@ -2903,9 +2906,7 @@ function renderFoodInventory(){
   button.classList.toggle("selected",slot===selectedFoodSlot);
   button.classList.toggle("occupied",!!item&&entry.quantity>0);
   button.setAttribute("aria-label",item?("خانه "+(slot+1)+"، "+item.name+"، "+entry.quantity+" عدد"):"خانه خالی "+(slot+1));
-  button.innerHTML=item&&entry.quantity>0&&item.icon
-   ?'<img class="food-slot-icon" src="'+item.icon+'" alt="" draggable="false">'
-   :'';
+  button.innerHTML=item&&entry.quantity>0?foodSpriteMarkup(item,"food-slot-icon"):"";
  });
  const selected=foodInventory[selectedFoodSlot],hasFood=!!selected?.item_id&&selected.quantity>0;
  const useButton=$("foodEatSelected");
@@ -2923,7 +2924,7 @@ async function refreshFoodInventory(){
 function renderFoodShop(){
  const grid=$("foodShopItems");
  if(!grid)return;
- grid.innerHTML=FOOD_ITEMS.map(item=>'<article class="food-shop-card"><img class="food-shop-icon" src="'+item.icon+'" alt="'+item.name+'" draggable="false"><div class="food-shop-copy"><b>'+item.name+'</b><small>'+foodNumber(item.price)+' سکه</small></div><button type="button" data-buy-food="'+item.id+'">خرید</button></article>').join("");
+ grid.innerHTML=FOOD_ITEMS.map(item=>'<article class="food-shop-card">'+foodSpriteMarkup(item,"food-shop-icon")+'<div class="food-shop-copy"><b>'+item.name+'</b><small>'+foodNumber(item.price)+' سکه</small></div><button type="button" data-buy-food="'+item.id+'">خرید</button></article>').join("");
  if($("foodShopBalance"))$("foodShopBalance").textContent=foodNumber(coins);
 }
 async function openFoodShop(){
@@ -4728,3 +4729,9 @@ body.playing .side-controls{gap:5px!important}
  font-weight:900!important;
  line-height:1!important;
 }
+
+<style id="mm-user-food-sprites-v507">
+.food-icon-sprite{display:block;flex:none;background-image:url("./assets/food-icons-user-atlas.png?v=507");background-size:400% 200%;background-repeat:no-repeat;image-rendering:pixelated;}
+.food-slot-icon{width:100%;height:100%;object-fit:contain;}
+.food-shop-icon{width:48px;height:48px;}
+</style>
