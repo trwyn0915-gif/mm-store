@@ -348,7 +348,8 @@ export function createRipOnline() {
     if (channel && data?.success) {
       channel.send({ type: "broadcast", event: "combat_hit", payload: {
         room_id: currentRoom, attacker_id: currentUser.id, target_id: target,
-        target_health: Number(data.target_health), target_dead: data.target_dead === true,
+        target_health: Number(data.target_health), target_max_health: Number(data.target_max_health),
+        target_dead: data.target_dead === true,
         coin_loss: Number(data.coin_loss || 0), attacker_balance: Number(data.attacker_balance || 0),
         event_id: crypto.randomUUID(), created_at: new Date(Date.now() + serverClockOffsetMs).toISOString()
       }}).catch(error => console.warn("Combat feedback broadcast failed:", error));
