@@ -5086,3 +5086,35 @@ body.playing #foodEatSelected[hidden]{display:none!important;}
  body.playing #foodEatSelected img{width:48px!important;height:48px!important;}
 }
 </style>
+
+<style id="mm-controls-position-toast-ref-v532">
+/* Match the eat control to the red target in the supplied gameplay screenshot. */
+body.playing #foodEatSelected.food-eat-selected{
+ position:fixed!important;
+ left:74.8vw!important;right:auto!important;
+ top:74.3dvh!important;bottom:auto!important;
+ transform:translate(-50%,-50%)!important;
+}
+body.playing #foodEatSelected img{
+ transform:translate(3px,-4px)!important;
+}
+/* Slimmer, longer top notification with the game's Vazirmatn font and translucent dark backing. */
+#toast{
+ box-sizing:border-box!important;
+ width:min(660px,calc(100vw - 24px))!important;
+ min-width:min(340px,calc(100vw - 24px))!important;
+ max-width:calc(100vw - 24px)!important;
+ padding:4px 18px 5px!important;
+ min-height:0!important;height:auto!important;
+ background:rgba(8,12,18,.58)!important;
+ color:#fff!important;
+ border:0!important;border-radius:0!important;
+ font-family:Vazirmatn,Tahoma,sans-serif!important;
+ font-size:13px!important;font-weight:800!important;
+ line-height:1.35!important;
+ white-space:normal!important;
+}
+@media(max-width:560px){
+ #toast{width:calc(100vw - 20px)!important;min-width:0!important;max-width:calc(100vw - 20px)!important;padding:4px 12px!important;font-size:12px!important;}
+}
+</style>
