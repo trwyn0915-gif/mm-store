@@ -4584,7 +4584,7 @@ body.playing #survivalHud #coinTrack .coin-fill {
 .food-inventory-bar{position:fixed;z-index:6100;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px;direction:ltr;pointer-events:none}
 .food-inventory-bar[hidden]{display:none!important}
 .food-inventory-slots{display:grid;grid-template-columns:repeat(5,minmax(38px,50px));gap:4px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto}
-.food-slot{position:relative;display:flex;align-items:center;justify-content:center;width:clamp(38px,10.5vw,50px);height:clamp(40px,11vw,52px);padding:2px;border:1px solid rgba(255,255,255,.42);border-radius:5px;background:rgba(125,132,140,.42);color:#fff;touch-action:manipulation;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.food-slot{position:relative;display:flex;align-items:center;justify-content:center;width:clamp(38px,10.5vw,50px);height:clamp(38px,10.5vw,50px);aspect-ratio:1/1;padding:2px;border:1px solid rgba(255,255,255,.42);border-radius:9px;background:rgba(125,132,140,.42);color:#fff;touch-action:manipulation;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .food-slot.selected{border:1px solid rgba(255,255,255,.78);box-shadow:none;background:rgba(155,162,170,.48)}
 .food-slot-icon{width:30px;height:30px;background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:none}
 .food-shop-icon{width:48px;height:48px;background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:drop-shadow(0 2px 3px #0008)}
@@ -4608,7 +4608,7 @@ body.playing #survivalHud #coinTrack .coin-fill {
 .food-shop-card button:disabled{opacity:.55}
 .food-shop-note{margin:12px 2px 0;color:#d6c19b;font-size:12px;text-align:center}
 body.playing .combat-controls .food-action{display:none!important}
-@media(max-width:420px){.food-inventory-bar{gap:5px}.food-inventory-slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:0}.food-slot{width:clamp(38px,10.5vw,50px);height:clamp(40px,11vw,52px)}.food-eat-selected{width:48px;height:48px}.food-shop-items{grid-template-columns:1fr}.food-shop-dialog{padding:10px}}
+@media(max-width:420px){.food-inventory-bar{gap:5px}.food-inventory-slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:0}.food-slot{width:clamp(38px,10.5vw,50px);height:clamp(38px,10.5vw,50px);aspect-ratio:1/1;border-radius:9px}.food-eat-selected{width:48px;height:48px}.food-shop-items{grid-template-columns:1fr}.food-shop-dialog{padding:10px}}
 </style>
 
 
