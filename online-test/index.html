@@ -2385,7 +2385,7 @@ async function loadGroceryShop3D(){
 loadGroceryShop3D();
 const pendingRemoteTyping=new Map();
 let clockWarningDismissed=false;
-function showClockWarning(){if(clockWarningDismissed)return;const box=$("clockWarning");if(box)box.hidden=false;}
+function showClockWarning(){if(clockWarningDismissed)return;const toast=$("toast");if(!toast)return;toast.textContent="ساعت یا تاریخ دستگاه با زمان سرور بازی هماهنگ نیست؛ تاریخ و ساعت را روی حالت خودکار قرار بده.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),4800);}
 $("dismissClockWarning").addEventListener("click",()=>{$("clockWarning").hidden=true;clockWarningDismissed=true;});
 const randomCharacter=()=>CHARACTER_IDS[Math.floor(Math.random()*CHARACTER_IDS.length)];
 function loadCharacterModel(characterId){
@@ -4855,9 +4855,9 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.4
 }
 </style>
 
-<style id="mm-toast-top-slide-v525">
+<style id="mm-toast-top-slide-v526">
 /* Mirror the sample's edge-clipped banner at the top; retain the original toast show/hide timing. */
-body.playing #toast{
+#toast{
  position:fixed!important;
  top:-23px!important;
  left:0!important;
@@ -4889,12 +4889,12 @@ body.playing #toast{
  pointer-events:none!important;
  z-index:9999!important;
 }
-body.playing #toast.show{
+#toast.show{
  opacity:1!important;
  transform:translate3d(0,0,0)!important;
 }
 @media(prefers-reduced-motion:reduce){
- body.playing #toast{transition:opacity .18s ease!important;}
+ #toast{transition:opacity .18s ease!important;}
 }
 </style>
 </body></html>
