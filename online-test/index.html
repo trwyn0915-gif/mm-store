@@ -3308,7 +3308,6 @@ dustCtx3D.fillStyle=dustGradient3D;dustCtx3D.fillRect(0,0,64,64);
 const dustTexture3D=new THREE.CanvasTexture(dustCanvas3D);
 const dustRoadBounds3D={minX:-255,maxX:255,minZ:-35.95,maxZ:-8.05};
 function updateDustEffects3D(dt){
- const now=performance.now();
  for(const record of avatarRecords.values()){
   if(!record?.group)continue;
   const pos=record.group.position;
@@ -3316,17 +3315,17 @@ function updateDustEffects3D(dt){
   const onDirtRoad=pos.x>=dustRoadBounds3D.minX&&pos.x<=dustRoadBounds3D.maxX&&pos.z>=dustRoadBounds3D.minZ&&pos.z<=dustRoadBounds3D.maxZ;
   record.dustParticles3D ||= [];
   record.dustSpawnTimer3D=(record.dustSpawnTimer3D||0)+dt;
-  if(isMoving&&onDirtRoad&&record.dustSpawnTimer3D>=.085){
+  if(isMoving&&onDirtRoad&&record.dustSpawnTimer3D>=.055){
    record.dustSpawnTimer3D=0;
    const yaw=record.group.rotation.y;
-   const puff=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTexture3D,color:0xffffff,transparent:true,opacity:.48,depthWrite:false,depthTest:true}));
-   const spread=(Math.random()-.5)*.62;
-   puff.position.set(pos.x-Math.sin(yaw)*.52+Math.cos(yaw)*spread,.035+Math.random()*.08,pos.z-Math.cos(yaw)*.52-Math.sin(yaw)*spread);
-   const size=.32+Math.random()*.28;puff.scale.set(size,size,1);
-   puff.userData.life=.62+Math.random()*.35;puff.userData.maxLife=puff.userData.life;
-   puff.userData.vx=(Math.random()-.5)*.48-Math.sin(yaw)*.12;
-   puff.userData.vy=.28+Math.random()*.35;
-   puff.userData.vz=(Math.random()-.5)*.48-Math.cos(yaw)*.12;
+   const puff=new THREE.Sprite(new THREE.SpriteMaterial({map:dustTexture3D,color:0xffffff,transparent:true,opacity:.58,depthWrite:false,depthTest:true}));
+   const spread=(Math.random()-.5)*.92;
+   puff.position.set(pos.x-Math.sin(yaw)*.58+Math.cos(yaw)*spread,.035+Math.random()*.09,pos.z-Math.cos(yaw)*.58-Math.sin(yaw)*spread);
+   const size=.52+Math.random()*.42;puff.scale.set(size,size,1);
+   puff.userData.life=.82+Math.random()*.42;puff.userData.maxLife=puff.userData.life;
+   puff.userData.vx=(Math.random()-.5)*.58-Math.sin(yaw)*.14;
+   puff.userData.vy=.34+Math.random()*.45;
+   puff.userData.vz=(Math.random()-.5)*.58-Math.cos(yaw)*.14;
    scene3D.add(puff);record.dustParticles3D.push(puff);
   }
   for(let n=record.dustParticles3D.length-1;n>=0;n--){
@@ -3336,8 +3335,8 @@ function updateDustEffects3D(dt){
    }
    puff.position.x+=puff.userData.vx*dt;puff.position.y+=puff.userData.vy*dt;puff.position.z+=puff.userData.vz*dt;
    const life=puff.userData.life/puff.userData.maxLife;
-   puff.material.opacity=.48*life;
-   const scale=1+(1-life)*.8;puff.scale.setScalar((.32+(.62-life)*.18)*scale);
+   puff.material.opacity=.58*life;
+   const scale=1+(1-life)*.85;puff.scale.setScalar((.48+(.62-life)*.24)*scale);
   }
  }
 }
@@ -4728,6 +4727,65 @@ body.playing #gameSettingsButton svg{
 body.playing .side-controls{gap:5px!important}
 </style>
 
+
+<style id="mm-settings-music-picker-layout-v512">
+/* Keep the music choices inside the settings dialog and make all three equal vertical cards. */
+body.playing:has(#gameSettingsPanel:not([hidden])) #foodInventoryBar,
+body.playing:has(#gameSettingsPanel:not([hidden])) #foodEatSelected{
+ display:none!important;
+}
+body.playing .game-settings-panel{z-index:30000!important}
+.game-settings-card{
+ width:min(600px,calc(100vw - 28px))!important;
+ max-height:calc(100dvh - 24px)!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ overscroll-behavior:contain!important;
+}
+.game-settings-card:has(#musicTrackPicker:not([hidden])){
+ width:min(620px,calc(100vw - 24px))!important;
+ max-height:calc(100dvh - 20px)!important;
+}
+#gameSettingsPanel .music-track-inline{
+ display:grid!important;
+ grid-template-columns:minmax(0,1fr)!important;
+ gap:8px!important;
+ margin:10px 0 16px!important;
+ padding:8px!important;
+ border:1px solid #ffffff25!important;
+ border-radius:13px!important;
+ background:#080b10!important;
+}
+#gameSettingsPanel .music-track-inline[hidden]{display:none!important}
+#gameSettingsPanel .music-picker-option{
+ display:flex!important;
+ width:100%!important;
+ min-height:58px!important;
+ height:58px!important;
+ box-sizing:border-box!important;
+ align-items:center!important;
+ justify-content:space-between!important;
+ gap:12px!important;
+ margin:0!important;
+ padding:10px 16px!important;
+ border:1px solid #ffffff35!important;
+ border-radius:12px!important;
+ background:#ffffff0b!important;
+ color:#fff!important;
+ direction:rtl!important;
+ text-align:right!important;
+ font:800 14px Vazirmatn,Tahoma,sans-serif!important;
+}
+#gameSettingsPanel .music-picker-option small{color:#d9b66f!important;font-size:12px!important}
+#gameSettingsPanel .music-picker-option.active{
+ border:2px solid #e3bd69!important;
+ background:#9c742c35!important;
+ box-shadow:inset 0 0 0 1px #e3bd6930!important;
+}
+@media(max-height:500px){
+ #gameSettingsPanel .music-picker-option{min-height:44px!important;height:44px!important;padding:7px 12px!important}
+ #gameSettingsPanel .music-track-inline{gap:6px!important;margin:7px 0 9px!important;padding:6px!important}
+}
+</style>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
