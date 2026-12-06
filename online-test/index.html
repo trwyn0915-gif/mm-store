@@ -1905,7 +1905,7 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.3
   </section>
  </div>
  <div id="combatControls" class="combat-controls" hidden>
-  <button id="eatFood" type="button" class="survival-action food-action" aria-label="خوردن غذا" disabled><img src="./assets/mm-eat-food-pixel.png?v=519" alt="" aria-hidden="true"><span>غذا</span><small id="foodCount">۵</small></button>
+  <button id="eatFood" type="button" class="survival-action food-action" aria-label="خوردن غذا" disabled><img src="./assets/mm-eat-user-exact.png?v=530" alt="" aria-hidden="true"><span>غذا</span><small id="foodCount">۵</small></button>
   <button id="attackPlayer" type="button" class="survival-action attack-action" aria-label="ضربه به بازیکن نزدیک" disabled hidden><img src="./assets/mm-punch-fist-v2.svg?v=492" alt="" aria-hidden="true"></button>
  </div>
 </div>
@@ -5057,4 +5057,32 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.4
 #gameSettingsPanel .game-settings-card{height:auto!important;min-height:0!important;overflow:hidden!important}
 @media(max-width:560px){#gameSettingsPanel .music-picker-option{min-height:46px!important;height:46px!important;padding:7px 10px!important;font-size:15px!important}#gameSettingsPanel .music-picker-option small{font-size:13px!important}}
 @media(max-height:500px){#gameSettingsPanel .music-picker-option{min-height:38px!important;height:38px!important;padding:5px 9px!important;font-size:13px!important}#gameSettingsPanel .music-picker-option small{font-size:12px!important}}
+</style>
+
+<style id="mm-food-eat-final-user-design-v530">
+/* Final override after all legacy styles: uploaded exact art, charcoal translucent button, plain gray border. */
+body.playing #foodEatSelected.food-eat-selected{
+ position:fixed!important;z-index:680!important;
+ right:max(18px,env(safe-area-inset-right))!important;left:auto!important;
+ bottom:max(18px,env(safe-area-inset-bottom))!important;top:auto!important;
+ transform:none!important;width:72px!important;height:72px!important;
+ display:grid!important;place-items:center!important;padding:6px!important;
+ border:2px solid #858b92!important;border-radius:50%!important;
+ background:rgba(0,0,0,.62)!important;
+ box-shadow:none!important;outline:0!important;filter:none!important;
+}
+body.playing #foodEatSelected.food-eat-selected:focus,
+body.playing #foodEatSelected.food-eat-selected:focus-visible{
+ outline:0!important;box-shadow:none!important;
+}
+body.playing #foodEatSelected img{
+ display:block!important;width:54px!important;height:54px!important;
+ object-fit:contain!important;image-rendering:auto!important;
+ filter:none!important;
+}
+body.playing #foodEatSelected[hidden]{display:none!important;}
+@media(max-width:560px){
+ body.playing #foodEatSelected.food-eat-selected{width:64px!important;height:64px!important;padding:5px!important;}
+ body.playing #foodEatSelected img{width:48px!important;height:48px!important;}
+}
 </style>
