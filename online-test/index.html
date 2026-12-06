@@ -4652,6 +4652,46 @@ body.playing .combat-controls .food-action{display:none!important}
  .music-picker-option small{color:#d9b66f}
  .music-picker-option.active{border-color:#e3bd69;background:#9c742c35}
 </style>
+<style id="mm-final-inventory-and-side-buttons-v506">
+/* Inventory: larger rounded slots, still fitting all ten across narrow phones. */
+body.playing #foodInventoryBar .food-inventory-slots{
+  grid-template-columns:repeat(10,minmax(0,1fr))!important;
+  gap:2px!important;
+}
+body.playing #foodInventoryBar .food-slot{
+  width:min(45px,8.8vw)!important;
+  height:min(45px,8.8vw)!important;
+  min-width:0!important;
+  aspect-ratio:1/1!important;
+  border-radius:9px!important;
+}
+@media(max-width:420px){
+ body.playing #foodInventoryBar .food-inventory-slots{gap:2px!important}
+ body.playing #foodInventoryBar .food-slot{
+  width:min(45px,8.8vw)!important;height:min(45px,8.8vw)!important;
+ }
+}
+/* Chat and settings launchers: reduce both button and supplied icon by 20px. */
+body.playing #gamebox #chatToggle.icon-chat-button,
+body.playing .side-controls #quickChat.icon-chat-button,
+body.playing .side-controls #gameSettingsButton,
+body.playing #gameSettingsButton{
+ width:40px!important;height:40px!important;
+ min-width:40px!important;min-height:40px!important;
+ flex:0 0 40px!important;
+ padding:2px!important;border-radius:11px!important;
+}
+body.playing #gamebox #chatToggle.icon-chat-button img,
+body.playing .side-controls #quickChat.icon-chat-button img,
+body.playing .side-controls #gameSettingsButton img,
+body.playing #gameSettingsButton img,
+body.playing #gameSettingsButton svg{
+ width:35px!important;height:35px!important;max-width:35px!important;max-height:35px!important;
+ object-fit:contain!important;
+}
+body.playing .side-controls{gap:5px!important}
+</style>
+
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
