@@ -2860,15 +2860,16 @@ function playCombatSound(kind){
 }
 function sayToast(t){$("toast").textContent=t;$("toast").classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").classList.remove("show"),2100);}
 
+const FOOD_ATLAS="./assets/mm-food-atlas.webp";
 const FOOD_ITEMS=[
- {id:"bread",name:"نان",glyph:"ن",icon:"./assets/food-bread.svg",price:12},
- {id:"apple",name:"سیب",glyph:"س",icon:"./assets/food-apple.svg",price:8},
- {id:"cheese",name:"پنیر",glyph:"پ",icon:"./assets/food-cheese.svg",price:18},
- {id:"roast_chicken",name:"مرغ بریان",glyph:"م",icon:"./assets/food-roast-chicken.svg",price:35},
- {id:"carrot",name:"هویج",glyph:"ه",icon:"./assets/food-carrot.svg",price:7},
- {id:"fish",name:"ماهی",glyph:"ما",icon:"./assets/food-fish.svg",price:28},
- {id:"berries",name:"توت",glyph:"ت",icon:"./assets/food-berries.svg",price:10},
- {id:"soup",name:"سوپ",glyph:"ش",icon:"./assets/food-soup.svg",price:30}
+ {id:"bread",name:"نان",glyph:"ن",icon:FOOD_ATLAS,iconPos:"0% 0%",price:12},
+ {id:"apple",name:"سیب",glyph:"س",icon:FOOD_ATLAS,iconPos:"33.333% 0%",price:8},
+ {id:"cheese",name:"پنیر",glyph:"پ",icon:FOOD_ATLAS,iconPos:"66.667% 0%",price:18},
+ {id:"roast_chicken",name:"مرغ بریان",glyph:"م",icon:FOOD_ATLAS,iconPos:"100% 0%",price:35},
+ {id:"carrot",name:"هویج",glyph:"ه",icon:FOOD_ATLAS,iconPos:"0% 100%",price:7},
+ {id:"fish",name:"ماهی",glyph:"ما",icon:FOOD_ATLAS,iconPos:"33.333% 100%",price:28},
+ {id:"berries",name:"توت",glyph:"ت",icon:FOOD_ATLAS,iconPos:"66.667% 100%",price:10},
+ {id:"soup",name:"سوپ",glyph:"ش",icon:FOOD_ATLAS,iconPos:"100% 100%",price:30}
 ];
 let foodInventory=Array.from({length:5},(_,slot)=>({slot,item_id:null,quantity:0}));
 let selectedFoodSlot=0,foodPurchaseInFlight=false,foodUseInFlight=false;
@@ -2896,10 +2897,10 @@ function renderFoodInventory(){
   button.classList.toggle("occupied",!!item&&entry.quantity>0);
   button.setAttribute("aria-label",item?("خانه "+(slot+1)+"، "+item.name+"، "+entry.quantity+" عدد"):"خانه خالی "+(slot+1));
   button.innerHTML=item&&entry.quantity>0
-   ?(item.icon?'<img class="food-slot-icon" alt="">':'<span class="food-slot-glyph"></span>')+'<b class="food-slot-name"></b><small class="food-slot-count"></small>'
+   ?(item.icon?'<div class="food-slot-icon" aria-hidden="true" style="background-position:'+item.iconPos+'"></div>':'<span class="food-slot-glyph"></span>')+'<b class="food-slot-name"></b><small class="food-slot-count"></small>'
    :'<span class="food-slot-empty">+</span><small class="food-slot-index"></small>';
   if(item&&entry.quantity>0){
-   if(item.icon)button.querySelector(".food-slot-icon").src=item.icon;
+   if(item.icon)button.querySelector(".food-slot-icon").style.backgroundImage='url("'+item.icon+'")';
    else button.querySelector(".food-slot-glyph").textContent=item.glyph;
    button.querySelector(".food-slot-name").textContent=item.name;
    button.querySelector(".food-slot-count").textContent=foodNumber(entry.quantity);
@@ -2921,7 +2922,7 @@ async function refreshFoodInventory(){
 function renderFoodShop(){
  const grid=$("foodShopItems");
  if(!grid)return;
- grid.innerHTML=FOOD_ITEMS.map(item=>'<article class="food-shop-card">'+(item.icon?'<img class="food-shop-icon" src="'+item.icon+'" alt="">':'<div class="food-shop-glyph">'+item.glyph+'</div>')+'<div class="food-shop-copy"><b>'+item.name+'</b><small>'+foodNumber(item.price)+' سکه</small></div><button type="button" data-buy-food="'+item.id+'">خرید</button></article>').join("");
+ grid.innerHTML=FOOD_ITEMS.map(item=>'<article class="food-shop-card">'+(item.icon?'<div class="food-shop-icon" role="img" aria-label="'+item.name+'" style="background-image:url('+item.icon+');background-position:'+item.iconPos+'"></div>':'<div class="food-shop-glyph">'+item.glyph+'</div>')+'<div class="food-shop-copy"><b>'+item.name+'</b><small>'+foodNumber(item.price)+' سکه</small></div><button type="button" data-buy-food="'+item.id+'">خرید</button></article>').join("");
  if($("foodShopBalance"))$("foodShopBalance").textContent=foodNumber(coins);
 }
 async function openFoodShop(){
@@ -4592,8 +4593,8 @@ body.playing #survivalHud #coinTrack .coin-fill {
 .food-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:clamp(48px,13vw,64px);height:clamp(55px,14vw,68px);padding:3px;border:2px solid #786344;border-radius:8px;background:linear-gradient(145deg,#54412a,#21190f);color:#fff4d8;touch-action:manipulation}
 .food-slot.selected{border:3px double #ffe58a;box-shadow:0 0 0 2px #f4c85a88,inset 0 0 0 2px #fff3b1}
 .food-slot-glyph{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#f1d59a;color:#40270e;font-size:13px;font-weight:1000}
-.food-slot-icon{width:31px;height:31px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 1px 2px #0008)}
-.food-shop-icon{width:48px;height:48px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 2px 3px #0008)}
+.food-slot-icon{width:31px;height:31px;background-image:url("./assets/mm-food-atlas.webp");background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:drop-shadow(0 1px 2px #0008)}
+.food-shop-icon{width:48px;height:48px;background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:drop-shadow(0 2px 3px #0008)}
 .food-slot-name{max-width:100%;font-size:10px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .food-slot-count{position:absolute;right:3px;top:2px;min-width:17px;padding:1px 3px;border-radius:7px;background:#111;color:#fff;font-size:10px;font-weight:950}
 .food-slot-empty{font-size:23px;color:#b9a17c;line-height:1}
