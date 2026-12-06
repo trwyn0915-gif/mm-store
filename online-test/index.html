@@ -1866,13 +1866,21 @@ body.playing #survivalHud .coin-progress-track .coin-fill {
    <div class="game-settings-heading"><button id="closeGameSettings" type="button" aria-label="بستن">×</button><strong id="gameSettingsTitle">تنظیمات بازی</strong><span aria-hidden="true"></span></div>
    <div class="game-settings-row"><input id="gameEffectsVolume" type="range" min="0" max="100" value="38" aria-label="صدای افکت‌ها"><label for="gameEffectsVolume">صدا</label></div>
    <div class="game-settings-row"><input id="gameMusicVolume" type="range" min="0" max="100" value="15" aria-label="صدای موسیقی"><label for="gameMusicVolume">آهنگ</label></div>
-    <div class="game-settings-row music-track-row"><select id="gameMusicTrack" aria-label="انتخاب آهنگ پس‌زمینه"><option value="original">موسیقی اصلی بازی</option><option value="golden-brown">قهوه‌ای طلایی – نسخه آهسته</option><option value="stickwar-funk">فانک استیک‌وار: میراث</option></select><label for="gameMusicTrack">آهنگ پس‌زمینه</label></div>
+    <div class="game-settings-row music-track-row"><button id="gameMusicTrack" type="button" class="music-track-open" aria-label="باز کردن انتخاب آهنگ">موسیقی اصلی بازی</button><label for="gameMusicTrack">آهنگ پس‌زمینه</label></div>
    <div class="game-settings-row"><input id="gameViewDistance" type="range" min="8" max="20" value="12" aria-label="افق دید"><label for="gameViewDistance">افق دید</label></div>
    <div class="game-settings-id-row"><span>شناسه بازیکن</span><button id="playerIdBadge" class="player-id-badge" type="button" aria-label="کپی شناسه بازیکن" title="برای کپی شناسه لمس کن">
  <svg class="player-id-user" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4" fill="currentColor"/><path d="M3.5 21c.4-4.4 3.8-7 8.5-7s8.1 2.6 8.5 7" fill="currentColor"/></svg>
  <span id="playerIdText" class="player-id-value">MM-00000000</span>
  <svg class="player-id-copy" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="7" width="12" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
 </button></div>
+  </section>
+ </div>
+ <div id="musicTrackPicker" class="music-picker-overlay" hidden>
+  <section class="music-picker-dialog" role="dialog" aria-modal="true" aria-labelledby="musicPickerTitle">
+   <header><strong id="musicPickerTitle">انتخاب آهنگ بازی</strong><button type="button" id="closeMusicPicker" aria-label="بستن">×</button></header>
+   <button type="button" class="music-picker-option" data-music-track="original"><span>موسیقی اصلی بازی</span><small>پیش‌فرض</small></button>
+   <button type="button" class="music-picker-option" data-music-track="golden-brown"><span>قهوه‌ای طلایی</span><small>نسخه آهسته</small></button>
+   <button type="button" class="music-picker-option" data-music-track="stickwar-funk"><span>فانک استیک‌وار</span><small>میراث</small></button>
   </section>
  </div>
  <div id="combatControls" class="combat-controls" hidden>
@@ -2348,15 +2356,15 @@ async function loadGroceryShop3D(){
   const tailorCenter=tailorBounds.getCenter(new THREE.Vector3());
   const desiredCenterX=tailorBounds.max.x+shopSize.x/2+.08;
   shop.position.x+=desiredCenterX-center.x;
-  shop.position.z+=tailorCenter.z-center.z;
+  shop.position.z+=tailorCenter.z-center.z+.3; // Move the visible grocery shop 30 cm forward.
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
   groceryShopWorldBounds3D=bounds.clone();
   const inset=.18;
   groceryShopMeshColliders3D=[{
    minX:bounds.min.x+inset,maxX:bounds.max.x-inset,
-   minZ:bounds.min.z+inset,maxZ:bounds.max.z-inset-.1
-  }];
+   minZ:bounds.min.z+inset+.2,maxZ:bounds.max.z-inset+.1
+  }]; // Shift the grocery collision barrier 50 cm forward in total.
   groceryShopInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
   shop.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
   scene3D.add(shop);
@@ -3633,15 +3641,20 @@ try{const savedTrack=localStorage.getItem("mm_world_music_track");if(savedTrack&
 function applyMusicTrack(trackId,{play=false}={}){
  const validTrack=musicTracks[trackId]?trackId:"original";
  const track=musicTracks[validTrack];selectedMusicTrack=validTrack;
- if(musicTrackSelect)musicTrackSelect.value=validTrack;
+ if(musicTrackSelect){
+  musicTrackSelect.dataset.track=validTrack;
+  musicTrackSelect.textContent=({original:"موسیقی اصلی بازی","golden-brown":"قهوه‌ای طلایی – نسخه آهسته","stickwar-funk":"فانک استیک‌وار: میراث"})[validTrack];
+ }
+ document.querySelectorAll("[data-music-track]").forEach(button=>button.classList.toggle("active",button.dataset.musicTrack===validTrack));
  if(backgroundMusic.getAttribute("src")!==track.src){backgroundMusic.pause();backgroundMusic.setAttribute("src",track.src);backgroundMusic.load();}
  try{localStorage.setItem("mm_world_music_track",validTrack);}catch(error){console.info("Music preference could not be saved:",error);}
- if(play&&connected&&mmMusicVolume>0)startBackgroundMusic();
+ if(play&&mmMusicVolume>0)startBackgroundMusic();
 }
 applyMusicTrack(selectedMusicTrack);
 function startBackgroundMusic(){
  backgroundMusic.volume=mmMusicVolume;
- backgroundMusic.play().catch(error=>console.info("Background music could not start:",error));
+ const playback=backgroundMusic.play();
+ if(playback&&typeof playback.catch==="function")playback.catch(error=>console.warn("Selected background music failed to play:",error));
 }
 const gameSettingsButton=$("gameSettingsButton");
 const gameSettingsPanel=$("gameSettingsPanel");
@@ -3662,7 +3675,7 @@ gameSettingsButton?.addEventListener("click",()=>{
  gameSettingsPanel.hidden=!gameSettingsPanel.hidden;
  if(!gameSettingsPanel.hidden){
   gameMusicVolume.value=String(Math.round(mmMusicVolume*100));
-  if(musicTrackSelect)musicTrackSelect.value=selectedMusicTrack;
+  if(musicTrackSelect)applyMusicTrack(selectedMusicTrack);
   gameEffectsVolume.value=String(Math.round((window.MMGetEffectVolume?.()??.38)*100));
   gameViewDistance.value=String(Math.round(mmCameraDistance));
   [gameMusicVolume,gameEffectsVolume,gameViewDistance].forEach(syncGameSettingsRangeFill);
@@ -3671,12 +3684,19 @@ gameSettingsButton?.addEventListener("click",()=>{
 $("closeGameSettings")?.addEventListener("click",()=>{gameSettingsPanel.hidden=true;});
 gameSettingsPanel?.addEventListener("click",event=>{if(event.target===gameSettingsPanel)gameSettingsPanel.hidden=true;});
 gameMusicVolume?.addEventListener("input",event=>setGameMusicVolume(event.target.value));
- musicTrackSelect?.addEventListener("change",event=>applyMusicTrack(event.target.value,{play:connected}));
+musicTrackSelect?.addEventListener("click",()=>{const picker=$("musicTrackPicker");if(picker)picker.hidden=false;});
+$("closeMusicPicker")?.addEventListener("click",()=>{$("musicTrackPicker").hidden=true;});
+$("musicTrackPicker")?.addEventListener("click",event=>{if(event.target===$("musicTrackPicker"))$("musicTrackPicker").hidden=true;});
+document.querySelectorAll("[data-music-track]").forEach(button=>button.addEventListener("click",()=>{
+ applyMusicTrack(button.dataset.musicTrack,{play:true});
+ $("musicTrackPicker").hidden=true;
+}));
+
 gameEffectsVolume?.addEventListener("input",event=>window.MMSetEffectVolume?.(Number(event.target.value)/100));
 gameViewDistance?.addEventListener("input",event=>{mmCameraDistance=Number(event.target.value);});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&gameSettingsPanel&&!gameSettingsPanel.hidden)gameSettingsPanel.hidden=true;});
 
-document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected)startBackgroundMusic();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected&&mmMusicVolume>0)startBackgroundMusic();});
 async function enterOrientationGate(method="guest"){
 
  
@@ -4584,9 +4604,9 @@ body.playing #survivalHud #coinTrack .coin-fill {
 .food-inventory-bar{position:fixed;z-index:6100;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px;direction:ltr;pointer-events:none}
 .food-inventory-bar[hidden]{display:none!important}
 .food-inventory-slots{display:grid;grid-template-columns:repeat(5,minmax(38px,50px));gap:4px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto}
-.food-slot{position:relative;display:flex;align-items:center;justify-content:center;width:clamp(38px,10.5vw,50px);height:clamp(38px,10.5vw,50px);aspect-ratio:1/1;padding:2px;border:1px solid rgba(255,255,255,.42);border-radius:9px;background:rgba(125,132,140,.42);color:#fff;touch-action:manipulation;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.food-slot{position:relative;display:flex;align-items:center;justify-content:center;width:clamp(30px,8vw,32px);height:clamp(30px,8vw,32px);aspect-ratio:1/1;padding:1px;border:1px solid rgba(255,255,255,.42);border-radius:9px;background:rgba(125,132,140,.42);color:#fff;touch-action:manipulation;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .food-slot.selected{border:1px solid rgba(255,255,255,.78);box-shadow:none;background:rgba(155,162,170,.48)}
-.food-slot-icon{width:30px;height:30px;background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:none}
+ .food-slot-icon{width:22px;height:22px;background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:none}
 .food-shop-icon{width:48px;height:48px;background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:drop-shadow(0 2px 3px #0008)}
 .food-eat-selected{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:55px;height:55px;display:grid;place-items:center;border:2px solid #f5e1ad;border-radius:50%;background:linear-gradient(145deg,#d9a83b,#7c4c16);color:#fff;box-shadow:0 4px 15px #0009;pointer-events:auto}
 .food-eat-selected[hidden]{display:none!important}
@@ -4608,15 +4628,23 @@ body.playing #survivalHud #coinTrack .coin-fill {
 .food-shop-card button:disabled{opacity:.55}
 .food-shop-note{margin:12px 2px 0;color:#d6c19b;font-size:12px;text-align:center}
 body.playing .combat-controls .food-action{display:none!important}
-@media(max-width:420px){.food-inventory-bar{gap:5px}.food-inventory-slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:0}.food-slot{width:clamp(38px,10.5vw,50px);height:clamp(38px,10.5vw,50px);aspect-ratio:1/1;border-radius:9px}.food-eat-selected{width:48px;height:48px}.food-shop-items{grid-template-columns:1fr}.food-shop-dialog{padding:10px}}
+@media(max-width:420px){.food-inventory-bar{gap:5px}.food-inventory-slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:0}.food-slot{width:clamp(30px,8vw,32px);height:clamp(30px,8vw,32px);aspect-ratio:1/1;border-radius:8px}.food-eat-selected{width:48px;height:48px}.food-shop-items{grid-template-columns:1fr}.food-shop-dialog{padding:10px}}
 </style>
 
 
 <style id="mm-music-track-settings">
  #gameSettingsPanel .music-track-row{direction:ltr!important;grid-template-columns:minmax(0,1fr) 130px!important;margin-bottom:16px!important}
- #gameSettingsPanel .music-track-row select{width:100%!important;min-width:0!important;height:42px!important;padding:7px 10px!important;border:1px solid #454545!important;border-radius:10px!important;background:#202124!important;color:#fff!important;font:800 13px Vazirmatn,Tahoma,sans-serif!important;direction:rtl!important}
- @media(max-width:560px){#gameSettingsPanel .music-track-row{grid-template-columns:minmax(0,1fr) 92px!important;gap:12px!important;margin-bottom:12px!important}#gameSettingsPanel .music-track-row select{height:38px!important;font-size:12px!important}}
- @media(max-height:500px){#gameSettingsPanel .music-track-row{margin-bottom:7px!important}#gameSettingsPanel .music-track-row select{height:32px!important}}
+ #gameSettingsPanel .music-track-row .music-track-open{width:100%!important;min-width:0!important;min-height:42px!important;padding:7px 10px!important;border:1px solid #454545!important;border-radius:10px!important;background:#202124!important;color:#fff!important;font:800 13px Vazirmatn,Tahoma,sans-serif!important;direction:rtl!important;text-align:right!important}
+ @media(max-width:560px){#gameSettingsPanel .music-track-row{grid-template-columns:minmax(0,1fr) 92px!important;gap:12px!important;margin-bottom:12px!important}#gameSettingsPanel .music-track-row .music-track-open{min-height:38px!important;font-size:12px!important}}
+ @media(max-height:500px){#gameSettingsPanel .music-track-row{margin-bottom:7px!important}#gameSettingsPanel .music-track-row .music-track-open{min-height:32px!important}}
+ .music-picker-overlay{position:fixed;inset:0;z-index:27000;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+ .music-picker-overlay[hidden]{display:none!important}
+ .music-picker-dialog{width:min(420px,100%);padding:16px;border:1px solid #a9874d;border-radius:16px;background:linear-gradient(155deg,#29251e,#111);color:#fff;box-shadow:0 18px 55px #000b;direction:rtl}
+ .music-picker-dialog header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;font-size:17px}
+ .music-picker-dialog header button{width:34px;height:34px;border:0;border-radius:9px;background:#ffffff18;color:#fff;font-size:24px}
+ .music-picker-option{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;padding:13px;border:1px solid #ffffff30;border-radius:11px;background:#ffffff0b;color:#fff;text-align:right;font:700 14px Vazirmatn,Tahoma,sans-serif}
+ .music-picker-option small{color:#d9b66f}
+ .music-picker-option.active{border-color:#e3bd69;background:#9c742c35}
 </style>
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
