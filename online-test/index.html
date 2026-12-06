@@ -2287,7 +2287,7 @@ async function loadTailorShop3D(){
    const bankShopGap=0.08; // 8 cm visual seam: effectively attached, without z-fighting.
    const desiredCenterX=bankBounds.max.x+shopSize.x/2+bankShopGap;
    shop.position.x+=desiredCenterX-center.x;
-   shop.position.z+=bankCenter.z-center.z-2.0; // Move the shop 50 cm farther back.
+   shop.position.z+=bankCenter.z-center.z-1.65; // Move the tailor shop 35 cm forward from its previous position.
   }
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
@@ -2298,8 +2298,8 @@ async function loadTailorShop3D(){
   const colliderInset=.18;
   tailorShopMeshColliders3D=[{
    minX:bounds.min.x+colliderInset,maxX:bounds.max.x-colliderInset,
-   minZ:bounds.min.z+colliderInset,maxZ:bounds.max.z-colliderInset-0.4
-  }]; // Shorten the invisible collision barrier by 40 centimetres at the front.
+   minZ:bounds.min.z+colliderInset,maxZ:bounds.max.z-colliderInset-0.7
+  }]; // Shorten the tailor collision barrier by an additional 30 centimetres at the front.
   // Trigger interaction from any side, based on distance to the shop's actual footprint.
   tailorShopInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
   shop.traverse(node=>{
@@ -2355,7 +2355,7 @@ async function loadGroceryShop3D(){
   const inset=.18;
   groceryShopMeshColliders3D=[{
    minX:bounds.min.x+inset,maxX:bounds.max.x-inset,
-   minZ:bounds.min.z+inset,maxZ:bounds.max.z-inset-.4
+   minZ:bounds.min.z+inset,maxZ:bounds.max.z-inset-.1
   }];
   groceryShopInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
   shop.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
@@ -2896,15 +2896,9 @@ function renderFoodInventory(){
   button.classList.toggle("selected",slot===selectedFoodSlot);
   button.classList.toggle("occupied",!!item&&entry.quantity>0);
   button.setAttribute("aria-label",item?("خانه "+(slot+1)+"، "+item.name+"، "+entry.quantity+" عدد"):"خانه خالی "+(slot+1));
-  button.innerHTML=item&&entry.quantity>0
-   ?(item.icon?'<div class="food-slot-icon" aria-hidden="true" style="background-position:'+item.iconPos+'"></div>':'<span class="food-slot-glyph"></span>')+'<b class="food-slot-name"></b><small class="food-slot-count"></small>'
-   :'<span class="food-slot-empty">+</span><small class="food-slot-index"></small>';
-  if(item&&entry.quantity>0){
-   if(item.icon)button.querySelector(".food-slot-icon").style.backgroundImage='url("'+item.icon+'")';
-   else button.querySelector(".food-slot-glyph").textContent=item.glyph;
-   button.querySelector(".food-slot-name").textContent=item.name;
-   button.querySelector(".food-slot-count").textContent=foodNumber(entry.quantity);
-  }else button.querySelector(".food-slot-index").textContent=foodNumber(slot+1);
+  button.innerHTML=item&&entry.quantity>0&&item.icon
+   ?'<div class="food-slot-icon" aria-hidden="true" style="background-image:url(&quot;'+item.icon+'&quot;);background-position:'+item.iconPos+'"></div>'
+   :'';
  });
  const selected=foodInventory[selectedFoodSlot],hasFood=!!selected?.item_id&&selected.quantity>0;
  const useButton=$("foodEatSelected");
@@ -4589,16 +4583,11 @@ body.playing #survivalHud #coinTrack .coin-fill {
 <style id="mm-world-grocery-inventory-v497">
 .food-inventory-bar{position:fixed;z-index:6100;left:50%;bottom:max(12px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:flex-end;gap:10px;direction:ltr;pointer-events:none}
 .food-inventory-bar[hidden]{display:none!important}
-.food-inventory-slots{display:grid;grid-template-columns:repeat(5,minmax(48px,64px));gap:5px;padding:6px;border:1px solid #e6d3a0;border-radius:13px;background:linear-gradient(180deg,#302315ee,#100d0bee);box-shadow:0 5px 18px #0009;pointer-events:auto}
-.food-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:clamp(48px,13vw,64px);height:clamp(55px,14vw,68px);padding:3px;border:2px solid #786344;border-radius:8px;background:linear-gradient(145deg,#54412a,#21190f);color:#fff4d8;touch-action:manipulation}
-.food-slot.selected{border:3px double #ffe58a;box-shadow:0 0 0 2px #f4c85a88,inset 0 0 0 2px #fff3b1}
-.food-slot-glyph{display:grid;place-items:center;width:25px;height:25px;border-radius:50%;background:#f1d59a;color:#40270e;font-size:13px;font-weight:1000}
-.food-slot-icon{width:31px;height:31px;background-image:url("./assets/mm-food-atlas.webp");background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:drop-shadow(0 1px 2px #0008)}
+.food-inventory-slots{display:grid;grid-template-columns:repeat(5,minmax(38px,50px));gap:4px;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;pointer-events:auto}
+.food-slot{position:relative;display:flex;align-items:center;justify-content:center;width:clamp(38px,10.5vw,50px);height:clamp(40px,11vw,52px);padding:2px;border:1px solid rgba(255,255,255,.42);border-radius:5px;background:rgba(125,132,140,.42);color:#fff;touch-action:manipulation;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.food-slot.selected{border:1px solid rgba(255,255,255,.78);box-shadow:none;background:rgba(155,162,170,.48)}
+.food-slot-icon{width:30px;height:30px;background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:none}
 .food-shop-icon{width:48px;height:48px;background-repeat:no-repeat;background-size:400% 200%;image-rendering:pixelated;filter:drop-shadow(0 2px 3px #0008)}
-.food-slot-name{max-width:100%;font-size:10px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.food-slot-count{position:absolute;right:3px;top:2px;min-width:17px;padding:1px 3px;border-radius:7px;background:#111;color:#fff;font-size:10px;font-weight:950}
-.food-slot-empty{font-size:23px;color:#b9a17c;line-height:1}
-.food-slot-index{font-size:10px;color:#c5b08c}
 .food-eat-selected{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:55px;height:55px;display:grid;place-items:center;border:2px solid #f5e1ad;border-radius:50%;background:linear-gradient(145deg,#d9a83b,#7c4c16);color:#fff;box-shadow:0 4px 15px #0009;pointer-events:auto}
 .food-eat-selected[hidden]{display:none!important}
 .food-eat-selected svg{width:29px;height:29px}
@@ -4619,7 +4608,7 @@ body.playing #survivalHud #coinTrack .coin-fill {
 .food-shop-card button:disabled{opacity:.55}
 .food-shop-note{margin:12px 2px 0;color:#d6c19b;font-size:12px;text-align:center}
 body.playing .combat-controls .food-action{display:none!important}
-@media(max-width:420px){.food-inventory-bar{gap:5px}.food-inventory-slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:4px}.food-slot{width:clamp(45px,15vw,56px);height:56px}.food-eat-selected{width:48px;height:48px}.food-shop-items{grid-template-columns:1fr}.food-shop-dialog{padding:10px}}
+@media(max-width:420px){.food-inventory-bar{gap:5px}.food-inventory-slots{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;padding:0}.food-slot{width:clamp(38px,10.5vw,50px);height:clamp(40px,11vw,52px)}.food-eat-selected{width:48px;height:48px}.food-shop-items{grid-template-columns:1fr}.food-shop-dialog{padding:10px}}
 </style>
 
 
