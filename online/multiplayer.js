@@ -582,9 +582,10 @@ export function createRipOnline() {
     const y = Number(position.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return { accepted: false };
 
-    // Persist one lightweight activity heartbeat every 10 minutes, even
-    // when the player is standing still, so retention uses real activity.
-    if (now - lastActivityTouch >= 600000) {
+    // Keep the server's 30-second combat/session freshness check alive
+    // while the player is in the room, including when standing still.
+    // The old 10-minute interval let the server reject a valid final hit.
+    if (now - lastActivityTouch >= 10000) {
       lastActivityTouch = now;
       supabase.rpc("mm_touch_player_activity")
         .then(({ error }) => { if (error) console.warn("Activity heartbeat failed:", error); })
