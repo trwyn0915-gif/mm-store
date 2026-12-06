@@ -2246,6 +2246,11 @@ let tailorShopInteractionPoint3D=null;
 let tailorShopMeshColliders3D=[];
 let tailorShopWorldBounds3D=null;
 let isNearTailorShop3D=false;
+let groceryShopMixer3D=null;
+let groceryShopInteractionPoint3D=null;
+let groceryShopMeshColliders3D=[];
+let groceryShopWorldBounds3D=null;
+let isNearGroceryShop3D=false;
 async function loadTailorShop3D(){
  try{
   // Wait for the bank so the shop can be scaled and positioned from its real bounds.
@@ -2309,7 +2314,59 @@ async function loadTailorShop3D(){
   console.error("Ready-made tailor and weaver shop GLB failed to load:",error);
  }
 }
-loadTailorShop3D();
+const tailorShopLoadPromise3D=loadTailorShop3D();
+
+// MM WORLD medieval grocery shop (3DAssets.dev, General Store model).
+// Fit to the tailor shop's measured bounds and place beside it.
+const GROCERY_SHOP_MODEL_URL3D="https://cdn.3dassets.dev/assets/28748/v1/model.glb";
+async function loadGroceryShop3D(){
+ try{
+  await tailorShopLoadPromise3D;
+  if(!tailorShopWorldBounds3D)throw new Error("Tailor shop bounds are unavailable.");
+  const gltf=await gltfLoader.loadAsync(GROCERY_SHOP_MODEL_URL3D);
+  const shop=gltf.scene;
+  shop.name="MM WORLD Medieval General Grocery Shop";
+  shop.scale.setScalar(1);
+  shop.position.set(0,0,0);
+  shop.rotation.y=0;
+  shop.updateMatrixWorld(true);
+  const sourceBounds=new THREE.Box3().setFromObject(shop);
+  const sourceSize=sourceBounds.getSize(new THREE.Vector3());
+  const tailorBounds=tailorShopWorldBounds3D;
+  const tailorSize=tailorBounds.getSize(new THREE.Vector3());
+  const targetShopWidth=tailorSize.x*.96;
+  const sourceFootprintWidth=Math.max(sourceSize.x,sourceSize.z);
+  shop.scale.setScalar(targetShopWidth/Math.max(.001,sourceFootprintWidth));
+  shop.updateMatrixWorld(true);
+  let bounds=new THREE.Box3().setFromObject(shop);
+  shop.position.y-=bounds.min.y+1.5;
+  shop.updateMatrixWorld(true);
+  bounds=new THREE.Box3().setFromObject(shop);
+  const shopSize=bounds.getSize(new THREE.Vector3());
+  const center=bounds.getCenter(new THREE.Vector3());
+  const tailorCenter=tailorBounds.getCenter(new THREE.Vector3());
+  const desiredCenterX=tailorBounds.max.x+shopSize.x/2+.08;
+  shop.position.x+=desiredCenterX-center.x;
+  shop.position.z+=tailorCenter.z-center.z;
+  shop.updateMatrixWorld(true);
+  bounds=new THREE.Box3().setFromObject(shop);
+  groceryShopWorldBounds3D=bounds.clone();
+  const inset=.18;
+  groceryShopMeshColliders3D=[{
+   minX:bounds.min.x+inset,maxX:bounds.max.x-inset,
+   minZ:bounds.min.z+inset,maxZ:bounds.max.z-inset-.4
+  }];
+  groceryShopInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
+  shop.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+  scene3D.add(shop);
+  if(gltf.animations?.length){
+   groceryShopMixer3D=new THREE.AnimationMixer(shop);
+   for(const clip of gltf.animations)groceryShopMixer3D.clipAction(clip).play();
+  }
+  console.info("Medieval grocery shop loaded beside the tailor shop with a solid footprint collider.");
+ }catch(error){console.error("Medieval grocery shop GLB failed to load:",error);}
+}
+loadGroceryShop3D();
 const pendingRemoteTyping=new Map();
 let clockWarningDismissed=false;
 function showClockWarning(){if(clockWarningDismissed)return;const box=$("clockWarning");if(box)box.hidden=false;}
@@ -2652,6 +2709,7 @@ function closeBankTransfer(){
  bankSelectedRecipient=null;
 }
 $("bankInteract").addEventListener("click",()=>{
+ if(isNearGroceryShop3D){sayToast("مغازه خوراکی اضافه شد؛ سیستم خرید در مرحله بعد فعال می‌شود");return;}
  if(isNearTailorShop3D){openCharacterShop();return;}
  if(isNearTownBank3D)openBankTransfer();
 });
@@ -3126,11 +3184,16 @@ function drawWorld(dt=0){
   const shopDz=Math.max(tailorShopInteractionPoint3D.minZ-pz,0,pz-tailorShopInteractionPoint3D.maxZ);
   isNearTailorShop3D=Math.hypot(shopDx,shopDz)<=3.6;
  }else isNearTailorShop3D=false;
+ if(groceryShopInteractionPoint3D){
+  const groceryDx=Math.max(groceryShopInteractionPoint3D.minX-px,0,px-groceryShopInteractionPoint3D.maxX);
+  const groceryDz=Math.max(groceryShopInteractionPoint3D.minZ-pz,0,pz-groceryShopInteractionPoint3D.maxZ);
+  isNearGroceryShop3D=Math.hypot(groceryDx,groceryDz)<=3.6;
+ }else isNearGroceryShop3D=false;
  const bankInteractButton=$("bankInteract");
  const interactionOverlayOpen=$("bankTransfer").classList.contains("open")||$("characterShop").classList.contains("open");
  if(bankInteractButton){
-  bankInteractButton.hidden=!(connected&&(isNearTailorShop3D||isNearTownBank3D)&&!interactionOverlayOpen);
-  bankInteractButton.setAttribute("aria-label",isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
+  bankInteractButton.hidden=!(connected&&(isNearGroceryShop3D||isNearTailorShop3D||isNearTownBank3D)&&!interactionOverlayOpen);
+  bankInteractButton.setAttribute("aria-label",isNearGroceryShop3D?"تعامل با فروشگاه خوراکی":isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
  }
  const selfRecord=avatarRecords.get("self");
  if(selfRecord){selfRecord.group.position.set(px,selfRecord.characterId==="hero"?-.55250:selfRecord.characterId==="robot"?-.415:-.404,pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving);selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
@@ -3141,7 +3204,7 @@ function drawWorld(dt=0){
  // Clip the player-to-camera line against bank and tailor-shop invisible walls.
  let cameraX=desiredCameraX,cameraZ=desiredCameraZ,firstBankWallHit=1;
  const rayX=desiredCameraX-px,rayZ=desiredCameraZ-pz,rayLength=Math.hypot(rayX,rayZ),cameraClearance=.62;
- if(rayLength>.001)for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D)){
+ if(rayLength>.001)for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D,groceryShopMeshColliders3D)){
   const minX=part.minX-cameraClearance,maxX=part.maxX+cameraClearance,minZ=part.minZ-cameraClearance,maxZ=part.maxZ+cameraClearance;let enter=0,exit=1;
   for(const [origin,direction,min,max] of [[px,rayX,minX,maxX],[pz,rayZ,minZ,maxZ]]){
    if(Math.abs(direction)<1e-8){if(origin<min||origin>max){enter=2;break;}}
@@ -3187,6 +3250,7 @@ function drawWorld(dt=0){
  }
  townBankMixer3D?.update(dt);
  tailorShopMixer3D?.update(dt);
+ groceryShopMixer3D?.update(dt);
  renderer3D.render(scene3D,camera3D);
 }
 
@@ -3224,7 +3288,7 @@ function move(dt){
    return nextDepth<currentDepth;
   };
   // Each collider follows an individual visible bank mesh; no full-building box.
-  for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D)){
+  for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D,groceryShopMeshColliders3D)){
    const nextInside=overlaps(worldX,worldZ,part);
    if(!nextInside)continue;
    const currentInside=overlaps(currentWorldX,currentWorldZ,part);
