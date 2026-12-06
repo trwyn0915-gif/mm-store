@@ -5124,3 +5124,27 @@ body.playing #foodEatSelected img{
 /* Final 10px rightward adjustment from the approved screenshot position. */
 body.playing #foodEatSelected.food-eat-selected{left:calc(74.8vw + 20px)!important;right:auto!important;top:74.3dvh!important;bottom:auto!important;transform:translate(-50%,-50%)!important;}
 </style>
+
+<style id="mm-toast-content-fit-and-food-right-v536">
+/* Notification panel hugs its text: short messages stay compact, long messages grow and wrap. */
+#toast{
+  display:block!important;
+  width:fit-content!important;
+  min-width:0!important;
+  max-width:calc(100vw - 24px)!important;
+  height:auto!important;
+  padding:5px 14px 6px!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  text-align:center!important;
+  border-radius:12px!important;
+}
+/* Additional requested 15px right shift; total +35px from the original reference position. */
+body.playing #foodEatSelected.food-eat-selected{
+  left:calc(74.8vw + 35px)!important;
+  right:auto!important;
+  top:74.3dvh!important;
+  bottom:auto!important;
+  transform:translate(-50%,-50%)!important;
+}
+</style>
