@@ -1,5 +1,5 @@
-const CACHE="mm-world-shell-v491";
-const SHELL=["./","./index.html","./manifest.webmanifest","./click.wav","./assets/mm-dirt-road-test.png?v=370","./assets/mm-touch-hand.svg","./assets/mm-burger-hud.webp","./assets/mm-heart-hud.webp","./assets/mm-punch-fist-v2.svg?v=489"];
+const CACHE="mm-world-shell-v492";
+const SHELL=["./","./index.html","./manifest.webmanifest","./click.wav","./assets/mm-dirt-road-test.png?v=370","./assets/mm-touch-hand.svg","./assets/mm-burger-hud.webp","./assets/mm-heart-hud.webp","./assets/mm-punch-fist-v2.svg?v=492"];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
