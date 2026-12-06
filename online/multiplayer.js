@@ -571,6 +571,7 @@ export function createRipOnline() {
   let lastBroadcastPosition = null;
   let lastPositionBroadcast = 0;
   let lastPresenceTrack = 0;
+  let lastActivityTouch = 0;
   let lastMovementWrite = 0;
   let positionPersistInFlight = false;
 
@@ -580,6 +581,15 @@ export function createRipOnline() {
     const x = Number(position.x);
     const y = Number(position.y);
     if (!Number.isFinite(x) || !Number.isFinite(y)) return { accepted: false };
+
+    // Persist one lightweight activity heartbeat every 10 minutes, even
+    // when the player is standing still, so retention uses real activity.
+    if (now - lastActivityTouch >= 600000) {
+      lastActivityTouch = now;
+      supabase.rpc("mm_touch_player_activity")
+        .then(({ error }) => { if (error) console.warn("Activity heartbeat failed:", error); })
+        .catch(error => console.warn("Activity heartbeat failed:", error));
+    }
 
     if (now - lastPresenceTrack >= 10000) {
       lastPresenceTrack = now;
