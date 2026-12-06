@@ -2148,7 +2148,7 @@ for(let roadIndex3D=0;roadIndex3D<5;roadIndex3D++){
  roadMesh3D.rotation.x=-Math.PI/2;
  roadMesh3D.scale.set(3,3,1);
  // Continue each section along the road's long axis (world X), not sideways across its width.
- roadMesh3D.position.set((roadIndex3D-2)*roadSegmentLength3D,.03,-22);
+ roadMesh3D.position.set((roadIndex3D-2)*roadSegmentLength3D,.005,-22); // Lower to just 5 mm above the terrain so the road sits flush without z-fighting.
  roadMesh3D.name="MM World Dirt Road Segment "+(roadIndex3D+1);
  scene3D.add(roadMesh3D);
 }
