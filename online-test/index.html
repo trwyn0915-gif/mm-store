@@ -2155,7 +2155,8 @@ sea3D.material=new THREE.ShaderMaterial({
   float shoreMask=1.0-smoothstep(-8.0,42.0,coastDistance);
   float shoreSwell=sin(t*.58+coastDistance*.105+sin(coastAngle*2.0)*.35);
   float shoreAdvance=shoreSwell*7.5*shoreMask;
-  p.xy-=normalize(p.xy)*shoreAdvance;
+  vec2 shoreDirection=p.xy/max(radialDistance,0.001);
+  p.xy-=shoreDirection*shoreAdvance;
   p.z+=waveValue*.14;
   vWave=waveValue;
   vec4 world=modelMatrix*vec4(p,1.0);
@@ -4634,7 +4635,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=595",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=596",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
