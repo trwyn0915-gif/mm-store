@@ -2174,7 +2174,7 @@ const gltfLoader=new GLTFLoader(),gltfCache=new Map(),avatarRecords=new Map(),av
 async function loadKayKitForest3D(){
  try{
   await Promise.allSettled([townBankLoadPromise3D,tailorShopLoadPromise3D,groceryShopLoadPromise3D]);
-  const response=await fetch("./assets/kaykit-forest-models.glb.gz?v=540");
+  const response=await fetch("./assets/kaykit-forest-models.glb.gz?v=541");
   if(!response.ok)throw new Error("KayKit forest model bundle unavailable: "+response.status);
   if(typeof DecompressionStream==="undefined")throw new Error("Gzip decompression is not supported in this browser.");
   const compressed=await response.arrayBuffer();
@@ -2435,7 +2435,8 @@ async function loadGroceryShop3D(){
   console.info("Medieval grocery shop loaded beside the tailor shop with a solid footprint collider.");
  }catch(error){console.error("Medieval grocery shop GLB failed to load:",error);}
 }
-loadGroceryShop3D();
+const groceryShopLoadPromise3D=loadGroceryShop3D();
+loadKayKitForest3D();
 const pendingRemoteTyping=new Map();
 let clockWarningDismissed=false;
 function showClockWarning(){if(clockWarningDismissed)return;const toast=$("toast");if(!toast)return;toast.textContent="ساعت یا تاریخ دستگاه با زمان سرور بازی هماهنگ نیست؛ تاریخ و ساعت را روی حالت خودکار قرار بده.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),4800);}
