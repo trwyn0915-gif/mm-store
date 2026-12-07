@@ -2169,6 +2169,8 @@ const CHARACTER_PRICES={hero:100,knight:180,wizard:220,pirate:160,astronaut:300,
 const CHARACTER_NAMES={robot:"ربات",hero:"قهرمان",knight:"شوالیه",wizard:"جادوگر",pirate:"دزد دریایی",astronaut:"فضانورد",zombie:"زامبی",princess:"پرنسس"};
 
 const gltfLoader=new GLTFLoader(),gltfCache=new Map(),avatarRecords=new Map(),avatarLoading=new Map();
+// Individual trunk collision footprints used by the player movement solver.
+let forestTreeColliders3D=[];
 // MM WORLD FOREST: actual KayKit Forest Nature Pack models supplied by the user.
 // The compressed GLB contains the original tree, bush and grass meshes/materials.
 async function loadKayKitForest3D(){
@@ -2239,7 +2241,9 @@ async function loadKayKitForest3D(){
    }
   }
   // A small, spaced tree population around the island; dense low grass fills open ground.
-  addInstancedModel("Tree_1_A_Color1",makeSpots(26,105,265,9,22),1.2,1.65,.26);
+  const treeSpots3D=makeSpots(26,105,265,9,22);
+  forestTreeColliders3D=treeSpots3D.map(spot=>({minX:spot.x-.68,maxX:spot.x+.68,minZ:spot.z-.68,maxZ:spot.z+.68}));
+  addInstancedModel("Tree_1_A_Color1",treeSpots3D,1.2,1.65,.26);
   addInstancedModel("Grass_1_A_Color1",makeSpots(1900,18,272,1.4,1.8),.58,1.05,.02);
   console.info("MM WORLD: limited KayKit trees and natural grass loaded; roads and building footprints remain clear.");
  }catch(error){console.error("MM WORLD KayKit forest loading failed:",error);}
@@ -3525,7 +3529,8 @@ function move(dt){
    return nextDepth<currentDepth;
   };
   // Each collider follows an individual visible bank mesh; no full-building box.
-  for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D,groceryShopMeshColliders3D)){
+  // Tree trunks are solid obstacles; the crown remains visual only.
+  for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D,groceryShopMeshColliders3D,forestTreeColliders3D)){
    const nextInside=overlaps(worldX,worldZ,part);
    if(!nextInside)continue;
    const currentInside=overlaps(currentWorldX,currentWorldZ,part);
