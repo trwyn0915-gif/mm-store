@@ -2286,7 +2286,7 @@ async function loadKayKitForest3D(){
    return {minX:spot.x-radius,maxX:spot.x+radius,minZ:spot.z-radius,maxZ:spot.z+radius};
   });
   addInstancedModel(treeModelName,treeSpots3D,2.15,4.6,.26);
-  console.info("MM WORLD: 65-tree grove and 22 scattered trees loaded; all ground grass instances disabled.");
+  console.info("MM WORLD: original 65-tree grove preserved; "+transitionTreeSpots3D.length+" outer transition trees loaded; ground grass instances disabled.");
  }catch(error){console.error("MM WORLD KayKit forest loading failed:",error);}
 }
 
