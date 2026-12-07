@@ -2123,6 +2123,38 @@ const camera3D=new THREE.PerspectiveCamera(75,1,0.1,4000);
 camera3D.position.set(0,1.7,0);
 const renderer3D=new THREE.WebGLRenderer({antialias:true,alpha:false});
 renderer3D.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer3D.outputColorSpace=THREE.SRGBColorSpace;
+const mmDiag3DEnabled=new URLSearchParams(location.search).get("debug3d")==="1";
+let mmDiag3DPanel=null,mmDiag3DError="";
+function mmWrite3DDiagnostic(extra=""){
+ if(!mmDiag3DEnabled)return;
+ if(!mmDiag3DPanel){
+  mmDiag3DPanel=document.createElement("pre");
+  mmDiag3DPanel.id="mmWorld3DDiagnostic";
+  Object.assign(mmDiag3DPanel.style,{position:"fixed",left:"8px",top:"8px",zIndex:"999999",maxWidth:"min(92vw,560px)",maxHeight:"42vh",overflow:"auto",padding:"8px",margin:"0",background:"#000e",color:"#9f9",font:"11px/1.35 monospace",whiteSpace:"pre-wrap",pointerEvents:"none"});
+  document.body.appendChild(mmDiag3DPanel);
+ }
+ const gl=renderer3D.getContext(),size=renderer3D.getSize(new THREE.Vector2()),canvas=renderer3D.domElement;
+ const visible=scene3D.children.filter(o=>o.visible);
+ mmDiag3DPanel.textContent=[
+  "MM WORLD 3D DIAGNOSTIC",
+  "connected="+connected+" body.playing="+document.body.classList.contains("playing"),
+  "canvas="+canvas.width+"x"+canvas.height+" css="+Math.round(canvas.clientWidth)+"x"+Math.round(canvas.clientHeight),
+  "rendererSize="+Math.round(size.x)+"x"+Math.round(size.y),
+  "scene children="+scene3D.children.length+" visible="+visible.length,
+  "draw calls="+renderer3D.info.render.calls+" triangles="+renderer3D.info.render.triangles,
+  "camera="+camera3D.position.toArray().map(n=>n.toFixed(1)).join(","),
+  "player="+player.x.toFixed(1)+","+player.y.toFixed(1),
+  "terrain="+["MM World irregular grassy island","MM World sloped sandy beach","MM World surrounding sea"].map(n=>{const o=scene3D.getObjectByName(n);return n+":"+(o?(o.visible?"visible":"hidden"):"MISSING");}).join(" | "),
+  "webglError="+gl.getError(),
+  "shaderError="+mmDiag3DError,
+  "runtime="+extra
+ ].join("\n");
+}
+renderer3D.debug.checkShaderErrors=true;
+renderer3D.debug.onShaderError=(gl,program,vertexShader,fragmentShader)=>{
+ mmDiag3DError=[gl.getShaderInfoLog(vertexShader),gl.getShaderInfoLog(fragmentShader),gl.getProgramInfoLog(program)].filter(Boolean).join(" | ").slice(0,1200)||"shader compile/link error";
+ mmWrite3DDiagnostic("shader compile/link error");
+};
 threeRoot.appendChild(renderer3D.domElement);
 const hemi3D=new THREE.HemisphereLight(0xffffff,0x557044,1.15);scene3D.add(hemi3D);
 const sun3D=new THREE.DirectionalLight(0xffffff,0.85);sun3D.position.set(-35,70,25);scene3D.add(sun3D);
@@ -3897,7 +3929,7 @@ function drawWorld(dt=0){
  tailorShopMixer3D?.update(dt);
  groceryShopMixer3D?.update(dt);
  updateDustEffects3D(dt);
- renderer3D.render(scene3D,camera3D);
+ renderer3D.render(scene3D,camera3D);mmWrite3DDiagnostic();
 }
 
 function clamp(v,min,max){return Math.max(min,Math.min(max,v));}
@@ -4624,7 +4656,7 @@ $("full").addEventListener("click",()=>{if(!document.fullscreenElement)enterImme
 window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="w"||k==="arrowup")keys.up=true;if(k==="s"||k==="arrowdown")keys.down=true;if(k==="a"||k==="arrowleft")keys.left=true;if(k==="d"||k==="arrowright")keys.right=true;if(k==="e"||k===" ")interact();});
 window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="w"||k==="arrowup")keys.up=false;if(k==="s"||k==="arrowdown")keys.down=false;if(k==="a"||k==="arrowleft")keys.left=false;if(k==="d"||k==="arrowright")keys.right=false;});
 window.addEventListener("blur",()=>{Object.keys(keys).forEach(k=>keys[k]=false);resetJoy();});window.addEventListener("pagehide",()=>{if(online)online.leave().catch(()=>{});});
-function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;if(connected){refreshSurvival();const remoteNow=performance.now();if(remoteNow-lastRemoteRefresh>=5000&&!remoteRefreshInFlight){lastRemoteRefresh=remoteNow;remoteRefreshInFlight=true;online.loadRoomPlayers(ROOM).then(rows=>{const activeIds=new Set();for(const row of rows){if(!row.user_id||row.user_id===userId)continue;activeIds.add(row.user_id);applyRemotePlayer(row);}stats();}).catch(error=>console.warn("Room player refresh failed:",error)).finally(()=>{remoteRefreshInFlight=false;});}if(remoteNow-lastRemoteCleanup>=3000){lastRemoteCleanup=remoteNow;for(const [id,p] of Object.entries(players)){if(!p.lastActivityAtMono||remoteNow-p.lastActivityAtMono>20000)removeRemotePlayer(id);}}const yawDelta=Math.atan2(Math.sin(lookYawTarget-lookYaw),Math.cos(lookYawTarget-lookYaw));lookYaw+=yawDelta*(1-Math.exp(-7*dt));move(dt);updateCombatTargetButton();camera.x=clamp(player.x-480,0,W-960);camera.y=clamp(player.y-270,0,H-540);if(t-lastSend>80){lastSend=t;online.publishMove({x:player.x,y:player.y,facing:player.face,displayName:player.name,skin:player.skin,level:player.level,experience:player.xp}).then(result=>{if(result?.accepted===false&&result.position){player.x=clamp(Number(result.position.x),36,W-36);player.y=clamp(Number(result.position.y),36,H-36);}}).catch(console.error);}if(t-lastSave>10000){lastSave=t;online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp}).then(saved=>{if(saved?.display_name&&saved.display_name!==player.name){player.name=saved.display_name;$("playerName").value=player.name;persist();}}).catch(console.error);}try{drawWorld(dt);}catch(renderError){console.error("MM WORLD frame update failed; keeping 3D scene render alive:",renderError);try{renderer3D.render(scene3D,camera3D);}catch(webglError){console.error("MM WORLD WebGL render failed:",webglError);}}}else{ctx.clearRect(0,0,canvas.width,canvas.height);try{drawWorld(dt);}catch(renderError){console.error("MM WORLD offline scene render failed:",renderError);try{renderer3D.render(scene3D,camera3D);}catch(webglError){console.error("MM WORLD offline WebGL render failed:",webglError);}}}requestAnimationFrame(frame);}
+function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;if(connected){refreshSurvival();const remoteNow=performance.now();if(remoteNow-lastRemoteRefresh>=5000&&!remoteRefreshInFlight){lastRemoteRefresh=remoteNow;remoteRefreshInFlight=true;online.loadRoomPlayers(ROOM).then(rows=>{const activeIds=new Set();for(const row of rows){if(!row.user_id||row.user_id===userId)continue;activeIds.add(row.user_id);applyRemotePlayer(row);}stats();}).catch(error=>console.warn("Room player refresh failed:",error)).finally(()=>{remoteRefreshInFlight=false;});}if(remoteNow-lastRemoteCleanup>=3000){lastRemoteCleanup=remoteNow;for(const [id,p] of Object.entries(players)){if(!p.lastActivityAtMono||remoteNow-p.lastActivityAtMono>20000)removeRemotePlayer(id);}}const yawDelta=Math.atan2(Math.sin(lookYawTarget-lookYaw),Math.cos(lookYawTarget-lookYaw));lookYaw+=yawDelta*(1-Math.exp(-7*dt));move(dt);updateCombatTargetButton();camera.x=clamp(player.x-480,0,W-960);camera.y=clamp(player.y-270,0,H-540);if(t-lastSend>80){lastSend=t;online.publishMove({x:player.x,y:player.y,facing:player.face,displayName:player.name,skin:player.skin,level:player.level,experience:player.xp}).then(result=>{if(result?.accepted===false&&result.position){player.x=clamp(Number(result.position.x),36,W-36);player.y=clamp(Number(result.position.y),36,H-36);}}).catch(console.error);}if(t-lastSave>10000){lastSave=t;online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp}).then(saved=>{if(saved?.display_name&&saved.display_name!==player.name){player.name=saved.display_name;$("playerName").value=player.name;persist();}}).catch(console.error);}try{drawWorld(dt);}catch(renderError){console.error("MM WORLD frame update failed; keeping 3D scene render alive:",renderError);try{renderer3D.render(scene3D,camera3D);mmWrite3DDiagnostic("render exception: "+String(renderError));}catch(webglError){console.error("MM WORLD WebGL render failed:",webglError);}}}else{ctx.clearRect(0,0,canvas.width,canvas.height);try{drawWorld(dt);}catch(renderError){console.error("MM WORLD offline scene render failed:",renderError);try{renderer3D.render(scene3D,camera3D);}catch(webglError){console.error("MM WORLD offline WebGL render failed:",webglError);}}}requestAnimationFrame(frame);}
 function getFriendlyConnectionError(error){
  return "خطا در برقراری ارتباط";
 }
@@ -4635,7 +4667,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=597",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=599",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
