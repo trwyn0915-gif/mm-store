@@ -2195,7 +2195,7 @@ async function loadKayKitForest3D(){
   const prototypes=new Map();
   for(const name of modelNames){
    const matches=[];
-   pack.scene.traverse(node=>{if(node.isMesh&&node.name===name)matches.push(node);});
+   pack.scene.traverse(node=>{if(node.isMesh&&(name===treeModelName?(node.name===name||node.name.startsWith(name)):node.name===name))matches.push(node);});
    if(matches.length)prototypes.set(name,matches);
   }
   if(!prototypes.has(treeModelName))throw new Error("KayKit tree model missing from bundle.");
