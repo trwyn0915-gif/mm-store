@@ -2111,8 +2111,16 @@ sea3D.material=new THREE.ShaderMaterial({
   float w2=sin((p.x+p.y)*.158-t*.72)*.22;
   float coastAngle=atan(-p.y,p.x);
   float coastEdge=300.0+sin(coastAngle*3.0+.45)*12.0+sin(coastAngle*5.0-1.1)*7.0+sin(coastAngle*8.0+.8)*3.5+cos(coastAngle*2.0-.6)*5.0;
-  float shorelineFade=smoothstep(coastEdge+1.0,coastEdge+24.0,length(p.xy));
+  float radialDistance=length(p.xy);
+  float coastDistance=radialDistance-coastEdge;
+  float shorelineFade=smoothstep(coastEdge+1.0,coastEdge+24.0,radialDistance);
   float waveValue=(w1+w2)*shorelineFade;
+  // The waterline itself breathes toward and away from the sand, not just its painted foam.
+  // A traveling swell advances radially onto the beach, then pulls back into the sea.
+  float shoreMask=1.0-smoothstep(-8.0,42.0,coastDistance);
+  float shoreSwell=sin(t*.58+coastDistance*.105+sin(coastAngle*2.0)*.35);
+  float shoreAdvance=shoreSwell*7.5*shoreMask;
+  p.xy-=normalize(p.xy)*shoreAdvance;
   p.z+=waveValue*.14;
   vWave=waveValue;
   vec4 world=modelMatrix*vec4(p,1.0);
