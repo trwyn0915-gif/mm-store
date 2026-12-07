@@ -2443,9 +2443,7 @@ const mainDirtRoadCurve3D=new THREE.CatmullRomCurve3([
  new THREE.Vector3(64,0,-17),new THREE.Vector3(120,0,-30),new THREE.Vector3(174,0,-21),
  new THREE.Vector3(222,0,-10),new THREE.Vector3(254,0,-19)
 ],false,"catmullrom",.32);
-makeDirtRoadRibbon3D(mainDirtRoadCurve3D,14,"MM World main dirt road shoulder",260,true);
-makeDirtRoadRibbon3D(mainDirtRoadCurve3D,10.5,"MM World winding central dirt road",260,false);
-// A second, broad coastal trail runs near the grassy rim, following the island's real uneven coastline.
+// Main road ribbons are created after their endpoints are snapped to the coastal loop.
 const coastalDirtRoadPoints3D=[];
 for(let i=0;i<96;i++){
  const a=i/96*Math.PI*2,edge=islandCoastRadiusAt3D(Math.cos(a),Math.sin(a));
@@ -2456,27 +2454,27 @@ const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3(coastalDirtRoadPoints3D,
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,14.6,"MM World coastal dirt road shoulder",320,true);
 
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World winding coastal dirt road",320,false);
-// Rounded dirt junctions blend the central trail into the coastal loop.
-// The two ribbons are separate meshes; these small textured caps hide their sharp overlap seams.
-function makeDirtRoadJunction3D(mainT){
- const mainPoint=mainDirtRoadCurve3D.getPointAt(mainT);
- let nearest=null,nearestDistance=Infinity;
- for(let i=0;i<=320;i++){
-  const coastPoint=coastalDirtRoadCurve3D.getPointAt(i/320);
-  const distance=mainPoint.distanceTo(coastPoint);
-  if(distance<nearestDistance){nearestDistance=distance;nearest=coastPoint;}
+// Trim both central-road ends to the coastal-loop centerline so the trail
+// joins the perimeter road without continuing through it or leaving a tiny spur.
+function snapCentralRoadEndsToCoast3D(){
+ for(const endpointIndex of [0,mainDirtRoadCurve3D.points.length-1]){
+  const endpoint=mainDirtRoadCurve3D.points[endpointIndex];
+  let nearest=null,nearestDistance=Infinity;
+  for(let i=0;i<=960;i++){
+   const coastPoint=coastalDirtRoadCurve3D.getPointAt(i/960);
+   const dx=endpoint.x-coastPoint.x,dz=endpoint.z-coastPoint.z;
+   const distance=dx*dx+dz*dz;
+   if(distance<nearestDistance){nearestDistance=distance;nearest=coastPoint;}
+  }
+  if(nearest&&nearestDistance<42*42){
+   mainDirtRoadCurve3D.points[endpointIndex]=new THREE.Vector3(nearest.x,0,nearest.z);
+  }
  }
- if(!nearest||nearestDistance>24)return;
- const x=(mainPoint.x+nearest.x)*.5,z=(mainPoint.z+nearest.z)*.5;
- const patch=new THREE.Mesh(new THREE.CircleGeometry(8.8,40),dirtRoadSurfaceMaterial3D);
- patch.rotation.x=-Math.PI/2;
- patch.position.set(x,beachSurfaceYAt3D(x,z)+.012,z);
- patch.name="MM World rounded dirt road junction";
- patch.renderOrder=3;patch.receiveShadow=true;patch.castShadow=false;
- scene3D.add(patch);
+ mainDirtRoadCurve3D.updateArcLengths();
 }
-makeDirtRoadJunction3D(.025);
-makeDirtRoadJunction3D(.975);
+snapCentralRoadEndsToCoast3D();
+makeDirtRoadRibbon3D(mainDirtRoadCurve3D,14,"MM World main dirt road shoulder",260,true);
+makeDirtRoadRibbon3D(mainDirtRoadCurve3D,10.5,"MM World winding central dirt road",260,false);
 
 
 let skyDome3D=null;
@@ -4691,7 +4689,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=607",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=608",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
