@@ -2184,15 +2184,22 @@ async function loadKayKitForest3D(){
   const glbBuffer=await new Response(stream).arrayBuffer();
   const pack=await gltfLoader.parseAsync(glbBuffer,"./assets/");
   pack.scene.updateMatrixWorld(true);
-  // Keep only the tree and grass meshes: old bushes and decorative plant clumps are removed.
-  const modelNames=["Tree_1_A_Color1","Grass_1_A_Color1"];
+  // Keep tree meshes and every distinct KayKit grass mesh; bushes and decorative plant clumps remain excluded.
+  const treeModelName="Tree_1_A_Color1";
+  const grassModelNames=new Set();
+  pack.scene.traverse(node=>{
+   if(!node.isMesh)return;
+   if(node.name.startsWith("Grass_"))grassModelNames.add(node.name);
+  });
+  const modelNames=[treeModelName,...grassModelNames];
   const prototypes=new Map();
   for(const name of modelNames){
    const matches=[];
-   pack.scene.traverse(node=>{if(node.isMesh&&(node.name===name||node.name.startsWith(name)))matches.push(node);});
+   pack.scene.traverse(node=>{if(node.isMesh&&node.name===name)matches.push(node);});
    if(matches.length)prototypes.set(name,matches);
   }
-  for(const name of modelNames)if(!prototypes.has(name))throw new Error("KayKit model missing from bundle: "+name);
+  if(!prototypes.has(treeModelName))throw new Error("KayKit tree model missing from bundle.");
+  if(!grassModelNames.size)throw new Error("KayKit grass models missing from bundle.");
   const random=(()=>{let seed=924731;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};})();
   const dummy=new THREE.Object3D();
   const staticNoPlantZones=[
@@ -2240,12 +2247,20 @@ async function loadKayKitForest3D(){
     scene3D.add(instances);
    }
   }
-  // A small, spaced tree population around the island; dense low grass fills open ground.
-  const treeSpots3D=makeSpots(26,105,265,9,22);
-  forestTreeColliders3D=treeSpots3D.map(spot=>({minX:spot.x-.68,maxX:spot.x+.68,minZ:spot.z-.68,maxZ:spot.z+.68}));
-  addInstancedModel("Tree_1_A_Color1",treeSpots3D,1.2,1.65,.26);
-  addInstancedModel("Grass_1_A_Color1",makeSpots(1900,18,272,1.4,1.8),.58,1.05,.02);
-  console.info("MM WORLD: limited KayKit trees and natural grass loaded; roads and building footprints remain clear.");
+  // Three-times larger trees, with collision footprints enlarged by the same factor.
+  const treeSpots3D=makeSpots(26,105,265,14,28);
+  forestTreeColliders3D=treeSpots3D.map(spot=>({minX:spot.x-2.04,maxX:spot.x+2.04,minZ:spot.z-2.04,maxZ:spot.z+2.04}));
+  addInstancedModel(treeModelName,treeSpots3D,3.6,4.95,.26);
+  // Distribute ground cover across all distinct grass meshes in the KayKit pack,
+  // so neighboring patches do not all use the same single-leaf silhouette.
+  const grassSpots3D=makeSpots(1900,18,272,1.8,1.8);
+  const grassNames=[...grassModelNames];
+  const grassBatches=grassNames.map(()=>[]);
+  grassSpots3D.forEach((spot,index)=>grassBatches[index%grassBatches.length].push(spot));
+  grassNames.forEach((name,index)=>{
+   if(grassBatches[index].length)addInstancedModel(name,grassBatches[index],.8,1.35,.02);
+  });
+  console.info("MM WORLD: enlarged solid trees and varied KayKit grass meshes loaded; roads and building footprints remain clear.");
  }catch(error){console.error("MM WORLD KayKit forest loading failed:",error);}
 }
 
