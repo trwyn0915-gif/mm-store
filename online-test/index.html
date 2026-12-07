@@ -2091,10 +2091,31 @@ renderer3D.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer3D.outputColor
 threeRoot.appendChild(renderer3D.domElement);
 const hemi3D=new THREE.HemisphereLight(0xffffff,0x557044,1.15);scene3D.add(hemi3D);
 const sun3D=new THREE.DirectionalLight(0xffffff,0.85);sun3D.position.set(-35,70,25);scene3D.add(sun3D);
-const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=144");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,roughness:1});const groundGeometry3D=new THREE.PlaneGeometry(650,650);const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)*100,groundUV3D.getY(i)*100);groundUV3D.needsUpdate=true;const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
-
-
-ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.04;scene3D.add(ground3D);
+// MM WORLD ISLAND TERRAIN: deep water, uneven sandy coastline, and grassy island interior.
+const seaMaterial3D=new THREE.MeshStandardMaterial({color:0x28677a,roughness:.92,metalness:0});
+const seaGeometry3D=new THREE.PlaneGeometry(2200,2200);
+const sea3D=new THREE.Mesh(seaGeometry3D,seaMaterial3D);
+sea3D.rotation.x=-Math.PI/2;sea3D.position.y=-1.25;sea3D.name="MM World surrounding sea";scene3D.add(sea3D);
+function makeIslandCoastShape3D(inset=0){
+ const shape=new THREE.Shape(),points=64;
+ for(let i=0;i<points;i++){
+  const angle=i/points*Math.PI*2;
+  const wave=Math.sin(angle*3+.45)*12+Math.sin(angle*5-1.1)*7+Math.sin(angle*8+.8)*3.5+Math.cos(angle*2-.6)*5;
+  const radius=300+wave-inset;
+  const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+  if(i===0)shape.moveTo(x,z);else shape.lineTo(x,z);
+ }
+ shape.closePath();return shape;
+}
+const shoreMaterial3D=new THREE.MeshStandardMaterial({color:0xd6bd83,roughness:1,side:THREE.DoubleSide});
+const shore3D=new THREE.Mesh(new THREE.ShapeGeometry(makeIslandCoastShape3D(0),2),shoreMaterial3D);
+shore3D.rotation.x=-Math.PI/2;shore3D.position.y=-.12;shore3D.name="MM World irregular sandy shore";scene3D.add(shore3D);
+const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=144");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,roughness:1,side:THREE.DoubleSide});
+const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(15),2);
+const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)*100,groundUV3D.getY(i)*100);groundUV3D.needsUpdate=true;
+const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
+ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM World irregular grassy island";scene3D.add(ground3D);
 
 // MM_WORLD_LASER_BORDER: smooth, non-tiled Minecraft-style blue energy barrier.
 // MM_WORLD_DIRT_ROAD: five connected dirt-road sections with stable depth rendering.
@@ -3313,7 +3334,7 @@ function drawTree(x,y,r){const p=worldToScreen(x,y);ctx.fillStyle="#4b392b";ctx.
 function drawPerson(p,isSelf=false){const q=worldToScreen(p.x,p.y),color=skins[p.skin]||"#35c4b2";ctx.save();ctx.fillStyle="#10201d";ctx.beginPath();ctx.ellipse(q.x,q.y+10,13,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(q.x,q.y,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle=isSelf?"#fff0b5":"#14252a";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#f8f5e8";ctx.font="bold 13px Vazirmatn";ctx.textAlign="center";ctx.direction="rtl";ctx.lineWidth=3;ctx.strokeStyle="#071116";ctx.strokeText(p.name||"بازیکن",q.x,q.y-19);ctx.fillText(p.name||"بازیکن",q.x,q.y-19);if(isSelf){ctx.fillStyle="#fff1b6";ctx.font="10px Vazirmatn";ctx.fillText("شما",q.x,q.y+27);}ctx.restore();}
 function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
- const arenaHalfExtent=5000/16,playerWorldInset=36/8;const px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
+ const arenaHalfExtent=5000/16,playerWorldInset=36/8;let px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);const islandPlayerRadius=Math.hypot(px,pz),islandWalkableRadius=276;if(islandPlayerRadius>islandWalkableRadius){const islandScale=islandWalkableRadius/islandPlayerRadius;px*=islandScale;pz*=islandScale;}
  isNearTownBank3D=!!townBankInteractionPoint3D&&Math.hypot(px-townBankInteractionPoint3D.x,pz-townBankInteractionPoint3D.z)<=6.5;
  if(tailorShopInteractionPoint3D){
   const shopDx=Math.max(tailorShopInteractionPoint3D.minX-px,0,px-tailorShopInteractionPoint3D.maxX);
@@ -3369,7 +3390,7 @@ function drawWorld(dt=0){
     }
    }else if(samples.length===1){renderX=samples[0].x;renderY=samples[0].y;}
    p.renderX=renderX;p.renderY=renderY;
-   const targetX=clamp((renderX-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),targetZ=clamp((renderY-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
+   let targetX=clamp((renderX-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),targetZ=clamp((renderY-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);const remoteIslandRadius=Math.hypot(targetX,targetZ);if(remoteIslandRadius>islandWalkableRadius){const remoteIslandScale=islandWalkableRadius/remoteIslandRadius;targetX*=remoteIslandScale;targetZ*=remoteIslandScale;}
    if(!record.remotePositionReady){record.group.position.set(targetX,record.characterId==="hero"?-.55250:record.characterId==="robot"?-.415:-.404,targetZ);record.remotePositionReady=true;}
    else{record.group.position.x=targetX;record.group.position.z=targetZ;record.group.position.y=record.characterId==="hero"?-.55250:record.characterId==="robot"?-.415:-.404;}
    const targetYaw=Number.isFinite(p.yaw)?p.yaw:Math.PI;
