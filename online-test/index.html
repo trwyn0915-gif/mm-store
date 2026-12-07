@@ -2231,6 +2231,7 @@ function beachSurfaceYAt3D(x,z){
 
 // Natural shoreline swell events: no visible ring mesh. The ocean shader handles
 // the soft waterline advance/retreat; these events only retain occasional gameplay push.
+let activeShoreWaves3D=[];
 let nextShoreWaveAt3D=performance.now()+9000+Math.random()*7000;
 let wavePushVelocity3D={x:0,z:0};
 let waveSwimDragUntil3D=0,waveSwimDragFactor3D=1;
@@ -4667,7 +4668,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=599",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=600",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
