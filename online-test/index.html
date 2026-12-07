@@ -2239,10 +2239,10 @@ function makeIslandCoastShape3D(inset=0){
  }
  shape.closePath();return shape;
 }
-const beachTexture3D=new THREE.TextureLoader().load("./assets/mm-beach-sand.jpg?v=1");beachTexture3D.colorSpace=THREE.SRGBColorSpace;beachTexture3D.wrapS=beachTexture3D.wrapT=THREE.RepeatWrapping;beachTexture3D.repeat.set(100,100);beachTexture3D.generateMipmaps=true;beachTexture3D.minFilter=THREE.LinearMipmapLinearFilter;beachTexture3D.magFilter=THREE.LinearFilter;beachTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+const beachTexture3D=new THREE.TextureLoader().load("./assets/mm-beach-sand.jpg?v=1");beachTexture3D.colorSpace=THREE.SRGBColorSpace;beachTexture3D.wrapS=beachTexture3D.wrapT=THREE.RepeatWrapping;beachTexture3D.repeat.set(1,1);beachTexture3D.generateMipmaps=true;beachTexture3D.minFilter=THREE.LinearMipmapLinearFilter;beachTexture3D.magFilter=THREE.LinearFilter;beachTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const shoreMaterial3D=new THREE.MeshStandardMaterial({map:beachTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide});
 function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=COAST_SEGMENTS3D,radialSegments=16){
- const positions=[],indices=[];
+ const positions=[],indices=[],uv=[];
  for(let i=0;i<=segments;i++){
   const angle=i/segments*Math.PI*2,wave=coastWave3D(angle);
   const innerRadius=300+wave-innerInset,outerRadius=300+wave-outerInset;
@@ -2250,6 +2250,8 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
    const t=j/radialSegments,eased=t*t*(3-2*t);
    const r=THREE.MathUtils.lerp(innerRadius,outerRadius,t),y=THREE.MathUtils.lerp(innerY,outerY,eased);
    positions.push(Math.cos(angle)*r,y,Math.sin(angle)*r);
+   // U follows the shoreline arc; V crosses the beach slope, keeping ridges aligned all around the island.
+   uv.push((i/segments)*(Math.PI*2*300/6),(t*30)/6);
    if(i<segments&&j<radialSegments){
     const a=i*(radialSegments+1)+j,b=a+radialSegments+1;
     indices.push(a,b,a+1,b,b+1,a+1);
@@ -2258,7 +2260,7 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
- geometry.setIndex(indices);const uv=[];for(let i=0;i<positions.length;i+=3)uv.push(positions[i]/600+.5,positions[i+2]/600+.5);geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();return geometry;
+ geometry.setIndex(indices);geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();return geometry;
 }
 // The sand ramp meets the grass at radius 270 and the calm-water datum at radius 300.
 const shore3D=new THREE.Mesh(makeIslandRingGeometry3D(30,0,-.035,-1.25),shoreMaterial3D);
