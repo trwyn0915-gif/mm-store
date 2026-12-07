@@ -2107,9 +2107,9 @@ sea3D.material=new THREE.ShaderMaterial({
  void main(){
   vec3 p=position;
   float t=uTime;
-  float w1=sin(p.x*.075+t*1.25)*cos(p.y*.062+t);
-  float w2=sin((p.x+p.y)*.105-t*.85)*.35;
-  p.z+=(w1+w2)*.34;
+  float w1=sin(p.x*.112+t*1.05)*cos(p.y*.098+t*.82);
+  float w2=sin((p.x+p.y)*.158-t*.72)*.22;
+  p.z+=(w1+w2)*.14;
   vWave=w1+w2;
   vec4 world=modelMatrix*vec4(p,1.0);
   vWorldXZ=world.xz;
@@ -2120,7 +2120,7 @@ sea3D.material=new THREE.ShaderMaterial({
  float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
  float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
  void main(){
-  vec2 p=vWorldXZ*.055+vec2(uTime*.018,-uTime*.012);
+  vec2 p=vWorldXZ*.088+vec2(uTime*.014,-uTime*.01);
   float n=noise(p*1.7)+.45*noise(p*3.1+4.0);
   float cells=abs(noise(p*2.25+vec2(uTime*.025,-uTime*.018))-0.5);
   float foam=smoothstep(.205,.245,cells)*(0.35+0.65*smoothstep(-.5,.7,vWave));
@@ -2159,21 +2159,39 @@ ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM Worl
    Instanced shared geometry keeps the mobile GPU cost low. */
 const pebbleGeo3D=new THREE.DodecahedronGeometry(1,0);
 const pebbleMat3D=new THREE.MeshStandardMaterial({color:0xb6aa91,roughness:1,flatShading:true});
-const pebbleMesh3D=new THREE.InstancedMesh(pebbleGeo3D,pebbleMat3D,180);
-pebbleMesh3D.name="MM World stylized shoreline pebbles";
+const pebbleMesh3D=new THREE.InstancedMesh(pebbleGeo3D,pebbleMat3D,420);
+pebbleMesh3D.name="MM World island-wide stylized pebbles";
 const pebbleDummy3D=new THREE.Object3D();
 let pebbleSeed3D=72831;
 function pebbleRand3D(){pebbleSeed3D=(pebbleSeed3D*1664525+1013904223)>>>0;return pebbleSeed3D/4294967296;}
-for(let i=0;i<180;i++){
- const a=pebbleRand3D()*Math.PI*2;
- const r=278+pebbleRand3D()*18;
- const x=Math.cos(a)*r,z=Math.sin(a)*r;
- const size=.35+pebbleRand3D()*1.05;
- pebbleDummy3D.position.set(x,-.018+pebbleRand3D()*.018,z);
- pebbleDummy3D.rotation.set(pebbleRand3D()*.35,pebbleRand3D()*Math.PI,pebbleRand3D()*.25);
- pebbleDummy3D.scale.set(size*(.8+pebbleRand3D()*.7),size*(.35+pebbleRand3D()*.28),size*(.75+pebbleRand3D()*.6));
- pebbleDummy3D.updateMatrix();pebbleMesh3D.setMatrixAt(i,pebbleDummy3D.matrix);
+let pebbleIndex3D=0;
+function placePebble3D(x,z,groundY,size){
+ pebbleDummy3D.position.set(x,groundY+size*.18,z);
+ pebbleDummy3D.rotation.set(pebbleRand3D()*.28,pebbleRand3D()*Math.PI,pebbleRand3D()*.22);
+ pebbleDummy3D.scale.set(size*(.8+pebbleRand3D()*.55),size*(.28+pebbleRand3D()*.22),size*(.72+pebbleRand3D()*.55));
+ pebbleDummy3D.updateMatrix();pebbleMesh3D.setMatrixAt(pebbleIndex3D++,pebbleDummy3D.matrix);
 }
+// Keep a modest line of stones on the beach, but distribute most of them
+// across the grassy interior instead of confining every pebble to the coast.
+for(let i=0;i<110;i++){
+ const a=pebbleRand3D()*Math.PI*2,r=276+pebbleRand3D()*17;
+ const size=.24+pebbleRand3D()*.48;
+ placePebble3D(Math.cos(a)*r,Math.sin(a)*r,-.09,size);
+}
+const pebbleNoPlantZones3D=[
+ {minX:-255,maxX:255,minZ:-48,maxZ:4},
+ {minX:-55,maxX:80,minZ:-122,maxZ:-30}
+];
+let grassPebbleAttempts3D=0;
+while(pebbleIndex3D<420&&grassPebbleAttempts3D<12000){
+ grassPebbleAttempts3D++;
+ const a=pebbleRand3D()*Math.PI*2,r=Math.sqrt(35*35+pebbleRand3D()*(266*266-35*35));
+ const x=Math.cos(a)*r,z=Math.sin(a)*r;
+ if(pebbleNoPlantZones3D.some(b=>x>b.minX-5&&x<b.maxX+5&&z>b.minZ-5&&z<b.maxZ+5))continue;
+ const size=.2+pebbleRand3D()*.42;
+ placePebble3D(x,z,.015,size);
+}
+pebbleMesh3D.count=pebbleIndex3D;
 pebbleMesh3D.instanceMatrix.needsUpdate=true;scene3D.add(pebbleMesh3D);
 
 
@@ -3764,7 +3782,9 @@ async function connect(){
   if(attemptId!==connectionAttempt)return;
   ownedMusicTracks=new Set(Array.isArray(musicUnlocks?.owned_tracks)?musicUnlocks.owned_tracks:[]);
   refreshMusicTrackButtons();
-  if(preferredMusicTrack==="stickwar-funk"&&ownedMusicTracks.has("stickwar-funk"))applyMusicTrack("stickwar-funk");
+  // Restore the purchased Stickwar track after the unlock list is confirmed.
+  // Re-start playback after switching away from the default track on re-entry.
+  if(preferredMusicTrack==="stickwar-funk"&&ownedMusicTracks.has("stickwar-funk"))applyMusicTrack("stickwar-funk",{play:true});
   stage="character";armCriticalWatchdog("character");
   const saved=await requiredStartup("Character loading",online.loadCharacter());
   if(attemptId!==connectionAttempt)return;setLoadingProgress(52,"اطلاعات بازیکن آماده شد...");
