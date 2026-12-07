@@ -2166,7 +2166,7 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=1
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
  geometry.setIndex(indices);geometry.computeVertexNormals();return geometry;
 }
-const shore3D=new THREE.Mesh(makeIslandRingGeometry3D(15,0,-.035,-.12),shoreMaterial3D);
+const shore3D=new THREE.Mesh(makeIslandRingGeometry3D(30,0,-.035,-.075),shoreMaterial3D);
 shore3D.name="MM World sloped sandy beach";scene3D.add(shore3D);
 const underwaterShelf3D=new THREE.Mesh(
  makeIslandRingGeometry3D(0,-62,-1.34,-9.5,128,18),
@@ -2175,7 +2175,7 @@ const underwaterShelf3D=new THREE.Mesh(
 underwaterShelf3D.name="MM World gradually descending underwater seabed";scene3D.add(underwaterShelf3D);
 const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=147");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(.5,.5);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide});
-const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(15),2);
+const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(30),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM World irregular grassy island";scene3D.add(ground3D);
