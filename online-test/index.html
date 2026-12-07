@@ -2705,10 +2705,12 @@ async function ensureAvatar(id,characterId){
   const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
   const idleClip=gltf.animations.find(a=>/idle|stand/i.test(a.name))||gltf.animations[0]||null;
   const walkClip=gltf.animations.find(a=>/walk|run/i.test(a.name))||idleClip;
+  const swimClip=gltf.animations.find(a=>/swim|paddle|float/i.test(a.name))||null;
   const idleAction=idleClip&&mixer?mixer.clipAction(idleClip):null;
   const walkAction=walkClip&&mixer?mixer.clipAction(walkClip):null;
+  const swimAction=swimClip&&mixer?mixer.clipAction(swimClip):null;
   if(idleAction)idleAction.play();
-  const record={characterId:chosen,group,mixer,idleAction,walkAction,activeAction:idleAction,model,hitMaterials,hitFlashUntil:0};
+  const record={characterId:chosen,group,mixer,idleAction,walkAction,swimAction,activeAction:idleAction,model,hitMaterials,hitFlashUntil:0,swimPhase3D:Math.random()*Math.PI*2};
   updateAvatarNameTag(record,id==="self"?player.name:players[id]?.displayName);
   const old=avatarRecords.get(id);if(old)scene3D.remove(old.group);
   avatarRecords.set(id,record);scene3D.add(group);
@@ -2774,11 +2776,14 @@ async function renderHomeCharacter(characterId=player.skin){
   if(!homePreviewResizeObserver){homePreviewResizeObserver=new ResizeObserver(()=>{if(!homePreviewRenderer||!homePreviewCamera||!homePreviewScene)return;const rw=Math.max(1,canvas.clientWidth),rh=Math.max(1,canvas.clientHeight);homePreviewRenderer.setSize(rw,rh,false);homePreviewCamera.aspect=rw/rh;homePreviewCamera.updateProjectionMatrix();homePreviewRenderer.render(homePreviewScene,homePreviewCamera);});homePreviewResizeObserver.observe(canvas);}
  }catch(error){console.warn("Home character preview failed:",error);}
 }
-function setAvatarMoving(record,moving,running=false){
- if(record.walkAction)record.walkAction.timeScale=running?1.8:1;
- const next=moving?(record.walkAction||record.idleAction):(record.idleAction||record.walkAction);
+function setAvatarMoving(record,moving,running=false,swimming=false){
+ if(record.walkAction)record.walkAction.timeScale=swimming?.82:running?1.8:1;
+ if(record.swimAction)record.swimAction.timeScale=.9;
+ // Prefer a real swim clip when the character model has one; otherwise use its movement clip with a gentle swimming lean.
+ if(record.model)record.model.rotation.x=swimming?.16:0;
+ const next=swimming&&moving?(record.swimAction||record.walkAction||record.idleAction):moving?(record.walkAction||record.idleAction):(record.idleAction||record.walkAction);
  if(!next||next===record.activeAction)return;
- next.reset().fadeIn(.18).play();record.activeAction?.fadeOut(.18);record.activeAction=next;
+ next.reset().fadeIn(.22).play();record.activeAction?.fadeOut(.22);record.activeAction=next;
 }
 let lookYaw=.16,lookYawTarget=.16,lookPitch=.18,lookPointer=null,lastLookX=0,lastLookY=0;
 function resize3D(){const w=Math.max(1,threeRoot.clientWidth),h=Math.max(1,threeRoot.clientHeight);renderer3D.setSize(w,h,false);camera3D.aspect=w/h;camera3D.updateProjectionMatrix();}
@@ -3631,6 +3636,14 @@ function waterDepthAt3D(x,z){
  const t=clamp((radius-edge)/34,0,1);
  return -(t*t*(3-2*t))*1.65;
 }
+function waterImmersionAt3D(x,z){
+ const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
+ const entry=clamp((radius-edge)/5,0,1);
+ const smoothEntry=entry*entry*(3-2*entry);
+ const depth=clamp(-waterDepthAt3D(x,z)/1.65,0,1);
+ // Lower the avatar promptly at the shoreline, then let it float a little deeper as the seabed drops.
+ return smoothEntry*(.72+.22*depth);
+}
 function pebbleStepHeightAt3D(x,z){
  let height=0;
  for(const stone of pebbleStepColliders3D){
@@ -3645,7 +3658,9 @@ function avatarTerrainY3D(record,x,z,dt){
  const targetStep=pebbleStepHeightAt3D(x,z);
  const blend=1-Math.exp(-Math.max(0,dt)*16);
  record.terrainStepY3D=(record.terrainStepY3D||0)+(targetStep-(record.terrainStepY3D||0))*blend;
- return base+terrainOffset+waterDepthAt3D(x,z)+record.terrainStepY3D;
+ const depth=-waterDepthAt3D(x,z),immersion=waterImmersionAt3D(x,z);
+ const swimBob=depth>.22?Math.sin(performance.now()*.004+(record.swimPhase3D||0))*.045*clamp(depth/.55,0,1):0;
+ return base+terrainOffset+waterDepthAt3D(x,z)-immersion+record.terrainStepY3D+swimBob;
 }
 function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
@@ -3668,7 +3683,7 @@ function drawWorld(dt=0){
   bankInteractButton.setAttribute("aria-label",isNearGroceryShop3D?"تعامل با فروشگاه خوراکی":isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
  }
  const selfRecord=avatarRecords.get("self");
- if(selfRecord){selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt),pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving,!!player.running);selfRecord.isMoving=!!player.moving;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
+ if(selfRecord){const selfWaterDepth=-waterDepthAt3D(px,pz),selfSwimming=selfWaterDepth>.28;selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt),pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving,!!player.running,selfSwimming);selfRecord.isMoving=!!player.moving;selfRecord.isSwimming3D=selfSwimming;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
  const orbitPitch=clamp(.18+lookPitch*.7,.12,.8);
  const cameraDistance=mmCameraDistance;
  const orbitHorizontal=cameraDistance*Math.cos(orbitPitch);
@@ -3710,7 +3725,7 @@ function drawWorld(dt=0){
    else{record.group.position.x=targetX;record.group.position.z=targetZ;record.group.position.y=avatarTerrainY3D(record,targetX,targetZ,dt);}
    const targetYaw=Number.isFinite(p.yaw)?p.yaw:Math.PI;
    record.group.rotation.y+=Math.atan2(Math.sin(targetYaw-record.group.rotation.y),Math.cos(targetYaw-record.group.rotation.y))*(1-Math.exp(-12*Math.min(dt,.05)));
-   const remoteMoving=!!p.samples&&p.samples.length>1&&Math.hypot(p.samples[p.samples.length-1].x-p.samples[p.samples.length-2].x,p.samples[p.samples.length-1].y-p.samples[p.samples.length-2].y)>.02&&remoteFrameNow-(p.receivedAtMono||0)<700;setAvatarMoving(record,remoteMoving);record.isMoving=remoteMoving;record.mixer?.update(dt);const hitActive=remoteFrameNow<(record.hitFlashUntil||0);for(const item of record.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(hitActive?0xff1010:item.base);item.material.emissiveIntensity=hitActive?1.35:item.intensity;}}
+   const remoteMoving=!!p.samples&&p.samples.length>1&&Math.hypot(p.samples[p.samples.length-1].x-p.samples[p.samples.length-2].x,p.samples[p.samples.length-1].y-p.samples[p.samples.length-2].y)>.02&&remoteFrameNow-(p.receivedAtMono||0)<700;const remoteSwimming=-waterDepthAt3D(targetX,targetZ)>.28;setAvatarMoving(record,remoteMoving,false,remoteSwimming);record.isMoving=remoteMoving;record.isSwimming3D=remoteSwimming;record.mixer?.update(dt);const hitActive=remoteFrameNow<(record.hitFlashUntil||0);for(const item of record.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(hitActive?0xff1010:item.base);item.material.emissiveIntensity=hitActive?1.35:item.intensity;}}
   }
  }
  const serverNowForBubbles=online?.getServerNowMs?.()??Date.now();for(const record of avatarRecords.values()){
