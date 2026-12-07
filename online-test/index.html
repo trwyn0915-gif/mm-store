@@ -2410,7 +2410,7 @@ makeDirtRoadRibbon3D(mainDirtRoadCurve3D,10.5,"MM World winding central dirt roa
 const coastalDirtRoadPoints3D=[];
 for(let i=0;i<96;i++){
  const a=i/96*Math.PI*2,edge=islandCoastRadiusAt3D(Math.cos(a),Math.sin(a));
- const radius=edge-48+Math.sin(a*7+.7)*1.8+Math.cos(a*11)*1.1;
+ const radius=edge-53+Math.sin(a*7+.7)*1.8+Math.cos(a*11)*1.1;
  coastalDirtRoadPoints3D.push(new THREE.Vector3(Math.cos(a)*radius,0,Math.sin(a)*radius));
 }
 const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3(coastalDirtRoadPoints3D,true,"catmullrom",.22);
@@ -3725,13 +3725,29 @@ dustGradient3D.addColorStop(.38,"rgba(190,164,126,.38)");
 dustGradient3D.addColorStop(1,"rgba(170,145,112,0)");
 dustCtx3D.fillStyle=dustGradient3D;dustCtx3D.fillRect(0,0,64,64);
 const dustTexture3D=new THREE.CanvasTexture(dustCanvas3D);
-const dustRoadBounds3D={minX:-255,maxX:255,minZ:-35.95,maxZ:-8.05};
+// Precompute both road centerlines so dust detection follows their full curves.
+function makeDustRoadSegments3D(curve,steps){
+ const points=Array.from({length:steps+1},(_,i)=>curve.getPointAt(i/steps));
+ return Array.from({length:steps},(_,i)=>({a:points[i],b:points[i+1]}));
+}
+const dustRoadSegments3D=[...makeDustRoadSegments3D(mainDirtRoadCurve3D,260),...makeDustRoadSegments3D(coastalDirtRoadCurve3D,320)];
+function isNearDustRoad3D(x,z){
+ const limitSq=6.75*6.75;
+ for(const segment of dustRoadSegments3D){
+  const ax=segment.a.x,az=segment.a.z,dx=segment.b.x-ax,dz=segment.b.z-az;
+  const lenSq=dx*dx+dz*dz;
+  const t=lenSq?clamp(((x-ax)*dx+(z-az)*dz)/lenSq,0,1):0;
+  const px=ax+dx*t,pz=az+dz*t,ex=x-px,ez=z-pz;
+  if(ex*ex+ez*ez<=limitSq)return true;
+ }
+ return false;
+}
 function updateDustEffects3D(dt){
  for(const record of avatarRecords.values()){
   if(!record?.group)continue;
   const pos=record.group.position;
   const isMoving=!!record.isMoving;
-  const onDirtRoad=pos.x>=dustRoadBounds3D.minX&&pos.x<=dustRoadBounds3D.maxX&&pos.z>=dustRoadBounds3D.minZ&&pos.z<=dustRoadBounds3D.maxZ;
+  const onDirtRoad=isNearDustRoad3D(pos.x,pos.z);
   record.dustParticles3D ||= [];
   record.dustSpawnTimer3D=(record.dustSpawnTimer3D||0)+dt;
   if(isMoving&&onDirtRoad&&record.dustSpawnTimer3D>=.055){
@@ -4577,8 +4593,10 @@ function updateJoy(e){
  const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
  const dx=e.clientX-cx,dy=e.clientY-cy;
  const max=Math.max(12,(r.width-knob.offsetWidth)/2);
- // Extra 30px of physical knob travel does not itself increase movement speed.
- const travelMax=max+30,dist=Math.hypot(dx,dy),scale=dist>travelMax?travelMax/dist:1;
+ // Keep normal reach for left/right/back, but allow extra travel only into the forward arc.
+ const forwardMax=max+48;
+ const ellipse=Math.sqrt((dx/max)**2+(dy/(dy<0?forwardMax:max))**2);
+ const scale=ellipse>1?1/ellipse:1;
  const shownX=dx*scale,shownY=dy*scale;
  knob.style.transform=`translate3d(${shownX}px,${shownY}px,0)`;
  let nx=shownX/max,ny=shownY/max;
