@@ -2117,70 +2117,7 @@ const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM World irregular grassy island";scene3D.add(ground3D);
 
-// MM WORLD FOREST: dense low-poly grass, shrubs and trees across the island.
-// Instanced meshes keep the large vegetation count inexpensive on mobile devices.
-const forestRandom3D=(()=>{let seed=731942;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};})();
-const grassBladeGeometry3D=new THREE.ConeGeometry(.105,.68,3,1);
-grassBladeGeometry3D.translate(0,.34,0);
-const grassMaterial3D=new THREE.MeshStandardMaterial({color:0x65a84d,roughness:1});
-const grassInstances3D=new THREE.InstancedMesh(grassBladeGeometry3D,grassMaterial3D,2800);
-grassInstances3D.name="MM World dense forest grass";
-const grassDummy3D=new THREE.Object3D();
-for(let i=0;i<2800;i++){
- const angle=forestRandom3D()*Math.PI*2;
- const radius=Math.sqrt(forestRandom3D())*284;
- const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
- const scale=.65+forestRandom3D()*1.25;
- grassDummy3D.position.set(x,.015,z);
- grassDummy3D.rotation.set((forestRandom3D()-.5)*.16,forestRandom3D()*Math.PI*2,(forestRandom3D()-.5)*.16);
- grassDummy3D.scale.set(scale,scale,scale);
- grassDummy3D.updateMatrix();grassInstances3D.setMatrixAt(i,grassDummy3D.matrix);
-}
-grassInstances3D.instanceMatrix.needsUpdate=true;scene3D.add(grassInstances3D);
-
-// A second grass tone adds natural variation without additional draw calls.
-const grassAccentGeometry3D=new THREE.ConeGeometry(.085,.52,3,1);
-grassAccentGeometry3D.translate(0,.26,0);
-const grassAccent3D=new THREE.InstancedMesh(grassAccentGeometry3D,new THREE.MeshStandardMaterial({color:0x91bd58,roughness:1}),1700);
-grassAccent3D.name="MM World meadow grass accents";
-for(let i=0;i<1700;i++){
- const angle=forestRandom3D()*Math.PI*2,radius=Math.sqrt(forestRandom3D())*282;
- grassDummy3D.position.set(Math.cos(angle)*radius,.02,Math.sin(angle)*radius);
- grassDummy3D.rotation.set(0,forestRandom3D()*Math.PI*2,0);
- const scale=.7+forestRandom3D()*.9;grassDummy3D.scale.set(scale,scale,scale);
- grassDummy3D.updateMatrix();grassAccent3D.setMatrixAt(i,grassDummy3D.matrix);
-}
-grassAccent3D.instanceMatrix.needsUpdate=true;scene3D.add(grassAccent3D);
-
-// Low-poly tree groups: shared geometry/materials and instancing for mobile performance.
-const treeTrunk3D=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.42,4.2,5),new THREE.MeshStandardMaterial({color:0x79502f,roughness:1}),58);
-const treeCanopy3D=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.35,1),new THREE.MeshStandardMaterial({color:0x28633c,roughness:1}),58);
-treeTrunk3D.name="MM World forest tree trunks";treeCanopy3D.name="MM World forest tree crowns";
-const treeDummy3D=new THREE.Object3D();
-for(let i=0;i<58;i++){
- const angle=forestRandom3D()*Math.PI*2,radius=72+Math.sqrt(forestRandom3D())*202;
- const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
- const height=.78+forestRandom3D()*.62,width=.78+forestRandom3D()*.5;
- treeDummy3D.position.set(x,2.05*height,z);treeDummy3D.rotation.set(0,forestRandom3D()*Math.PI*2,0);treeDummy3D.scale.set(width,height,width);
- treeDummy3D.updateMatrix();treeTrunk3D.setMatrixAt(i,treeDummy3D.matrix);
- treeDummy3D.position.set(x,4.05*height,z);treeDummy3D.scale.set(width*1.12,height*1.08,width*1.12);
- treeDummy3D.updateMatrix();treeCanopy3D.setMatrixAt(i,treeDummy3D.matrix);
-}
-treeTrunk3D.instanceMatrix.needsUpdate=true;treeCanopy3D.instanceMatrix.needsUpdate=true;
-scene3D.add(treeTrunk3D,treeCanopy3D);
-
-// Bushes fill gaps between trees and along the meadow.
-const bushInstances3D=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.05,0),new THREE.MeshStandardMaterial({color:0x3c8247,roughness:1}),135);
-bushInstances3D.name="MM World forest bushes";
-for(let i=0;i<135;i++){
- const angle=forestRandom3D()*Math.PI*2,radius=22+Math.sqrt(forestRandom3D())*258;
- const scale=.65+forestRandom3D()*.85;
- treeDummy3D.position.set(Math.cos(angle)*radius,.65*scale,Math.sin(angle)*radius);
- treeDummy3D.rotation.set(0,forestRandom3D()*Math.PI*2,0);treeDummy3D.scale.set(scale,scale*.78,scale);
- treeDummy3D.updateMatrix();bushInstances3D.setMatrixAt(i,treeDummy3D.matrix);
-}
-bushInstances3D.instanceMatrix.needsUpdate=true;scene3D.add(bushInstances3D);
-
+// MM WORLD FOREST is loaded from the user's KayKit GLTF models below.
 // MM_WORLD_LASER_BORDER: smooth, non-tiled Minecraft-style blue energy barrier.
 // MM_WORLD_DIRT_ROAD: five connected dirt-road sections with stable depth rendering.
 const roadTexture3D=new THREE.TextureLoader().load("./assets/mm-dirt-road-test.png?v=370");
@@ -2230,7 +2167,83 @@ const CHARACTER_ASSETS={hero:"blocky_01_hero.glb",knight:"blocky_03_knight.glb",
 const CHARACTER_IDS=Object.keys(CHARACTER_ASSETS);
 const CHARACTER_PRICES={hero:100,knight:180,wizard:220,pirate:160,astronaut:300,zombie:140,princess:260};
 const CHARACTER_NAMES={robot:"ربات",hero:"قهرمان",knight:"شوالیه",wizard:"جادوگر",pirate:"دزد دریایی",astronaut:"فضانورد",zombie:"زامبی",princess:"پرنسس"};
+
 const gltfLoader=new GLTFLoader(),gltfCache=new Map(),avatarRecords=new Map(),avatarLoading=new Map();
+// MM WORLD FOREST: actual KayKit Forest Nature Pack models supplied by the user.
+// The compressed GLB contains the original tree, bush and grass meshes/materials.
+async function loadKayKitForest3D(){
+ try{
+  await Promise.allSettled([townBankLoadPromise3D,tailorShopLoadPromise3D,groceryShopLoadPromise3D]);
+  const response=await fetch("./assets/kaykit-forest-models.glb.gz?v=540");
+  if(!response.ok)throw new Error("KayKit forest model bundle unavailable: "+response.status);
+  if(typeof DecompressionStream==="undefined")throw new Error("Gzip decompression is not supported in this browser.");
+  const compressed=await response.arrayBuffer();
+  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const glbBuffer=await new Response(stream).arrayBuffer();
+  const pack=await gltfLoader.parseAsync(glbBuffer,"./assets/");
+  pack.scene.updateMatrixWorld(true);
+  const modelNames=["Tree_1_A_Color1","Tree_3_A_Color1","Bush_1_A_Color1","Grass_1_A_Color1","Grass_2_A_Color1"];
+  const prototypes=new Map();
+  for(const name of modelNames){
+   const matches=[];
+   pack.scene.traverse(node=>{if(node.isMesh&&(node.name===name||node.name.startsWith(name)))matches.push(node);});
+   if(matches.length)prototypes.set(name,matches);
+  }
+  for(const name of modelNames)if(!prototypes.has(name))throw new Error("KayKit model missing from bundle: "+name);
+  const random=(()=>{let seed=924731;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};})();
+  const dummy=new THREE.Object3D();
+  const staticNoPlantZones=[
+   {minX:-255,maxX:255,minZ:-39,maxZ:-5}, // dirt road and its shoulders
+   {minX:-48,maxX:72,minZ:-116,maxZ:-34} // medieval town building cluster
+  ];
+  const buildingBounds=()=>[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean);
+  function isSafePlantSpot(x,z,clearance=2){
+   if(Math.hypot(x,z)>276)return false;
+   if(staticNoPlantZones.some(b=>x>b.minX-clearance&&x<b.maxX+clearance&&z>b.minZ-clearance&&z<b.maxZ+clearance))return false;
+   if(buildingBounds().some(b=>x>b.min.x-clearance&&x<b.max.x+clearance&&z>b.min.z-clearance&&z<b.max.z+clearance))return false;
+   return true;
+  }
+  function makeSpots(count,minRadius,maxRadius,clearance){
+   const spots=[];let attempts=0;
+   while(spots.length<count&&attempts<count*40){
+    attempts++;
+    const angle=random()*Math.PI*2;
+    const radius=Math.sqrt(minRadius*minRadius+random()*(maxRadius*maxRadius-minRadius*minRadius));
+    const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+    if(isSafePlantSpot(x,z,clearance))spots.push({x,z});
+   }
+   return spots;
+  }
+  function addInstancedModel(name,spots,scaleMin,scaleMax,groundOffset){
+   const meshes=prototypes.get(name);
+   for(const source of meshes){
+    source.updateWorldMatrix(true,false);
+    const geometry=source.geometry.clone();
+    geometry.applyMatrix4(source.matrixWorld);
+    const material=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
+    const instances=new THREE.InstancedMesh(geometry,material,spots.length);
+    instances.name="MM WORLD KayKit "+name;
+    instances.castShadow=true;instances.receiveShadow=true;
+    for(let i=0;i<spots.length;i++){
+     const spot=spots[i],scale=scaleMin+random()*(scaleMax-scaleMin);
+     dummy.position.set(spot.x,groundOffset*scale,spot.z);
+     dummy.rotation.set(0,random()*Math.PI*2,0);
+     dummy.scale.set(scale,scale,scale);
+     dummy.updateMatrix();instances.setMatrixAt(i,dummy.matrix);
+    }
+    instances.instanceMatrix.needsUpdate=true;
+    scene3D.add(instances);
+   }
+  }
+  addInstancedModel("Tree_1_A_Color1",makeSpots(34,78,265,7),1.25,1.8,.26);
+  addInstancedModel("Tree_3_A_Color1",makeSpots(28,78,265,7),1.15,1.65,.18);
+  addInstancedModel("Bush_1_A_Color1",makeSpots(105,35,270,2.2),3.2,5.2,.015);
+  addInstancedModel("Grass_1_A_Color1",makeSpots(950,12,272,1.15),1.45,2.7,.02);
+  addInstancedModel("Grass_2_A_Color1",makeSpots(750,12,272,1.15),1.45,2.7,.02);
+  console.info("MM WORLD: KayKit forest models loaded; vegetation excludes the road and building footprints.");
+ }catch(error){console.error("MM WORLD KayKit forest loading failed:",error);}
+}
+
 // MM_WORLD_TOWN_BANK: medieval stone treasury beside the dirt road.
 const TOWN_BANK_ASSET_URL3D="https://cdn.3dassets.dev/assets/28750/v1/model.glb";
 let townBankMixer3D=null;
