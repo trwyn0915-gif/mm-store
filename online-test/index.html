@@ -2349,7 +2349,7 @@ pebbleMesh3D.instanceMatrix.needsUpdate=true;scene3D.add(pebbleMesh3D);
 function makeProceduralDirtTexture3D(){
  const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;
  const ctx=canvas.getContext("2d");
- ctx.fillStyle="#a88759";ctx.fillRect(0,0,512,256);
+ ctx.fillStyle="#c6a06b";ctx.fillRect(0,0,512,256);
  let seed=814729;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
  for(let i=0;i<14500;i++){
   const x=rand()*512,y=rand()*256,r=.35+rand()*1.8;
@@ -2375,7 +2375,7 @@ function makeProceduralDirtTexture3D(){
 }
 const dirtRoadTexture3D=makeProceduralDirtTexture3D();
 const dirtRoadSurfaceMaterial3D=new THREE.MeshStandardMaterial({map:dirtRoadTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-const dirtRoadShoulderMaterial3D=new THREE.MeshStandardMaterial({color:0x92734c,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+const dirtRoadShoulderMaterial3D=new THREE.MeshStandardMaterial({color:0xb38a5b,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
  const positions=[],uvs=[],indices=[],length=curve.getLength();
  for(let i=0;i<=segments;i++){
@@ -2401,8 +2401,8 @@ const mainDirtRoadCurve3D=new THREE.CatmullRomCurve3([
  new THREE.Vector3(64,0,-17),new THREE.Vector3(120,0,-30),new THREE.Vector3(174,0,-21),
  new THREE.Vector3(222,0,-10),new THREE.Vector3(254,0,-19)
 ],false,"catmullrom",.32);
-makeDirtRoadRibbon3D(mainDirtRoadCurve3D,12.2,"MM World main dirt road shoulder",260,true);
-makeDirtRoadRibbon3D(mainDirtRoadCurve3D,9.1,"MM World winding central dirt road",260,false);
+makeDirtRoadRibbon3D(mainDirtRoadCurve3D,14,"MM World main dirt road shoulder",260,true);
+makeDirtRoadRibbon3D(mainDirtRoadCurve3D,10.5,"MM World winding central dirt road",260,false);
 // A second, broad coastal trail runs near the grassy rim, following the island's real uneven coastline.
 const coastalDirtRoadPoints3D=[];
 for(let i=0;i<96;i++){
@@ -2411,8 +2411,8 @@ for(let i=0;i<96;i++){
  coastalDirtRoadPoints3D.push(new THREE.Vector3(Math.cos(a)*radius,0,Math.sin(a)*radius));
 }
 const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3(coastalDirtRoadPoints3D,true,"catmullrom",.22);
-makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.2,"MM World coastal dirt road shoulder",320,true);
-makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,7.4,"MM World winding coastal dirt road",320,false);
+makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,12,"MM World coastal dirt road shoulder",320,true);
+makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,8.6,"MM World winding coastal dirt road",320,false);
 
 
 let skyDome3D=null;
