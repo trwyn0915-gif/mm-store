@@ -1814,9 +1814,9 @@ body.playing #survivalHud .coin-progress-track .coin-fill {
 @media(max-width:760px){#mm-coin-loss{top:calc(max(12px,env(safe-area-inset-top)) + 80px);font-size:17px}}
 </style>
 <style id="mm-joystick-size-adjust">
-/* Reduce the complete movement joystick by 25px while keeping its anchor and touch behavior. */
-body.playing #joystick.joy-base{width:108px!important;height:108px!important;left:27px!important;}
-body.playing #joystick #joyKnob.joy-knob{width:50px!important;height:50px!important;margin:-25px!important;}
+/* Larger touch target; the knob may travel 30px beyond the base without changing the speed rule. */
+body.playing #joystick.joy-base{width:132px!important;height:132px!important;left:24px!important;touch-action:none!important;overscroll-behavior:contain!important;}
+body.playing #joystick #joyKnob.joy-knob{width:54px!important;height:54px!important;margin:-27px!important;will-change:transform;transition:none!important;}
 </style>
 <style id="mm-stickwar-music-purchase">
 .music-picker-option.music-picker-locked small{color:#ffd166!important;font-weight:950}
@@ -3702,11 +3702,14 @@ function move(dt){
  const joystickSprinting=!!joyRun&&joyPointer!==null;
  if(joystickSprinting){targetForward=1;targetStrafe=0;}
  const inputLength=Math.hypot(targetForward,targetStrafe);
- if(inputLength===0){smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;return;}
  if(inputLength>1){targetForward/=inputLength;targetStrafe/=inputLength;}
- const blend=1-Math.exp(-18*dt);
+ // Exponential acceleration and deceleration prevent sudden snapping/sticking.
+ const blend=1-Math.exp(-14*dt);
  smoothForward+=(targetForward-smoothForward)*blend;
  smoothStrafe+=(targetStrafe-smoothStrafe)*blend;
+ if(inputLength===0&&Math.hypot(smoothForward,smoothStrafe)<.018){
+  smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;return;
+ }
  player.moving=Math.hypot(smoothForward,smoothStrafe)>.06;
  player.running=player.moving&&joystickSprinting;
  const hungerFactor=survivalState?(.55+.45*clamp(Number(survivalState.hunger)||0,0,100)/100):1;
@@ -4363,17 +4366,19 @@ const releaseJoyOnWindow=e=>{if(e.pointerId===joyPointer)resetJoy();};
 window.addEventListener("pointerup",releaseJoyOnWindow,true);
 window.addEventListener("pointercancel",releaseJoyOnWindow,true);
 function updateJoy(e){
- const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy;
- const max=Math.max(12,(r.width-knob.offsetWidth)/2),x=clamp(dx,-max,max),y=clamp(dy,-max*1.6,max);
- // The extended forward lane is sprint-only; it cannot add left, right, or backward movement.
- joyRun=dy< -max*1.02;
- const shownX=joyRun?0:x,shownY=y;
+ const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const dx=e.clientX-cx,dy=e.clientY-cy;
+ const max=Math.max(12,(r.width-knob.offsetWidth)/2);
+ // Extra 30px of physical knob travel does not itself increase movement speed.
+ const travelMax=max+30,dist=Math.hypot(dx,dy),scale=dist>travelMax?travelMax/dist:1;
+ const shownX=dx*scale,shownY=dy*scale;
  knob.style.transform=`translate3d(${shownX}px,${shownY}px,0)`;
- let nx=shownX/max,ny=clamp(shownY/max,-1,1);
- const dead=.08,mag=Math.hypot(nx,ny);
+ let nx=shownX/max,ny=shownY/max;
+ const dead=.07,mag=Math.hypot(nx,ny);
  if(mag<dead){nx=0;ny=0;}else{const adjusted=Math.min(1,(mag-dead)/(1-dead))/mag;nx*=adjusted;ny*=adjusted;}
- if(joyRun){nx=0;ny=-1;}
- joyAxisX=nx;joyAxisY=ny;
+ // Sprint only when pushed clearly forward; do not snap the knob or force it to centre.
+ joyRun=dy< -max*1.08&&Math.abs(dx)<max*.48;
+ joyAxisX=clamp(nx,-1,1);joyAxisY=clamp(ny,-1,1);
 }
 
 
