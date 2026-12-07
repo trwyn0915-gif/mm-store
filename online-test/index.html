@@ -2730,7 +2730,8 @@ async function renderHomeCharacter(characterId=player.skin){
   if(!homePreviewResizeObserver){homePreviewResizeObserver=new ResizeObserver(()=>{if(!homePreviewRenderer||!homePreviewCamera||!homePreviewScene)return;const rw=Math.max(1,canvas.clientWidth),rh=Math.max(1,canvas.clientHeight);homePreviewRenderer.setSize(rw,rh,false);homePreviewCamera.aspect=rw/rh;homePreviewCamera.updateProjectionMatrix();homePreviewRenderer.render(homePreviewScene,homePreviewCamera);});homePreviewResizeObserver.observe(canvas);}
  }catch(error){console.warn("Home character preview failed:",error);}
 }
-function setAvatarMoving(record,moving){
+function setAvatarMoving(record,moving,running=false){
+ if(record.walkAction)record.walkAction.timeScale=running?1.8:1;
  const next=moving?(record.walkAction||record.idleAction):(record.idleAction||record.walkAction);
  if(!next||next===record.activeAction)return;
  next.reset().fadeIn(.18).play();record.activeAction?.fadeOut(.18);record.activeAction=next;
@@ -3626,7 +3627,7 @@ function drawWorld(dt=0){
   bankInteractButton.setAttribute("aria-label",isNearGroceryShop3D?"تعامل با فروشگاه خوراکی":isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
  }
  const selfRecord=avatarRecords.get("self");
- if(selfRecord){selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt),pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving);selfRecord.isMoving=!!player.moving;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
+ if(selfRecord){selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt),pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving,!!player.running);selfRecord.isMoving=!!player.moving;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
  const orbitPitch=clamp(.18+lookPitch*.7,.12,.8);
  const cameraDistance=mmCameraDistance;
  const orbitHorizontal=cameraDistance*Math.cos(orbitPitch);
@@ -3695,17 +3696,22 @@ function blocked(x,y){
 }
 let smoothForward=0,smoothStrafe=0;
 function move(dt){
- if(lookPointer!==null){smoothForward=0;smoothStrafe=0;player.moving=false;return;}
+ if(lookPointer!==null){smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;return;}
  let targetForward=clamp((keys.up?1:0)-(keys.down?1:0)-joyAxisY,-1,1);
  let targetStrafe=clamp((keys.right?1:0)-(keys.left?1:0)+joyAxisX,-1,1);
+ const joystickSprinting=!!joyRun&&joyPointer!==null;
+ if(joystickSprinting){targetForward=1;targetStrafe=0;}
  const inputLength=Math.hypot(targetForward,targetStrafe);
- if(inputLength===0){smoothForward=0;smoothStrafe=0;player.moving=false;return;}
+ if(inputLength===0){smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;return;}
  if(inputLength>1){targetForward/=inputLength;targetStrafe/=inputLength;}
  const blend=1-Math.exp(-18*dt);
  smoothForward+=(targetForward-smoothForward)*blend;
  smoothStrafe+=(targetStrafe-smoothStrafe)*blend;
  player.moving=Math.hypot(smoothForward,smoothStrafe)>.06;
- const speed=40.55265,worldSpeed=speed/8;
+ player.running=player.moving&&joystickSprinting;
+ const hungerFactor=survivalState?(.55+.45*clamp(Number(survivalState.hunger)||0,0,100)/100):1;
+ const runFactor=player.running?1.65:1;
+ const speed=40.55265*hungerFactor*runFactor,worldSpeed=speed/8;
  let dx=(Math.sin(lookYaw)*smoothForward+Math.cos(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  let dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
@@ -4324,8 +4330,8 @@ $("confirmExit").addEventListener("click",confirmExitSite);
 function toggleChat(){if(chatPanel.classList.contains("chat-floating")){closeChatPanel();return;}openChatPanel(false);}
 $("chatToggle").addEventListener("click",toggleChat);
 $("quickChat").addEventListener("click",toggleChat);
-const joy=$("joystick"),knob=$("joyKnob");let joyPointer=null,joyAxisX=0,joyAxisY=0;
-function resetJoy(){joyPointer=null;joyAxisX=0;joyAxisY=0;smoothForward=0;smoothStrafe=0;player.moving=false;knob.style.transform="translate3d(0,0,0)";}
+const joy=$("joystick"),knob=$("joyKnob");let joyPointer=null,joyAxisX=0,joyAxisY=0,joyRun=false;
+function resetJoy(){joyPointer=null;joyAxisX=0;joyAxisY=0;joyRun=false;smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;knob.style.transform="translate3d(0,0,0)";}
 // Ask the browser for landscape on every fresh joystick touch. This is intentionally
 // fire-and-forget: unsupported/denied orientation locking must never delay movement input.
 let mmLandscapeLockPending=false,mmLandscapeLockGranted=false;
@@ -4356,7 +4362,19 @@ joy.addEventListener("lostpointercapture",e=>{if(joyPointer===null||e.pointerId=
 const releaseJoyOnWindow=e=>{if(e.pointerId===joyPointer)resetJoy();};
 window.addEventListener("pointerup",releaseJoyOnWindow,true);
 window.addEventListener("pointercancel",releaseJoyOnWindow,true);
-function updateJoy(e){const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,max=Math.max(12,(r.width-knob.offsetWidth)/2),len=Math.hypot(dx,dy),scale=len>max?max/len:1,x=dx*scale,y=dy*scale;knob.style.transform=`translate3d(${x}px,${y}px,0)`;let nx=x/max,ny=y/max;const dead=.08,mag=Math.hypot(nx,ny);if(mag<dead){nx=0;ny=0;}else{const adjusted=Math.min(1,(mag-dead)/(1-dead))/mag;nx*=adjusted;ny*=adjusted;}joyAxisX=nx;joyAxisY=ny;}
+function updateJoy(e){
+ const r=joy.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy;
+ const max=Math.max(12,(r.width-knob.offsetWidth)/2),x=clamp(dx,-max,max),y=clamp(dy,-max*1.6,max);
+ // The extended forward lane is sprint-only; it cannot add left, right, or backward movement.
+ joyRun=dy< -max*1.02;
+ const shownX=joyRun?0:x,shownY=y;
+ knob.style.transform=`translate3d(${shownX}px,${shownY}px,0)`;
+ let nx=shownX/max,ny=clamp(shownY/max,-1,1);
+ const dead=.08,mag=Math.hypot(nx,ny);
+ if(mag<dead){nx=0;ny=0;}else{const adjusted=Math.min(1,(mag-dead)/(1-dead))/mag;nx*=adjusted;ny*=adjusted;}
+ if(joyRun){nx=0;ny=-1;}
+ joyAxisX=nx;joyAxisY=ny;
+}
 
 
 document.querySelectorAll("[data-dir]").forEach(b=>{const k=b.dataset.dir;const down=e=>{e.preventDefault();keys[k]=true;};const up=e=>{e.preventDefault();keys[k]=false;};b.addEventListener("pointerdown",down);b.addEventListener("pointerup",up);b.addEventListener("pointercancel",up);b.addEventListener("pointerleave",up);});
