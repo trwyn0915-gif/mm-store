@@ -2295,11 +2295,11 @@ function placePebble3D(x,z,groundY,size){
 }
 // Natural stone populations: deliberately irregular clusters with clear empty zones.
 const pebbleNoPlantZones3D=[
- {minX:-255,maxX:255,minZ:-48,maxZ:4},
+ {minX:-260,maxX:260,minZ:-55,maxZ:3},
  {minX:-55,maxX:80,minZ:-122,maxZ:-30}
 ];
 function pebbleInNoPlantZone3D(x,z){
- return pebbleNoPlantZones3D.some(b=>x>b.minX-7&&x<b.maxX+7&&z>b.minZ-7&&z<b.maxZ+7);
+ return Math.abs(Math.hypot(x,z)-252)<12||pebbleNoPlantZones3D.some(b=>x>b.minX-7&&x<b.maxX+7&&z>b.minZ-7&&z<b.maxZ+7);
 }
 function placePebbleCluster3D(centerX,centerZ,count,spread,minSize,maxSize,zone="meadow"){
  for(let n=0;n<count&&pebbleIndex3D<pebbleMesh3D.count;n++){
@@ -2344,23 +2344,75 @@ pebbleMesh3D.instanceMatrix.needsUpdate=true;scene3D.add(pebbleMesh3D);
 
 // MM WORLD FOREST is loaded from the user's KayKit GLTF models below.
 // MM_WORLD_LASER_BORDER: smooth, non-tiled Minecraft-style blue energy barrier.
-// MM_WORLD_DIRT_ROAD: five connected dirt-road sections with stable depth rendering.
-const roadTexture3D=new THREE.TextureLoader().load("./assets/mm-dirt-road-test.png?v=370");
-roadTexture3D.colorSpace=THREE.SRGBColorSpace;
-roadTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
-// Alpha-test the transparent edges but write depth, so terrain/other surfaces cannot flicker over the road.
-const roadMaterial3D=new THREE.MeshBasicMaterial({map:roadTexture3D,transparent:false,alphaTest:.02,side:THREE.DoubleSide,depthTest:true,depthWrite:true,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
-const roadGeometry3D=new THREE.PlaneGeometry(34,9.3);
-const roadSegmentLength3D=34*3;
-for(let roadIndex3D=0;roadIndex3D<5;roadIndex3D++){
- const roadMesh3D=new THREE.Mesh(roadGeometry3D,roadMaterial3D);
- roadMesh3D.rotation.x=-Math.PI/2;
- roadMesh3D.scale.set(3,3,1);
- // Continue each section along the road's long axis (world X), not sideways across its width.
- roadMesh3D.position.set((roadIndex3D-2)*roadSegmentLength3D,.005,-22); // Lower to just 5 mm above the terrain so the road sits flush without z-fighting.
- roadMesh3D.name="MM World Dirt Road Segment "+(roadIndex3D+1);
- scene3D.add(roadMesh3D);
+// MM_WORLD_DIRT_ROAD: procedural Three.js ribbons, no image-based road tiles.
+// A small hand-painted procedural dirt texture is generated at runtime for crisp mobile rendering.
+function makeProceduralDirtTexture3D(){
+ const canvas=document.createElement("canvas");canvas.width=512;canvas.height=256;
+ const ctx=canvas.getContext("2d");
+ ctx.fillStyle="#a88759";ctx.fillRect(0,0,512,256);
+ let seed=814729;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+ for(let i=0;i<14500;i++){
+  const x=rand()*512,y=rand()*256,r=.35+rand()*1.8;
+  const shade=Math.floor(105+rand()*65);
+  ctx.fillStyle=rand()>.5?`rgba(225,190,135,${.035+rand()*.1})`:`rgba(65,48,30,${.025+rand()*.09})`;
+  ctx.beginPath();ctx.ellipse(x,y,r*1.8,r,rand()*Math.PI,0,Math.PI*2);ctx.fill();
+ }
+ // Faint wheel-worn bands and broken gravel marks make the surface read as compacted earth.
+ for(let lane=0;lane<2;lane++){
+  ctx.strokeStyle="rgba(75,55,34,.13)";ctx.lineWidth=7+lane*2;
+  ctx.beginPath();ctx.moveTo(0,104+lane*48);ctx.bezierCurveTo(150,92+lane*50,330,116+lane*42,512,98+lane*52);ctx.stroke();
+ }
+ for(let i=0;i<170;i++){
+  const x=rand()*512,y=rand()*256;
+  ctx.fillStyle=rand()>.5?"rgba(230,205,158,.38)":"rgba(76,62,43,.24)";
+  ctx.beginPath();ctx.ellipse(x,y,1+rand()*3,.7+rand()*1.8,rand()*Math.PI,0,Math.PI*2);ctx.fill();
+ }
+ const texture=new THREE.CanvasTexture(canvas);
+ texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.repeat.set(3,1);texture.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+ texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
+ return texture;
 }
+const dirtRoadTexture3D=makeProceduralDirtTexture3D();
+const dirtRoadSurfaceMaterial3D=new THREE.MeshStandardMaterial({map:dirtRoadTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+const dirtRoadShoulderMaterial3D=new THREE.MeshStandardMaterial({color:0x92734c,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
+ const positions=[],uvs=[],indices=[],length=curve.getLength();
+ for(let i=0;i<=segments;i++){
+  const t=i/segments,point=curve.getPointAt(t),tangent=curve.getTangentAt(t);
+  const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+  const irregular=1+Math.sin(t*Math.PI*18+1.4)*.035+Math.sin(t*Math.PI*43)*.018;
+  const half=width*.5*irregular;
+  const y=beachSurfaceYAt3D(point.x,point.z)+.024;
+  positions.push(point.x+side.x*half,y,point.z+side.z*half,point.x-side.x*half,y,point.z-side.z*half);
+  uvs.push(0,t*length/13,1,t*length/13);
+  if(i<segments){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));geometry.setIndex(indices);geometry.computeVertexNormals();
+ const mesh=new THREE.Mesh(geometry,shoulder?dirtRoadShoulderMaterial3D:dirtRoadSurfaceMaterial3D);
+ mesh.name=name;mesh.receiveShadow=true;mesh.castShadow=false;mesh.renderOrder=2;scene3D.add(mesh);return mesh;
+}
+// Main island road: follows a gentle, irregular S-curve through the exact area of the old straight road.
+const mainDirtRoadCurve3D=new THREE.CatmullRomCurve3D([
+ new THREE.Vector3(-254,0,-38),new THREE.Vector3(-210,0,-26),new THREE.Vector3(-158,0,-17),
+ new THREE.Vector3(-104,0,-27),new THREE.Vector3(-48,0,-22),new THREE.Vector3(8,0,-12),
+ new THREE.Vector3(64,0,-17),new THREE.Vector3(120,0,-30),new THREE.Vector3(174,0,-21),
+ new THREE.Vector3(222,0,-10),new THREE.Vector3(254,0,-19)
+],false,"catmullrom",.32);
+makeDirtRoadRibbon3D(mainDirtRoadCurve3D,12.2,"MM World main dirt road shoulder",260,true);
+makeDirtRoadRibbon3D(mainDirtRoadCurve3D,9.1,"MM World winding central dirt road",260,false);
+// A second, broad coastal trail runs near the grassy rim, following the island's real uneven coastline.
+const coastalDirtRoadPoints3D=[];
+for(let i=0;i<96;i++){
+ const a=i/96*Math.PI*2,edge=islandCoastRadiusAt3D(Math.cos(a),Math.sin(a));
+ const radius=edge-48+Math.sin(a*7+.7)*1.8+Math.cos(a*11)*1.1;
+ coastalDirtRoadPoints3D.push(new THREE.Vector3(Math.cos(a)*radius,0,Math.sin(a)*radius));
+}
+const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3D(coastalDirtRoadPoints3D,true,"catmullrom",.22);
+makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.2,"MM World coastal dirt road shoulder",320,true);
+makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,7.4,"MM World winding coastal dirt road",320,false);
 
 
 let skyDome3D=null;
@@ -2419,12 +2471,14 @@ async function loadKayKitForest3D(){
   const random=(()=>{let seed=924731;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};})();
   const dummy=new THREE.Object3D();
   const staticNoPlantZones=[
-   {minX:-255,maxX:255,minZ:-42,maxZ:-2}, // dirt road with a wider clear shoulder
+   {minX:-260,maxX:260,minZ:-52,maxZ:0}, // winding central dirt road and its clear shoulders
    {minX:-48,maxX:72,minZ:-116,maxZ:-34} // medieval town building cluster
   ];
   const buildingBounds=()=>[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean);
   function isSafePlantSpot(x,z,clearance=2){
    if(Math.hypot(x,z)>276)return false;
+   // Keep trees and tall grass off the new coastal road corridor.
+   if(Math.abs(Math.hypot(x,z)-252)<9+clearance)return false;
    if(staticNoPlantZones.some(b=>x>b.minX-clearance&&x<b.maxX+clearance&&z>b.minZ-clearance&&z<b.maxZ+clearance))return false;
    if(buildingBounds().some(b=>x>b.min.x-clearance&&x<b.max.x+clearance&&z>b.min.z-clearance&&z<b.max.z+clearance))return false;
    return true;
@@ -2876,9 +2930,11 @@ const stored=JSON.parse(localStorage.getItem("mmworld-profile")||"{}");
 const ownedCharacters=new Set(["robot","hero"]);
 const savedSkin=CHARACTER_IDS.includes(stored.skin)&&ownedCharacters.has(stored.skin)?stored.skin:"hero";
 $("playerName").value=stored.name||"بازیکن MM";$("skin").value=savedSkin;
-// Ten spawn points spaced along the centerline of the main dirt road (world Z = -22).
-const spawnOffsets=Array.from({length:10},(_,i)=>[(-220+(440*i/9))*8,-22*8]);
-const spawnPoints=spawnOffsets.map(([dx,dy])=>({x:W/2+dx,y:H/2+dy}));
+// Ten spawn points follow the new curved central dirt road rather than the removed straight strip.
+const spawnPoints=Array.from({length:10},(_,i)=>{
+ const point=mainDirtRoadCurve3D.getPointAt(.06+i*.88/9);
+ return {x:W/2+point.x*8,y:H/2+point.z*8};
+});
 function chooseSpawnPoint(occupiedRows=[]){
  const occupied=[...Object.values(players),...occupiedRows].filter(p=>p&&p.user_id!==userId&&Number.isFinite(Number(p.x))&&Number.isFinite(Number(p.y)));
  const available=spawnPoints.map(point=>({point,nearest:occupied.length?Math.min(...occupied.map(p=>Math.hypot(point.x-Number(p.x),point.y-Number(p.y)))):Infinity}));
