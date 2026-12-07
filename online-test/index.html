@@ -3759,7 +3759,9 @@ function move(dt){
  let dx=(Math.sin(lookYaw)*smoothForward+Math.cos(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  let dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
- if(waterDepthAt3D(currentWorldX,currentWorldZ)<-.04){dx*=.58;dz*=.58;}
+ const currentWaterDepth=-waterDepthAt3D(currentWorldX,currentWorldZ);
+ const waterMoveFactor=1-.42*clamp(currentWaterDepth/1.65,0,1);
+ dx*=waterMoveFactor;dz*=waterMoveFactor;
  const playerCollisionRadius=8; // 1.0 world unit; slightly wider clearance around the bank.
  const canMoveTo=(x,y)=>{
   const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
