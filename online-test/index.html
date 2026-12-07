@@ -2459,17 +2459,23 @@ makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World winding coastal dirt 
   shader.uniforms.uMMRoadMask={value:roadMask};
   shader.vertexShader=shader.vertexShader.replace(
    "#include <common>",
-   "#include <common>\\nvarying vec2 vMMRoadWorldXZ;"
+   "#include <common>\
+varying vec2 vMMRoadWorldXZ;"
   ).replace(
    "#include <worldpos_vertex>",
-   "#include <worldpos_vertex>\\nvMMRoadWorldXZ=worldPosition.xz;"
+   "#include <worldpos_vertex>\
+vMMRoadWorldXZ=worldPosition.xz;"
   );
   shader.fragmentShader=shader.fragmentShader.replace(
    "#include <common>",
-   "#include <common>\\nuniform sampler2D uMMRoadMask;\\nvarying vec2 vMMRoadWorldXZ;"
+   "#include <common>\
+uniform sampler2D uMMRoadMask;\
+varying vec2 vMMRoadWorldXZ;"
   ).replace(
    "#include <clipping_planes_fragment>",
-   "#include <clipping_planes_fragment>\\nvec2 mmRoadMaskUv=(vMMRoadWorldXZ+vec2(340.0))/680.0;\\nif(texture2D(uMMRoadMask,mmRoadMaskUv).r<0.5) discard;"
+   "#include <clipping_planes_fragment>\
+vec2 mmRoadMaskUv=(vMMRoadWorldXZ+vec2(340.0))/680.0;\
+if(texture2D(uMMRoadMask,mmRoadMaskUv).r<0.5) discard;"
   );
  };
  groundMaterial3D.customProgramCacheKey=()=>"mm-road-cutout-v590";
