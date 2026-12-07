@@ -2117,6 +2117,70 @@ const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM World irregular grassy island";scene3D.add(ground3D);
 
+// MM WORLD FOREST: dense low-poly grass, shrubs and trees across the island.
+// Instanced meshes keep the large vegetation count inexpensive on mobile devices.
+const forestRandom3D=(()=>{let seed=731942;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};})();
+const grassBladeGeometry3D=new THREE.ConeGeometry(.105,.68,3,1);
+grassBladeGeometry3D.translate(0,.34,0);
+const grassMaterial3D=new THREE.MeshStandardMaterial({color:0x65a84d,roughness:1});
+const grassInstances3D=new THREE.InstancedMesh(grassBladeGeometry3D,grassMaterial3D,2800);
+grassInstances3D.name="MM World dense forest grass";
+const grassDummy3D=new THREE.Object3D();
+for(let i=0;i<2800;i++){
+ const angle=forestRandom3D()*Math.PI*2;
+ const radius=Math.sqrt(forestRandom3D())*284;
+ const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+ const scale=.65+forestRandom3D()*1.25;
+ grassDummy3D.position.set(x,.015,z);
+ grassDummy3D.rotation.set((forestRandom3D()-.5)*.16,forestRandom3D()*Math.PI*2,(forestRandom3D()-.5)*.16);
+ grassDummy3D.scale.set(scale,scale,scale);
+ grassDummy3D.updateMatrix();grassInstances3D.setMatrixAt(i,grassDummy3D.matrix);
+}
+grassInstances3D.instanceMatrix.needsUpdate=true;scene3D.add(grassInstances3D);
+
+// A second grass tone adds natural variation without additional draw calls.
+const grassAccentGeometry3D=new THREE.ConeGeometry(.085,.52,3,1);
+grassAccentGeometry3D.translate(0,.26,0);
+const grassAccent3D=new THREE.InstancedMesh(grassAccentGeometry3D,new THREE.MeshStandardMaterial({color:0x91bd58,roughness:1}),1700);
+grassAccent3D.name="MM World meadow grass accents";
+for(let i=0;i<1700;i++){
+ const angle=forestRandom3D()*Math.PI*2,radius=Math.sqrt(forestRandom3D())*282;
+ grassDummy3D.position.set(Math.cos(angle)*radius,.02,Math.sin(angle)*radius);
+ grassDummy3D.rotation.set(0,forestRandom3D()*Math.PI*2,0);
+ const scale=.7+forestRandom3D()*.9;grassDummy3D.scale.set(scale,scale,scale);
+ grassDummy3D.updateMatrix();grassAccent3D.setMatrixAt(i,grassDummy3D.matrix);
+}
+grassAccent3D.instanceMatrix.needsUpdate=true;scene3D.add(grassAccent3D);
+
+// Low-poly tree groups: shared geometry/materials and instancing for mobile performance.
+const treeTrunk3D=new THREE.InstancedMesh(new THREE.CylinderGeometry(.28,.42,4.2,5),new THREE.MeshStandardMaterial({color:0x79502f,roughness:1}),58);
+const treeCanopy3D=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(2.35,1),new THREE.MeshStandardMaterial({color:0x28633c,roughness:1}),58);
+treeTrunk3D.name="MM World forest tree trunks";treeCanopy3D.name="MM World forest tree crowns";
+const treeDummy3D=new THREE.Object3D();
+for(let i=0;i<58;i++){
+ const angle=forestRandom3D()*Math.PI*2,radius=72+Math.sqrt(forestRandom3D())*202;
+ const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+ const height=.78+forestRandom3D()*.62,width=.78+forestRandom3D()*.5;
+ treeDummy3D.position.set(x,2.05*height,z);treeDummy3D.rotation.set(0,forestRandom3D()*Math.PI*2,0);treeDummy3D.scale.set(width,height,width);
+ treeDummy3D.updateMatrix();treeTrunk3D.setMatrixAt(i,treeDummy3D.matrix);
+ treeDummy3D.position.set(x,4.05*height,z);treeDummy3D.scale.set(width*1.12,height*1.08,width*1.12);
+ treeDummy3D.updateMatrix();treeCanopy3D.setMatrixAt(i,treeDummy3D.matrix);
+}
+treeTrunk3D.instanceMatrix.needsUpdate=true;treeCanopy3D.instanceMatrix.needsUpdate=true;
+scene3D.add(treeTrunk3D,treeCanopy3D);
+
+// Bushes fill gaps between trees and along the meadow.
+const bushInstances3D=new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1.05,0),new THREE.MeshStandardMaterial({color:0x3c8247,roughness:1}),135);
+bushInstances3D.name="MM World forest bushes";
+for(let i=0;i<135;i++){
+ const angle=forestRandom3D()*Math.PI*2,radius=22+Math.sqrt(forestRandom3D())*258;
+ const scale=.65+forestRandom3D()*.85;
+ treeDummy3D.position.set(Math.cos(angle)*radius,.65*scale,Math.sin(angle)*radius);
+ treeDummy3D.rotation.set(0,forestRandom3D()*Math.PI*2,0);treeDummy3D.scale.set(scale,scale*.78,scale);
+ treeDummy3D.updateMatrix();bushInstances3D.setMatrixAt(i,treeDummy3D.matrix);
+}
+bushInstances3D.instanceMatrix.needsUpdate=true;scene3D.add(bushInstances3D);
+
 // MM_WORLD_LASER_BORDER: smooth, non-tiled Minecraft-style blue energy barrier.
 // MM_WORLD_DIRT_ROAD: five connected dirt-road sections with stable depth rendering.
 const roadTexture3D=new THREE.TextureLoader().load("./assets/mm-dirt-road-test.png?v=370");
@@ -3334,7 +3398,7 @@ function drawTree(x,y,r){const p=worldToScreen(x,y);ctx.fillStyle="#4b392b";ctx.
 function drawPerson(p,isSelf=false){const q=worldToScreen(p.x,p.y),color=skins[p.skin]||"#35c4b2";ctx.save();ctx.fillStyle="#10201d";ctx.beginPath();ctx.ellipse(q.x,q.y+10,13,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(q.x,q.y,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle=isSelf?"#fff0b5":"#14252a";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#f8f5e8";ctx.font="bold 13px Vazirmatn";ctx.textAlign="center";ctx.direction="rtl";ctx.lineWidth=3;ctx.strokeStyle="#071116";ctx.strokeText(p.name||"بازیکن",q.x,q.y-19);ctx.fillText(p.name||"بازیکن",q.x,q.y-19);if(isSelf){ctx.fillStyle="#fff1b6";ctx.font="10px Vazirmatn";ctx.fillText("شما",q.x,q.y+27);}ctx.restore();}
 function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
- const arenaHalfExtent=5000/16,playerWorldInset=36/8;let px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);const islandPlayerRadius=Math.hypot(px,pz),islandWalkableRadius=276;if(islandPlayerRadius>islandWalkableRadius){const islandScale=islandWalkableRadius/islandPlayerRadius;px*=islandScale;pz*=islandScale;}
+ const arenaHalfExtent=1100,playerWorldInset=5;let px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
  isNearTownBank3D=!!townBankInteractionPoint3D&&Math.hypot(px-townBankInteractionPoint3D.x,pz-townBankInteractionPoint3D.z)<=6.5;
  if(tailorShopInteractionPoint3D){
   const shopDx=Math.max(tailorShopInteractionPoint3D.minX-px,0,px-tailorShopInteractionPoint3D.maxX);
@@ -3390,7 +3454,7 @@ function drawWorld(dt=0){
     }
    }else if(samples.length===1){renderX=samples[0].x;renderY=samples[0].y;}
    p.renderX=renderX;p.renderY=renderY;
-   let targetX=clamp((renderX-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),targetZ=clamp((renderY-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);const remoteIslandRadius=Math.hypot(targetX,targetZ);if(remoteIslandRadius>islandWalkableRadius){const remoteIslandScale=islandWalkableRadius/remoteIslandRadius;targetX*=remoteIslandScale;targetZ*=remoteIslandScale;}
+   let targetX=clamp((renderX-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),targetZ=clamp((renderY-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
    if(!record.remotePositionReady){record.group.position.set(targetX,record.characterId==="hero"?-.55250:record.characterId==="robot"?-.415:-.404,targetZ);record.remotePositionReady=true;}
    else{record.group.position.x=targetX;record.group.position.z=targetZ;record.group.position.y=record.characterId==="hero"?-.55250:record.characterId==="robot"?-.415:-.404;}
    const targetYaw=Number.isFinite(p.yaw)?p.yaw:Math.PI;
