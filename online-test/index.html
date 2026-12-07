@@ -1885,6 +1885,7 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.3
   <section class="game-settings-card" role="dialog" aria-modal="true" aria-labelledby="gameSettingsTitle">
    <div class="game-settings-heading"><button id="closeGameSettings" type="button" aria-label="بستن">×</button><strong id="gameSettingsTitle">تنظیمات بازی</strong><span aria-hidden="true"></span></div>
    <div class="game-settings-row"><input id="gameEffectsVolume" type="range" min="0" max="100" value="38" aria-label="صدای افکت‌ها"><label for="gameEffectsVolume">صدا</label></div>
+   <div class="game-settings-row"><input id="gameSeaVolume" type="range" min="0" max="100" value="35" aria-label="صدای موج دریا"><label for="gameSeaVolume">صدای دریا</label></div>
    <div class="game-settings-row"><input id="gameMusicVolume" type="range" min="0" max="100" value="15" aria-label="صدای موسیقی"><label for="gameMusicVolume">آهنگ</label></div>
     <div class="game-settings-row music-track-row">
     <div class="music-track-choice-column">
@@ -2054,6 +2055,40 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.3
    if(playback&&typeof playback.catch==="function")playback.catch(()=>{});
   }catch(error){console.debug("Button click sound unavailable:",error);}
  },true);
+
+ /* Procedural ocean ambience generated with Web Audio API (no external audio file). */
+ let seaAudioContext=null,seaMasterGain=null,seaStarted=false,seaVolume=.35;
+ function unlockSeaAudio(){
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  if(!seaAudioContext){
+   const ac=seaAudioContext=new AC();
+   const length=Math.floor(ac.sampleRate*6),buffer=ac.createBuffer(1,length,ac.sampleRate),data=buffer.getChannelData(0);
+   let brown=0;for(let i=0;i<length;i++){const white=Math.random()*2-1;brown=(brown+.025*white)/1.025;data[i]=brown*3.2;}
+   seaMasterGain=ac.createGain();seaMasterGain.gain.value=0;seaMasterGain.connect(ac.destination);
+   const rumble=ac.createBufferSource();rumble.buffer=buffer;rumble.loop=true;
+   const high=ac.createBiquadFilter();high.type="highpass";high.frequency.value=65;
+   const low=ac.createBiquadFilter();low.type="lowpass";low.frequency.value=520;
+   const rumbleGain=ac.createGain();rumbleGain.gain.value=.032;
+   rumble.connect(high);high.connect(low);low.connect(rumbleGain);rumbleGain.connect(seaMasterGain);
+   const foam=ac.createBufferSource();foam.buffer=buffer;foam.loop=true;foam.playbackRate.value=.83;
+   const foamFilter=ac.createBiquadFilter();foamFilter.type="bandpass";foamFilter.frequency.value=1050;foamFilter.Q.value=.55;
+   const foamGain=ac.createGain();foamGain.gain.value=.006;
+   foam.connect(foamFilter);foamFilter.connect(foamGain);foamGain.connect(seaMasterGain);
+   const swell=ac.createOscillator();swell.type="sine";swell.frequency.value=.092;
+   const swellDepth=ac.createGain();swellDepth.gain.value=.021;swell.connect(swellDepth);swellDepth.connect(rumbleGain.gain);
+   const foamSwell=ac.createOscillator();foamSwell.type="sine";foamSwell.frequency.value=.092;
+   const foamDepth=ac.createGain();foamDepth.gain.value=.0045;foamSwell.connect(foamDepth);foamDepth.connect(foamGain.gain);
+   rumble.start();foam.start();swell.start();foamSwell.start();
+  }
+  if(seaAudioContext.state==="suspended")seaAudioContext.resume().catch(error=>console.info("Sea audio resume deferred:",error));
+  return seaAudioContext;
+ }
+ window.MMUnlockSeaAudio=()=>unlockSeaAudio();
+ window.MMStartSeaAudio=()=>{if(!unlockSeaAudio())return;seaStarted=true;const now=seaAudioContext.currentTime;seaMasterGain.gain.cancelScheduledValues(now);seaMasterGain.gain.setTargetAtTime(seaVolume,now,.9);};
+ window.MMStopSeaAudio=()=>{if(!seaAudioContext||!seaMasterGain)return;seaStarted=false;const now=seaAudioContext.currentTime;seaMasterGain.gain.cancelScheduledValues(now);seaMasterGain.gain.setTargetAtTime(0,now,.35);};
+ window.MMSetSeaVolume=value=>{seaVolume=Math.max(0,Math.min(1,Number(value)/100));if(seaAudioContext&&seaMasterGain&&seaStarted){const now=seaAudioContext.currentTime;seaMasterGain.gain.setTargetAtTime(seaVolume,now,.12);}};
+ window.MMGetSeaVolume=()=>seaVolume;
+ document.addEventListener("click",event=>{if(event.target instanceof Element&&event.target.closest("#orientationGateStart,#startLandscape,#connect"))window.MMUnlockSeaAudio?.();},true);
 })();
 </script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
@@ -4108,6 +4143,7 @@ async function connect(){
   document.body.classList.remove("exit-to-page");
   const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
   document.body.classList.add("playing");
+  window.MMStartSeaAudio?.();
   installExitGuard();status("متصل · دنیای آنلاین فعال");
   btn.textContent="متصل شدی";btn.disabled=true;
   // Non-essential startup requests run in the background so a slow chat/history
@@ -4193,7 +4229,7 @@ function startBackgroundMusic(){
 }
 const gameSettingsButton=$("gameSettingsButton");
 const gameSettingsPanel=$("gameSettingsPanel");
-const gameMusicVolume=$("gameMusicVolume"),gameEffectsVolume=$("gameEffectsVolume"),gameViewDistance=$("gameViewDistance");
+const gameMusicVolume=$("gameMusicVolume"),gameEffectsVolume=$("gameEffectsVolume"),gameSeaVolume=$("gameSeaVolume"),gameViewDistance=$("gameViewDistance");
 function setGameMusicVolume(value){
  const volume=Math.max(0,Math.min(1,Number(value)/100));mmMusicVolume=volume;
  backgroundMusic.volume=volume;
@@ -4212,8 +4248,9 @@ gameSettingsButton?.addEventListener("click",()=>{
   gameMusicVolume.value=String(Math.round(mmMusicVolume*100));
   if(musicTrackSelect)applyMusicTrack(selectedMusicTrack);
   gameEffectsVolume.value=String(Math.round((window.MMGetEffectVolume?.()??.38)*100));
+  gameSeaVolume.value=String(Math.round((window.MMGetSeaVolume?.()??.35)*100));
   gameViewDistance.value=String(Math.round(mmCameraDistance));
-  [gameMusicVolume,gameEffectsVolume,gameViewDistance].forEach(syncGameSettingsRangeFill);
+  [gameMusicVolume,gameEffectsVolume,gameSeaVolume,gameViewDistance].forEach(syncGameSettingsRangeFill);
  }
 });
 $("closeGameSettings")?.addEventListener("click",()=>{gameSettingsPanel.hidden=true;});
@@ -4247,10 +4284,11 @@ async function handleMusicTrackChoice(button){
 document.querySelectorAll("[data-music-track]").forEach(button=>button.addEventListener("click",()=>handleMusicTrackChoice(button)));
 
 gameEffectsVolume?.addEventListener("input",event=>window.MMSetEffectVolume?.(Number(event.target.value)/100));
+ gameSeaVolume?.addEventListener("input",event=>{window.MMSetSeaVolume?.(event.target.value);syncGameSettingsRangeFill(gameSeaVolume);});
 gameViewDistance?.addEventListener("input",event=>{mmCameraDistance=Number(event.target.value);});
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&gameSettingsPanel&&!gameSettingsPanel.hidden)gameSettingsPanel.hidden=true;});
 
-document.addEventListener("visibilitychange",()=>{if(document.hidden)backgroundMusic.pause();else if(connected&&mmMusicVolume>0)startBackgroundMusic();});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){backgroundMusic.pause();window.MMStopSeaAudio?.();}else if(connected){if(mmMusicVolume>0)startBackgroundMusic();window.MMStartSeaAudio?.();}});
 async function enterOrientationGate(method="guest"){
 
  
@@ -4522,7 +4560,7 @@ window.addEventListener("fullscreenchange",()=>{if(exitFlowActive&&!document.ful
 // Portrait devices use a rotated landscape game viewport; no physical rotation is required.
 async function stayInGame(){if(!document.fullscreenElement){const root=document.documentElement;if(!root.requestFullscreen){sayToast("این مرورگر امکان بازگشت به تمام‌صفحه را نمی‌دهد");return;}try{await root.requestFullscreen();}catch(e){sayToast("برای ادامه، حالت تمام‌صفحه را از مرورگر فعال کن");return;}}try{await screen.orientation?.lock?.("landscape");}catch(_){}hideExitConfirm();if(gameConnectionLost)$("gameConnectionAlert").classList.add("visible");if(nameSetupRequired)showPlayerNameSetup();}
 $("stayInGame").addEventListener("click",stayInGame);
-async function confirmExitSite(){closeBankTransfer();hideGameConnectionAlert();clearTimeout(gameReconnectTimer);gameReconnectTimer=null;gameRoomHandlers=null;gameReconnectBusy=false;exitFlowActive=false;closeChatPanel();backgroundMusic.pause();backgroundMusic.currentTime=0;exitApproved=true;closeCharacterShop();hideExitConfirm();hideLoading();hideLoading();try{if(online)await online.leave();}catch(e){console.warn("Could not leave online room cleanly:",e);}connected=false;players={};userId="";resetJoy();Object.keys(keys).forEach(k=>keys[k]=false);document.body.classList.remove("playing","exit-to-page");const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");const gate=$("orientationGate");gate.hidden=false;gate.style.display="flex";const gateBtn=$("orientationGateStart");gateBtn.dataset.started="";gateBtn.disabled=false;gateBtn.textContent="شروع بازی";const connectBtn=$("connect");connectBtn.disabled=false;connectBtn.textContent="ورود به دنیای آنلاین";$("connectionError").textContent="";$("connectionError").classList.remove("visible");status("برای ورود، دکمه شروع بازی را بزن");try{await screen.orientation?.unlock?.();}catch(_){}if(document.fullscreenElement){try{await document.exitFullscreen();}catch(e){console.info("Could not leave fullscreen:",e);}}stats();}
+async function confirmExitSite(){closeBankTransfer();hideGameConnectionAlert();clearTimeout(gameReconnectTimer);gameReconnectTimer=null;gameRoomHandlers=null;gameReconnectBusy=false;exitFlowActive=false;closeChatPanel();backgroundMusic.pause();window.MMStopSeaAudio?.();backgroundMusic.currentTime=0;exitApproved=true;closeCharacterShop();hideExitConfirm();hideLoading();hideLoading();try{if(online)await online.leave();}catch(e){console.warn("Could not leave online room cleanly:",e);}connected=false;players={};userId="";resetJoy();Object.keys(keys).forEach(k=>keys[k]=false);document.body.classList.remove("playing","exit-to-page");const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");const gate=$("orientationGate");gate.hidden=false;gate.style.display="flex";const gateBtn=$("orientationGateStart");gateBtn.dataset.started="";gateBtn.disabled=false;gateBtn.textContent="شروع بازی";const connectBtn=$("connect");connectBtn.disabled=false;connectBtn.textContent="ورود به دنیای آنلاین";$("connectionError").textContent="";$("connectionError").classList.remove("visible");status("برای ورود، دکمه شروع بازی را بزن");try{await screen.orientation?.unlock?.();}catch(_){}if(document.fullscreenElement){try{await document.exitFullscreen();}catch(e){console.info("Could not leave fullscreen:",e);}}stats();}
 $("confirmExit").addEventListener("click",confirmExitSite);
 function toggleChat(){if(chatPanel.classList.contains("chat-floating")){closeChatPanel();return;}openChatPanel(false);}
 $("chatToggle").addEventListener("click",toggleChat);
