@@ -2110,7 +2110,7 @@ function makeIslandCoastShape3D(inset=0){
 const shoreMaterial3D=new THREE.MeshStandardMaterial({color:0xd6bd83,roughness:1,side:THREE.DoubleSide});
 const shore3D=new THREE.Mesh(new THREE.ShapeGeometry(makeIslandCoastShape3D(0),2),shoreMaterial3D);
 shore3D.rotation.x=-Math.PI/2;shore3D.position.y=-.12;shore3D.name="MM World irregular sandy shore";scene3D.add(shore3D);
-const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=147");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(.7,.7);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=147");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(.5,.5);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide});
 const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(15),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
@@ -2257,7 +2257,7 @@ async function loadKayKitForest3D(){
   // with ten deliberately spaced transition trees around its outer edge.
   const transitionTreeSpots3D=[];
   let transitionAttempts3D=0;
-  while(transitionTreeSpots3D.length<10&&transitionAttempts3D<12000){
+  while(transitionTreeSpots3D.length<20&&transitionAttempts3D<12000){
    transitionAttempts3D++;
    const angle=random()*Math.PI*2;
    const distance=96+random()*34;
@@ -2284,7 +2284,7 @@ async function loadKayKitForest3D(){
    if(groveSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<22))continue;
    if(transitionTreeSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<24))continue;
    if(meadowTreeSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<32))continue;
-   meadowTreeSpots3D.push({x,z,scale:2.05+random()*.55});
+   meadowTreeSpots3D.push({x,z,scale:2.35+random()*.55});
   }
   const treeSpots3D=[...groveSpots3D,...transitionTreeSpots3D,...meadowTreeSpots3D];
   // Preserve the original size gradient inside the grove exactly as it was.
@@ -2292,12 +2292,12 @@ async function loadKayKitForest3D(){
   groveSpots3D.forEach(spot=>{
    const distance=Math.hypot(spot.x-groveCenter3D.x,(spot.z-groveCenter3D.z)/.82);
    const inward=1-smoothStep3D(Math.min(1,distance/102));
-   spot.scale=2.15+2.45*inward+(random()-.5)*.22;
+   spot.scale=2.45+2.45*inward+(random()-.5)*.22;
   });
   // Outer trees start smaller in the meadow and grow gently toward the grove.
   transitionTreeSpots3D.forEach(spot=>{
    const inward=1-smoothStep3D(Math.min(1,Math.max(0,(spot.edgeDistance-96)/34)));
-   spot.scale=1.9+.4*inward+(random()-.5)*.08;
+   spot.scale=2.2+.4*inward+(random()-.5)*.08;
   });
   forestTreeColliders3D=treeSpots3D.map(spot=>{
    const radius=spot.scale*.51;
