@@ -2159,7 +2159,7 @@ ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM Worl
    Instanced shared geometry keeps the mobile GPU cost low. */
 const pebbleGeo3D=new THREE.DodecahedronGeometry(1,0);
 const pebbleMat3D=new THREE.MeshStandardMaterial({color:0xb6aa91,roughness:1,flatShading:true});
-const pebbleMesh3D=new THREE.InstancedMesh(pebbleGeo3D,pebbleMat3D,180);
+const pebbleMesh3D=new THREE.InstancedMesh(pebbleGeo3D,pebbleMat3D,700);
 pebbleMesh3D.name="MM World stylized shoreline pebbles";
 const pebbleDummy3D=new THREE.Object3D();
 let pebbleSeed3D=72831;
@@ -2364,7 +2364,41 @@ async function loadKayKitForest3D(){
    return {minX:spot.x-radius,maxX:spot.x+radius,minZ:spot.z-radius,maxZ:spot.z+radius};
   });
   addInstancedModel(treeModelName,treeSpots3D,2.15,4.6,.26);
-  console.info("MM WORLD: original 65-tree grove preserved; "+transitionTreeSpots3D.length+" transition trees and "+meadowTreeSpots3D.length+" meadow trees loaded; ground grass instances disabled.");
+  // Extend the uploaded pebble-cluster style from the shoreline into the island:
+  // small groups around tree bases plus a lighter scatter across open grass.
+  let landPebbleIndex3D=180;
+  for(const treeSpot of treeSpots3D){
+   for(let n=0;n<4&&landPebbleIndex3D<700;n++){
+    const angle=random()*Math.PI*2;
+    const distance=treeSpot.scale*.48+1.15+random()*2.2;
+    const x=treeSpot.x+Math.cos(angle)*distance;
+    const z=treeSpot.z+Math.sin(angle)*distance;
+    if(!isSafePlantSpot(x,z,1.1))continue;
+    const size=.13+random()*.27;
+    dummy.position.set(x,-.012+random()*.009,z);
+    dummy.rotation.set(random()*.28,random()*Math.PI*2,random()*.22);
+    dummy.scale.set(size*(.8+random()*.65),size*(.32+random()*.25),size*(.75+random()*.7));
+    dummy.updateMatrix();
+    pebbleMesh3D.setMatrixAt(landPebbleIndex3D++,dummy.matrix);
+   }
+  }
+  let openGroundPebbleAttempts3D=0;
+  while(landPebbleIndex3D<660&&openGroundPebbleAttempts3D<5000){
+   openGroundPebbleAttempts3D++;
+   const angle=random()*Math.PI*2;
+   const radius=58+random()*202;
+   const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+   if(!isSafePlantSpot(x,z,1.4))continue;
+   if(treeSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<4.2))continue;
+   const size=.11+random()*.24;
+   dummy.position.set(x,-.013+random()*.009,z);
+   dummy.rotation.set(random()*.25,random()*Math.PI*2,random()*.2);
+   dummy.scale.set(size*(.8+random()*.7),size*(.3+random()*.3),size*(.8+random()*.65));
+   dummy.updateMatrix();
+   pebbleMesh3D.setMatrixAt(landPebbleIndex3D++,dummy.matrix);
+  }
+  pebbleMesh3D.instanceMatrix.needsUpdate=true;
+  console.info("MM WORLD: forest trees, shoreline pebbles and "+(landPebbleIndex3D-180)+" additional woodland/meadow pebbles loaded; ground grass instances disabled.");
  }catch(error){console.error("MM WORLD KayKit forest loading failed:",error);}
 }
 
