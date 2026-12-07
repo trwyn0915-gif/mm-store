@@ -2174,7 +2174,7 @@ const gltfLoader=new GLTFLoader(),gltfCache=new Map(),avatarRecords=new Map(),av
 async function loadKayKitForest3D(){
  try{
   await Promise.allSettled([townBankLoadPromise3D,tailorShopLoadPromise3D,groceryShopLoadPromise3D]);
-  const response=await fetch("./assets/kaykit-forest-models.glb.gz?v=543");
+  const response=await fetch("./assets/kaykit-forest-models.glb.gz?v=544");
   if(!response.ok)throw new Error("KayKit forest model bundle unavailable: "+response.status);
   if(typeof DecompressionStream==="undefined")throw new Error("Gzip decompression is not supported in this browser.");
   const compressed=await response.arrayBuffer();
@@ -2182,7 +2182,8 @@ async function loadKayKitForest3D(){
   const glbBuffer=await new Response(stream).arrayBuffer();
   const pack=await gltfLoader.parseAsync(glbBuffer,"./assets/");
   pack.scene.updateMatrixWorld(true);
-  const modelNames=["Tree_1_A_Color1","Bush_1_A_Color1","Grass_1_A_Color1"];
+  // Keep only the tree and grass meshes: old bushes and decorative plant clumps are removed.
+  const modelNames=["Tree_1_A_Color1","Grass_1_A_Color1"];
   const prototypes=new Map();
   for(const name of modelNames){
    const matches=[];
@@ -2193,7 +2194,7 @@ async function loadKayKitForest3D(){
   const random=(()=>{let seed=924731;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};})();
   const dummy=new THREE.Object3D();
   const staticNoPlantZones=[
-   {minX:-255,maxX:255,minZ:-39,maxZ:-5}, // dirt road and its shoulders
+   {minX:-255,maxX:255,minZ:-42,maxZ:-2}, // dirt road with a wider clear shoulder
    {minX:-48,maxX:72,minZ:-116,maxZ:-34} // medieval town building cluster
   ];
   const buildingBounds=()=>[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean);
@@ -2203,14 +2204,16 @@ async function loadKayKitForest3D(){
    if(buildingBounds().some(b=>x>b.min.x-clearance&&x<b.max.x+clearance&&z>b.min.z-clearance&&z<b.max.z+clearance))return false;
    return true;
   }
-  function makeSpots(count,minRadius,maxRadius,clearance){
+  function makeSpots(count,minRadius,maxRadius,clearance,minSpacing){
    const spots=[];let attempts=0;
-   while(spots.length<count&&attempts<count*40){
+   while(spots.length<count&&attempts<count*55){
     attempts++;
     const angle=random()*Math.PI*2;
     const radius=Math.sqrt(minRadius*minRadius+random()*(maxRadius*maxRadius-minRadius*minRadius));
     const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
-    if(isSafePlantSpot(x,z,clearance))spots.push({x,z});
+    if(!isSafePlantSpot(x,z,clearance))continue;
+    if(minSpacing&&spots.some(p=>Math.hypot(p.x-x,p.z-z)<minSpacing))continue;
+    spots.push({x,z});
    }
    return spots;
   }
@@ -2223,7 +2226,7 @@ async function loadKayKitForest3D(){
     const material=Array.isArray(source.material)?source.material.map(m=>m.clone()):source.material.clone();
     const instances=new THREE.InstancedMesh(geometry,material,spots.length);
     instances.name="MM WORLD KayKit "+name;
-    instances.castShadow=true;instances.receiveShadow=true;
+    instances.castShadow=name==="Tree_1_A_Color1";instances.receiveShadow=true;
     for(let i=0;i<spots.length;i++){
      const spot=spots[i],scale=scaleMin+random()*(scaleMax-scaleMin);
      dummy.position.set(spot.x,groundOffset*scale,spot.z);
@@ -2235,10 +2238,10 @@ async function loadKayKitForest3D(){
     scene3D.add(instances);
    }
   }
-  addInstancedModel("Tree_1_A_Color1",makeSpots(62,78,265,7),1.25,1.8,.26);
-  addInstancedModel("Bush_1_A_Color1",makeSpots(105,35,270,2.2),3.2,5.2,.015);
-  addInstancedModel("Grass_1_A_Color1",makeSpots(1700,12,272,1.15),1.45,2.7,.02);
-  console.info("MM WORLD: KayKit forest models loaded; vegetation excludes the road and building footprints.");
+  // A small, spaced tree population around the island; dense low grass fills open ground.
+  addInstancedModel("Tree_1_A_Color1",makeSpots(26,105,265,9,22),1.2,1.65,.26);
+  addInstancedModel("Grass_1_A_Color1",makeSpots(1900,18,272,1.4,1.8),.58,1.05,.02);
+  console.info("MM WORLD: limited KayKit trees and natural grass loaded; roads and building footprints remain clear.");
  }catch(error){console.error("MM WORLD KayKit forest loading failed:",error);}
 }
 
