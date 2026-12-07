@@ -2395,7 +2395,7 @@ function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
  mesh.name=name;mesh.receiveShadow=true;mesh.castShadow=false;mesh.renderOrder=2;scene3D.add(mesh);return mesh;
 }
 // Main island road: follows a gentle, irregular S-curve through the exact area of the old straight road.
-const mainDirtRoadCurve3D=new THREE.CatmullRomCurve3D([
+const mainDirtRoadCurve3D=new THREE.CatmullRomCurve3([
  new THREE.Vector3(-254,0,-38),new THREE.Vector3(-210,0,-26),new THREE.Vector3(-158,0,-17),
  new THREE.Vector3(-104,0,-27),new THREE.Vector3(-48,0,-22),new THREE.Vector3(8,0,-12),
  new THREE.Vector3(64,0,-17),new THREE.Vector3(120,0,-30),new THREE.Vector3(174,0,-21),
@@ -2410,7 +2410,7 @@ for(let i=0;i<96;i++){
  const radius=edge-48+Math.sin(a*7+.7)*1.8+Math.cos(a*11)*1.1;
  coastalDirtRoadPoints3D.push(new THREE.Vector3(Math.cos(a)*radius,0,Math.sin(a)*radius));
 }
-const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3D(coastalDirtRoadPoints3D,true,"catmullrom",.22);
+const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3(coastalDirtRoadPoints3D,true,"catmullrom",.22);
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.2,"MM World coastal dirt road shoulder",320,true);
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,7.4,"MM World winding coastal dirt road",320,false);
 
