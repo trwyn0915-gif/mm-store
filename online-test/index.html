@@ -2110,8 +2110,8 @@ function makeIslandCoastShape3D(inset=0){
 const shoreMaterial3D=new THREE.MeshStandardMaterial({color:0xd6bd83,roughness:1,side:THREE.DoubleSide});
 const shore3D=new THREE.Mesh(new THREE.ShapeGeometry(makeIslandCoastShape3D(0),2),shoreMaterial3D);
 shore3D.rotation.x=-Math.PI/2;shore3D.position.y=-.12;shore3D.name="MM World irregular sandy shore";scene3D.add(shore3D);
-const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=146");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
-const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,color:0x9db98a,roughness:1,side:THREE.DoubleSide});
+const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=147");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide});
 const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(15),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
