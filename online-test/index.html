@@ -2152,6 +2152,81 @@ function beachSurfaceYAt3D(x,z){
  const t=clamp((radius-(edge-30))/30,0,1),smooth=t*t*(3-2*t);
  return THREE.MathUtils.lerp(-.035,-1.25,smooth);
 }
+
+// Dynamic shoreline waves: frequent gentle sets, occasional stronger surges, and rare powerful breakers.
+const SHORE_WAVE_SEGMENTS3D=128;
+const activeShoreWaves3D=[];
+let nextShoreWaveAt3D=performance.now()+9000+Math.random()*7000;
+let wavePushVelocity3D={x:0,z:0};
+let waveSwimDragUntil3D=0,waveSwimDragFactor3D=1;
+function makeShoreWaveMesh3D(strength){
+ const geometry=new THREE.BufferGeometry();
+ const positions=new Float32Array((SHORE_WAVE_SEGMENTS3D+1)*2*3);
+ geometry.setAttribute("position",new THREE.BufferAttribute(positions,3));
+ const indices=[];
+ for(let i=0;i<SHORE_WAVE_SEGMENTS3D;i++){
+  const a=i*2,b=a+1,c=a+2,d=a+3;
+  indices.push(a,b,c,b,d,c);
+ }
+ geometry.setIndex(indices);
+ const color=strength>=2?0xf4fdff:strength===1?0x9cefff:0x72d9f4;
+ const material=new THREE.MeshBasicMaterial({color,transparent:true,opacity:strength>=2?.82:strength===1?.58:.34,side:THREE.DoubleSide,depthWrite:false});
+ const mesh=new THREE.Mesh(geometry,material);
+ mesh.frustumCulled=false;mesh.renderOrder=3;scene3D.add(mesh);
+ return mesh;
+}
+function spawnShoreWave3D(now){
+ const roll=Math.random();
+ const strength=roll<.84?0:roll<.975?1:2;
+ const event={strength,frontOffset:72+Math.random()*18,previousOffset:90,speed:strength===2?15:strength===1?10:7.5,width:strength===2?8.5:strength===1?5:2.8,hit:false,mesh:makeShoreWaveMesh3D(strength)};
+ activeShoreWaves3D.push(event);
+ const gap=strength===2?12000+Math.random()*9000:9000+Math.random()*8500;
+ nextShoreWaveAt3D=now+gap;
+}
+function updateShoreWaveMesh3D(event){
+ const attr=event.mesh.geometry.attributes.position;
+ for(let i=0;i<=SHORE_WAVE_SEGMENTS3D;i++){
+  const angle=i/SHORE_WAVE_SEGMENTS3D*Math.PI*2;
+  const edge=islandCoastRadiusAt3D(Math.cos(angle),Math.sin(angle));
+  const outer=edge+event.frontOffset,inner=outer-event.width;
+  for(let side=0;side<2;side++){
+   const radius=side===0?outer:inner,x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+   const y=radius<edge?beachSurfaceYAt3D(x,z)+.045:-1.17;
+   attr.setXYZ(i*2+side,x,y,z);
+  }
+ }
+ attr.needsUpdate=true;
+ event.mesh.geometry.computeVertexNormals();
+ const fade=clamp((event.frontOffset+18)/22,0,1);
+ event.mesh.material.opacity=(event.strength>=2?.82:event.strength===1?.58:.34)*fade;
+}
+function updateShoreWaves3D(dt,playerX,playerZ){
+ const now=performance.now();
+ if(now>=nextShoreWaveAt3D)spawnShoreWave3D(now);
+ const radius=Math.hypot(playerX,playerZ);
+ const playerOffset=radius-islandCoastRadiusAt3D(playerX,playerZ);
+ for(let i=activeShoreWaves3D.length-1;i>=0;i--){
+  const event=activeShoreWaves3D[i];
+  event.previousOffset=event.frontOffset;
+  event.frontOffset-=event.speed*Math.min(Math.max(dt,0),.05);
+  updateShoreWaveMesh3D(event);
+  if(!event.hit&&event.previousOffset>=playerOffset&&event.frontOffset<=playerOffset&&playerOffset>=-9&&playerOffset<=82){
+   event.hit=true;
+   if(event.strength>0&&radius>1){
+    const push=event.strength===2?74:25;
+    wavePushVelocity3D.x-=playerX/radius*push;
+    wavePushVelocity3D.z-=playerZ/radius*push;
+    waveSwimDragFactor3D=event.strength===2?.52:.78;
+    waveSwimDragUntil3D=now+(event.strength===2?1900:850);
+   }
+  }
+  if(event.frontOffset<-18){
+   scene3D.remove(event.mesh);event.mesh.geometry.dispose();event.mesh.material.dispose();
+   activeShoreWaves3D.splice(i,1);
+  }
+ }
+ if(now>=waveSwimDragUntil3D)waveSwimDragFactor3D=1;
+}
 function makeIslandCoastShape3D(inset=0){
  const shape=new THREE.Shape(),points=COAST_SEGMENTS3D;
  for(let i=0;i<points;i++){
@@ -3665,6 +3740,7 @@ function avatarTerrainY3D(record,x,z,dt){
 function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
  const arenaHalfExtent=1100,playerWorldInset=5;let px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
+ updateShoreWaves3D(dt,px,pz);
  isNearTownBank3D=!!townBankInteractionPoint3D&&Math.hypot(px-townBankInteractionPoint3D.x,pz-townBankInteractionPoint3D.z)<=6.5;
  if(tailorShopInteractionPoint3D){
   const shopDx=Math.max(tailorShopInteractionPoint3D.minX-px,0,px-tailorShopInteractionPoint3D.maxX);
@@ -3764,7 +3840,8 @@ function move(dt){
  smoothForward+=(targetForward-smoothForward)*blend;
  smoothStrafe+=(targetStrafe-smoothStrafe)*blend;
  if(inputLength===0&&Math.hypot(smoothForward,smoothStrafe)<.018){
-  smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;return;
+  smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;
+  if(Math.hypot(wavePushVelocity3D.x,wavePushVelocity3D.z)<1.5)return;
  }
  player.moving=Math.hypot(smoothForward,smoothStrafe)>.06;
  player.running=player.moving&&joystickSprinting;
@@ -3775,8 +3852,14 @@ function move(dt){
  let dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
  const currentWaterDepth=-waterDepthAt3D(currentWorldX,currentWorldZ);
- const waterMoveFactor=1-.42*clamp(currentWaterDepth/1.65,0,1);
+ let waterMoveFactor=1-.42*clamp(currentWaterDepth/1.65,0,1);
+ if(performance.now()<waveSwimDragUntil3D&&currentWaterDepth>.18)waterMoveFactor*=waveSwimDragFactor3D;
  dx*=waterMoveFactor;dz*=waterMoveFactor;
+ // A strong breaker briefly pushes the local player shoreward, even without joystick input.
+ dx+=wavePushVelocity3D.x*dt;dz+=wavePushVelocity3D.z*dt;
+ const waveDecay=Math.exp(-Math.max(0,dt)/.72);
+ wavePushVelocity3D.x*=waveDecay;wavePushVelocity3D.z*=waveDecay;
+ if(Math.hypot(wavePushVelocity3D.x,wavePushVelocity3D.z)>7)player.moving=true;
  const playerCollisionRadius=8; // 1.0 world unit; slightly wider clearance around the bank.
  const canMoveTo=(x,y)=>{
   const worldX=(x-W/2)/8,worldZ=(y-H/2)/8;
