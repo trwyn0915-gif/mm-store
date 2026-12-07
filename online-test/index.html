@@ -3607,7 +3607,8 @@ function drawWorld(dt=0){
    else if(serverNowForBubbles-record.typingBubble.userData.lastDotFrame>45){record.typingBubble.userData.lastDotFrame=serverNowForBubbles;record.typingBubble.userData.drawDots?.(performance.now());}
   }
  }
- if(sea3D.material.uniforms?.uTime)sea3D.material.uniforms.uTime.value=performance.now()*.001;\n townBankMixer3D?.update(dt);
+ if(sea3D.material.uniforms?.uTime)sea3D.material.uniforms.uTime.value=performance.now()*.001;
+ townBankMixer3D?.update(dt);
  tailorShopMixer3D?.update(dt);
  groceryShopMixer3D?.update(dt);
  updateDustEffects3D(dt);
