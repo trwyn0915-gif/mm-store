@@ -2451,8 +2451,8 @@ function makeDirtRoadEdgeBerms3D(curve,roadWidth,segments,name){
     const base=i*8+edge*4;
     for(let k=0;k<3;k++){
      const a=base+k,b=base+4+k;
-     if(edge===0)indices.push(a,b,a+1,b,b+1,a+1);
-     else indices.push(a,a+1,b,a+1,b+1,b);
+     if(edge===0)indices.push(a,a+1,b,b,a+1,b+1);
+     else indices.push(a,b,a+1,a+1,b,b+1);
     }
    }
   }
