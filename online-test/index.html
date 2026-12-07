@@ -2174,7 +2174,7 @@ const gltfLoader=new GLTFLoader(),gltfCache=new Map(),avatarRecords=new Map(),av
 async function loadKayKitForest3D(){
  try{
   await Promise.allSettled([townBankLoadPromise3D,tailorShopLoadPromise3D,groceryShopLoadPromise3D]);
-  const response=await fetch("./assets/kaykit-forest-models.glb.gz?v=541");
+  const response=await fetch("./assets/kaykit-forest-models.glb.gz?v=542");
   if(!response.ok)throw new Error("KayKit forest model bundle unavailable: "+response.status);
   if(typeof DecompressionStream==="undefined")throw new Error("Gzip decompression is not supported in this browser.");
   const compressed=await response.arrayBuffer();

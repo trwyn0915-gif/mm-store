@@ -1,5 +1,5 @@
-const CACHE="mm-world-shell-v541";
-const SHELL=["./assets/mm-eat-user-reference.png?v=532","./assets/food-icons-user-atlas.png?v=507","./","./index.html","./manifest.webmanifest","./click.wav","./assets/mm-dirt-road-test.png?v=370","./assets/mm-touch-hand.svg","./assets/mm-burger-hud.webp","./assets/mm-eat-user-reference.png?v=532","./assets/mm-heart-hud.webp","./assets/mm-punch-fist-v2.svg?v=492","./assets/kaykit-forest-models.glb.gz?v=541"    ];
+const CACHE="mm-world-shell-v542";
+const SHELL=["./assets/mm-eat-user-reference.png?v=532","./assets/food-icons-user-atlas.png?v=507","./","./index.html","./manifest.webmanifest","./click.wav","./assets/mm-dirt-road-test.png?v=370","./assets/mm-touch-hand.svg","./assets/mm-burger-hud.webp","./assets/mm-eat-user-reference.png?v=532","./assets/mm-heart-hud.webp","./assets/mm-punch-fist-v2.svg?v=492","./assets/kaykit-forest-models.glb.gz?v=542"    ];
 self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",event=>{
