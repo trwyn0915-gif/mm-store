@@ -2290,7 +2290,7 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
    const r=THREE.MathUtils.lerp(innerRadius,outerRadius,t),y=THREE.MathUtils.lerp(innerY,outerY,eased);
    positions.push(Math.cos(angle)*r,y,Math.sin(angle)*r);
    // U follows the shoreline arc; V crosses the beach slope, keeping ridges aligned all around the island.
-   uv.push((i/segments)*(Math.PI*2*300/35),(t*30)/35);
+   uv.push((i/segments)*(Math.PI*2*300/20),(t*30)/20);
    if(i<segments&&j<radialSegments){
     const a=i*(radialSegments+1)+j,b=a+radialSegments+1;
     indices.push(a,b,a+1,b,b+1,a+1);
@@ -4669,7 +4669,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=604",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=605",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
