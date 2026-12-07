@@ -3889,7 +3889,6 @@ function move(dt){
  let targetForward=clamp((keys.up?1:0)-(keys.down?1:0)-joyAxisY,-1,1);
  let targetStrafe=clamp((keys.right?1:0)-(keys.left?1:0)+joyAxisX,-1,1);
  const joystickSprinting=!!joyRun&&joyPointer!==null;
- if(joystickSprinting){targetForward=1;targetStrafe=0;}
  const inputLength=Math.hypot(targetForward,targetStrafe);
  if(inputLength>1){targetForward/=inputLength;targetStrafe/=inputLength;}
  // Exponential acceleration and deceleration prevent sudden snapping/sticking.
@@ -4583,8 +4582,9 @@ function updateJoy(e){
  let nx=shownX/max,ny=shownY/max;
  const dead=.07,mag=Math.hypot(nx,ny);
  if(mag<dead){nx=0;ny=0;}else{const adjusted=Math.min(1,(mag-dead)/(1-dead))/mag;nx*=adjusted;ny*=adjusted;}
- // Sprint only when pushed clearly forward; do not snap the knob or force it to centre.
- joyRun=dy< -max*1.08&&Math.abs(dx)<max*.48;
+ // Sprint when the joystick is pushed strongly into the forward arc: straight up or diagonally up-left/up-right.
+ // Keep the original axis values so diagonal running follows the exact joystick direction.
+ joyRun=mag>.72&&ny<-.50;
  joyAxisX=clamp(nx,-1,1);joyAxisY=clamp(ny,-1,1);
 }
 
