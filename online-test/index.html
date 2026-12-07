@@ -2383,7 +2383,7 @@ function makeProceduralDirtTexture3D(){
  const roadArt=new Image();
  roadArt.onload=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(roadArt,0,0,canvas.width,canvas.height);texture.needsUpdate=true;};
  roadArt.onerror=()=>console.warn("MM WORLD cartoon dirt road texture could not be loaded; keeping procedural fallback.");
- roadArt.src="./assets/mm-cartoon-dirt-road.svg?v=590";
+ roadArt.src="./assets/mm-cartoon-dirt-road.svg?v=592";
  return texture;
 }
 const dirtRoadTexture3D=makeProceduralDirtTexture3D();
@@ -2429,6 +2429,45 @@ const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3(coastalDirtRoadPoints3D,
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,14.6,"MM World coastal dirt road shoulder",320,true);
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World winding coastal dirt road",320,false);
 
+// Raised beveled dirt lips keep the road edge visible where grass meets the sunken road.
+function makeDirtRoadEdgeBerms3D(curve,roadWidth,segments,name){
+ const positions=[],uvs=[],indices=[],length=curve.getLength();
+ const offsets=[roadWidth*.5-.08,roadWidth*.5+.28,roadWidth*.5+1.05,roadWidth*.5+1.85];
+ const lifts=[.006,.034,.034,.004];
+ for(let i=0;i<=segments;i++){
+  const t=i/segments,point=curve.getPointAt(t),tangent=curve.getTangentAt(t);
+  const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
+  const surfaceY=beachSurfaceYAt3D(point.x,point.z);
+  for(let edge=0;edge<2;edge++){
+   const sign=edge===0?1:-1;
+   for(let k=0;k<offsets.length;k++){
+    const offset=offsets[k],irregular=1+Math.sin(t*Math.PI*18+1.4)*.035+Math.sin(t*Math.PI*43)*.018;
+    positions.push(point.x+side.x*offset*irregular*sign,surfaceY+lifts[k],point.z+side.z*offset*irregular*sign);
+    uvs.push(k/(offsets.length-1),t*length/10);
+   }
+  }
+  if(i<segments){
+   for(let edge=0;edge<2;edge++){
+    const base=i*8+edge*4;
+    for(let k=0;k<3;k++){
+     const a=base+k,b=base+4+k;
+     if(edge===0)indices.push(a,b,a+1,b,b+1,a+1);
+     else indices.push(a,a+1,b,a+1,b+1,b);
+    }
+   }
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ const mesh=new THREE.Mesh(geometry,dirtRoadShoulderMaterial3D);
+ mesh.name=name;mesh.receiveShadow=true;mesh.castShadow=true;mesh.renderOrder=3;scene3D.add(mesh);
+ return mesh;
+}
+makeDirtRoadEdgeBerms3D(mainDirtRoadCurve3D,10.5,260,"MM World raised beveled road edges");
+makeDirtRoadEdgeBerms3D(coastalDirtRoadCurve3D,10.5,320,"MM World raised coastal road edges");
+
 // Cut a narrow channel into the grass material so the sunken road remains visible.
 // The road bed is 2 cm lower; its wider shoulder stays level with the surrounding ground.
 (function carveRoadChannelsIntoGrass3D(){
@@ -2472,7 +2511,7 @@ makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World winding coastal dirt 
    "#include <clipping_planes_fragment>\nvec2 mmRoadMaskUv=(vMMRoadWorldXZ+vec2(340.0))/680.0;\nif(texture2D(uMMRoadMask,mmRoadMaskUv).r<0.5) discard;"
   );
  };
- groundMaterial3D.customProgramCacheKey=()=>"mm-road-cutout-v590";
+ groundMaterial3D.customProgramCacheKey=()=>"mm-road-cutout-v592";
  groundMaterial3D.needsUpdate=true;
 })();
 
