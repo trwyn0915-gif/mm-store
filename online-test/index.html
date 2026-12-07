@@ -2454,7 +2454,29 @@ for(let i=0;i<96;i++){
 }
 const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3(coastalDirtRoadPoints3D,true,"catmullrom",.22);
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,14.6,"MM World coastal dirt road shoulder",320,true);
+
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World winding coastal dirt road",320,false);
+// Rounded dirt junctions blend the central trail into the coastal loop.
+// The two ribbons are separate meshes; these small textured caps hide their sharp overlap seams.
+function makeDirtRoadJunction3D(mainT){
+ const mainPoint=mainDirtRoadCurve3D.getPointAt(mainT);
+ let nearest=null,nearestDistance=Infinity;
+ for(let i=0;i<=320;i++){
+  const coastPoint=coastalDirtRoadCurve3D.getPointAt(i/320);
+  const distance=mainPoint.distanceTo(coastPoint);
+  if(distance<nearestDistance){nearestDistance=distance;nearest=coastPoint;}
+ }
+ if(!nearest||nearestDistance>24)return;
+ const x=(mainPoint.x+nearest.x)*.5,z=(mainPoint.z+nearest.z)*.5;
+ const patch=new THREE.Mesh(new THREE.CircleGeometry(8.8,40),dirtRoadSurfaceMaterial3D);
+ patch.rotation.x=-Math.PI/2;
+ patch.position.set(x,beachSurfaceYAt3D(x,z)+.012,z);
+ patch.name="MM World rounded dirt road junction";
+ patch.renderOrder=3;patch.receiveShadow=true;patch.castShadow=false;
+ scene3D.add(patch);
+}
+makeDirtRoadJunction3D(.025);
+makeDirtRoadJunction3D(.975);
 
 
 let skyDome3D=null;
@@ -4669,7 +4691,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=606",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=607",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
