@@ -2110,7 +2110,7 @@ function makeIslandCoastShape3D(inset=0){
 const shoreMaterial3D=new THREE.MeshStandardMaterial({color:0xd6bd83,roughness:1,side:THREE.DoubleSide});
 const shore3D=new THREE.Mesh(new THREE.ShapeGeometry(makeIslandCoastShape3D(0),2),shoreMaterial3D);
 shore3D.rotation.x=-Math.PI/2;shore3D.position.y=-.12;shore3D.name="MM World irregular sandy shore";scene3D.add(shore3D);
-const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=147");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=147");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(.7,.7);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide});
 const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(15),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
@@ -2268,7 +2268,25 @@ async function loadKayKitForest3D(){
    if(transitionTreeSpots3D.some(p=>Math.hypot(p.x-x,(p.z-z)/.82)<15))continue;
    transitionTreeSpots3D.push({x,z,edgeDistance:distance});
   }
-  const treeSpots3D=[...groveSpots3D,...transitionTreeSpots3D];
+  // Add at least 30 individually spaced trees across the rest of the island.
+  // Keep the original woodland and its ten transition trees completely unchanged.
+  const meadowTreeSpots3D=[];
+  let meadowAttempts3D=0;
+  while(meadowTreeSpots3D.length<30&&meadowAttempts3D<60000){
+   meadowAttempts3D++;
+   const angle=random()*Math.PI*2;
+   const radius=Math.sqrt(70*70+random()*(258*258-70*70));
+   const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+   // Leave a broad natural gap around the existing grove, rather than forming
+   // another dense clump beside it.
+   if(Math.hypot(x-groveCenter3D.x,(z-groveCenter3D.z)/.82)<122)continue;
+   if(!isSafePlantSpot(x,z,7))continue;
+   if(groveSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<22))continue;
+   if(transitionTreeSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<24))continue;
+   if(meadowTreeSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<32))continue;
+   meadowTreeSpots3D.push({x,z,scale:2.05+random()*.55});
+  }
+  const treeSpots3D=[...groveSpots3D,...transitionTreeSpots3D,...meadowTreeSpots3D];
   // Preserve the original size gradient inside the grove exactly as it was.
   const smoothStep3D=t=>t*t*(3-2*t);
   groveSpots3D.forEach(spot=>{
@@ -2286,7 +2304,7 @@ async function loadKayKitForest3D(){
    return {minX:spot.x-radius,maxX:spot.x+radius,minZ:spot.z-radius,maxZ:spot.z+radius};
   });
   addInstancedModel(treeModelName,treeSpots3D,2.15,4.6,.26);
-  console.info("MM WORLD: original 65-tree grove preserved; "+transitionTreeSpots3D.length+" outer transition trees loaded; ground grass instances disabled.");
+  console.info("MM WORLD: original 65-tree grove preserved; "+transitionTreeSpots3D.length+" transition trees and "+meadowTreeSpots3D.length+" meadow trees loaded; ground grass instances disabled.");
  }catch(error){console.error("MM WORLD KayKit forest loading failed:",error);}
 }
 
