@@ -2110,12 +2110,24 @@ function makeIslandCoastShape3D(inset=0){
 const shoreMaterial3D=new THREE.MeshStandardMaterial({color:0xd6bd83,roughness:1,side:THREE.DoubleSide});
 const shore3D=new THREE.Mesh(new THREE.ShapeGeometry(makeIslandCoastShape3D(0),2),shoreMaterial3D);
 shore3D.rotation.x=-Math.PI/2;shore3D.position.y=-.12;shore3D.name="MM World irregular sandy shore";scene3D.add(shore3D);
-const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=144");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
+// Use a soft, mottled turf surface instead of the old leaf-like grass photo texture.
+const groundCanvas3D=document.createElement("canvas");groundCanvas3D.width=groundCanvas3D.height=256;
+const groundCtx3D=groundCanvas3D.getContext("2d");
+groundCtx3D.fillStyle="#557d43";groundCtx3D.fillRect(0,0,256,256);
+let turfSeed3D=731941;const turfRandom3D=()=>{turfSeed3D=(turfSeed3D*1664525+1013904223)>>>0;return turfSeed3D/4294967296;};
+for(let i=0;i<1900;i++){
+ const x=turfRandom3D()*256,y=turfRandom3D()*256,r=2+turfRandom3D()*17;
+ const shades=["#668d4d","#496f3d","#789454","#5b8044","#3f6739"];
+ groundCtx3D.globalAlpha=.07+turfRandom3D()*.13;groundCtx3D.fillStyle=shades[Math.floor(turfRandom3D()*shades.length)];
+ groundCtx3D.beginPath();groundCtx3D.ellipse(x,y,r,r*(.45+turfRandom3D()*.7),turfRandom3D()*Math.PI,0,Math.PI*2);groundCtx3D.fill();
+}
+groundCtx3D.globalAlpha=1;
+const groundTexture3D=new THREE.CanvasTexture(groundCanvas3D);groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(1,1);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,roughness:1,side:THREE.DoubleSide});
 const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(15),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)*100,groundUV3D.getY(i)*100);groundUV3D.needsUpdate=true;
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
-ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM World irregular grassy island";scene3D.add(ground3D);
+ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM World natural turf island";scene3D.add(ground3D);
 
 // MM WORLD FOREST is loaded from the user's KayKit GLTF models below.
 // MM_WORLD_LASER_BORDER: smooth, non-tiled Minecraft-style blue energy barrier.
