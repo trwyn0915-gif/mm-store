@@ -2096,6 +2096,45 @@ const seaMaterial3D=new THREE.MeshStandardMaterial({color:0x28677a,roughness:.92
 const seaGeometry3D=new THREE.PlaneGeometry(2200,2200);
 const sea3D=new THREE.Mesh(seaGeometry3D,seaMaterial3D);
 sea3D.rotation.x=-Math.PI/2;sea3D.position.y=-1.25;sea3D.name="MM World surrounding sea";scene3D.add(sea3D);
+/* MM WORLD CARTOON OCEAN: lightweight animated toon waves and cellular foam,
+   adapted from the supplied MIT Stylized Toon Water concept for Three.js. */
+const seaGeometryToon3D=new THREE.PlaneGeometry(2200,2200,180,180);
+sea3D.geometry.dispose();sea3D.geometry=seaGeometryToon3D;
+sea3D.material=new THREE.ShaderMaterial({
+ uniforms:{uTime:{value:0},uShallow:{value:new THREE.Color(0x20bde0)},uDeep:{value:new THREE.Color(0x0874c9)},uFoam:{value:new THREE.Color(0xe9fbff)}},
+ vertexShader:`varying vec2 vWorldXZ; varying float vWave;
+ uniform float uTime;
+ void main(){
+  vec3 p=position;
+  float t=uTime;
+  float w1=sin(p.x*.075+t*1.25)*cos(p.y*.062+t);
+  float w2=sin((p.x+p.y)*.105-t*.85)*.35;
+  p.z+=(w1+w2)*.34;
+  vWave=w1+w2;
+  vec4 world=modelMatrix*vec4(p,1.0);
+  vWorldXZ=world.xz;
+  gl_Position=projectionMatrix*viewMatrix*world;
+ }`,
+ fragmentShader:`uniform float uTime; uniform vec3 uShallow; uniform vec3 uDeep; uniform vec3 uFoam;
+ varying vec2 vWorldXZ; varying float vWave;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),f.x),f.y);}
+ void main(){
+  vec2 p=vWorldXZ*.055+vec2(uTime*.018,-uTime*.012);
+  float n=noise(p*1.7)+.45*noise(p*3.1+4.0);
+  float cells=abs(noise(p*2.25+vec2(uTime*.025,-uTime*.018))-0.5);
+  float foam=smoothstep(.205,.245,cells)*(0.35+0.65*smoothstep(-.5,.7,vWave));
+  float bands=smoothstep(-.45,.65,vWave+n*.22);
+  vec3 water=mix(uShallow,uDeep,bands*.68);
+  water=mix(water,vec3(0.06,0.68,0.86),smoothstep(.42,.78,n)*.22);
+  water=mix(water,uFoam,foam*.72);
+  float sparkle=smoothstep(.91,.99,noise(p*5.0+uTime*.04));
+  water=mix(water,vec3(.82,.97,1.0),sparkle*.16);
+  gl_FragColor=vec4(water,1.0);
+ }`,
+});
+sea3D.material.side=THREE.DoubleSide;
+
 function makeIslandCoastShape3D(inset=0){
  const shape=new THREE.Shape(),points=64;
  for(let i=0;i<points;i++){
@@ -2116,6 +2155,27 @@ const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(15),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM World irregular grassy island";scene3D.add(ground3D);
+/* Low-poly pebble clusters based on the uploaded GLB's clustered-stone style.
+   Instanced shared geometry keeps the mobile GPU cost low. */
+const pebbleGeo3D=new THREE.DodecahedronGeometry(1,0);
+const pebbleMat3D=new THREE.MeshStandardMaterial({color:0xb6aa91,roughness:1,flatShading:true});
+const pebbleMesh3D=new THREE.InstancedMesh(pebbleGeo3D,pebbleMat3D,180);
+pebbleMesh3D.name="MM World stylized shoreline pebbles";
+const pebbleDummy3D=new THREE.Object3D();
+let pebbleSeed3D=72831;
+function pebbleRand3D(){pebbleSeed3D=(pebbleSeed3D*1664525+1013904223)>>>0;return pebbleSeed3D/4294967296;}
+for(let i=0;i<180;i++){
+ const a=pebbleRand3D()*Math.PI*2;
+ const r=278+pebbleRand3D()*18;
+ const x=Math.cos(a)*r,z=Math.sin(a)*r;
+ const size=.35+pebbleRand3D()*1.05;
+ pebbleDummy3D.position.set(x,-.018+pebbleRand3D()*.018,z);
+ pebbleDummy3D.rotation.set(pebbleRand3D()*.35,pebbleRand3D()*Math.PI,pebbleRand3D()*.25);
+ pebbleDummy3D.scale.set(size*(.8+pebbleRand3D()*.7),size*(.35+pebbleRand3D()*.28),size*(.75+pebbleRand3D()*.6));
+ pebbleDummy3D.updateMatrix();pebbleMesh3D.setMatrixAt(i,pebbleDummy3D.matrix);
+}
+pebbleMesh3D.instanceMatrix.needsUpdate=true;scene3D.add(pebbleMesh3D);
+
 
 // MM WORLD FOREST is loaded from the user's KayKit GLTF models below.
 // MM_WORLD_LASER_BORDER: smooth, non-tiled Minecraft-style blue energy barrier.
@@ -3547,7 +3607,7 @@ function drawWorld(dt=0){
    else if(serverNowForBubbles-record.typingBubble.userData.lastDotFrame>45){record.typingBubble.userData.lastDotFrame=serverNowForBubbles;record.typingBubble.userData.drawDots?.(performance.now());}
   }
  }
- townBankMixer3D?.update(dt);
+ if(sea3D.material.uniforms?.uTime)sea3D.material.uniforms.uTime.value=performance.now()*.001;\n townBankMixer3D?.update(dt);
  tailorShopMixer3D?.update(dt);
  groceryShopMixer3D?.update(dt);
  updateDustEffects3D(dt);
