@@ -2176,7 +2176,7 @@ let forestTreeColliders3D=[];
 async function loadKayKitForest3D(){
  try{
   await Promise.allSettled([townBankLoadPromise3D,tailorShopLoadPromise3D,groceryShopLoadPromise3D]);
-  const response=await fetch("./assets/kaykit-forest-models.glb.gz?v=544");
+  const response=await fetch("./assets/kaykit-forest-models.glb.gz?v=547");
   if(!response.ok)throw new Error("KayKit forest model bundle unavailable: "+response.status);
   if(typeof DecompressionStream==="undefined")throw new Error("Gzip decompression is not supported in this browser.");
   const compressed=await response.arrayBuffer();
@@ -2247,8 +2247,34 @@ async function loadKayKitForest3D(){
     scene3D.add(instances);
    }
   }
-  // Three-times larger trees, with collision footprints enlarged by the same factor.
-  const treeSpots3D=makeSpots(26,105,265,14,28);
+  // Build one dense, irregular woodland on the eastern side of the island,
+  // then blend it into the rest of the map with a smaller number of scattered trees.
+  const groveCenter3D={x:158,z:126};
+  const groveSpots3D=[];
+  let groveAttempts3D=0;
+  while(groveSpots3D.length<88&&groveAttempts3D<18000){
+   groveAttempts3D++;
+   const angle=random()*Math.PI*2;
+   const radius=Math.sqrt(random())*88;
+   const x=groveCenter3D.x+Math.cos(angle)*radius;
+   const z=groveCenter3D.z+Math.sin(angle)*radius*.82;
+   if(!isSafePlantSpot(x,z,15))continue;
+   if(groveSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<8.6))continue;
+   groveSpots3D.push({x,z});
+  }
+  const scatteredTreeSpots3D=[];
+  let scatteredAttempts3D=0;
+  while(scatteredTreeSpots3D.length<22&&scatteredAttempts3D<9000){
+   scatteredAttempts3D++;
+   const angle=random()*Math.PI*2;
+   const radius=125+random()*135;
+   const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+   if(!isSafePlantSpot(x,z,15))continue;
+   if(Math.hypot(x-groveCenter3D.x,(z-groveCenter3D.z)/.82)<112)continue;
+   if(scatteredTreeSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<18))continue;
+   scatteredTreeSpots3D.push({x,z});
+  }
+  const treeSpots3D=[...groveSpots3D,...scatteredTreeSpots3D];
   forestTreeColliders3D=treeSpots3D.map(spot=>({minX:spot.x-2.04,maxX:spot.x+2.04,minZ:spot.z-2.04,maxZ:spot.z+2.04}));
   addInstancedModel(treeModelName,treeSpots3D,3.6,4.95,.26);
   // Distribute ground cover across all distinct grass meshes in the KayKit pack,
