@@ -2109,8 +2109,12 @@ sea3D.material=new THREE.ShaderMaterial({
   float t=uTime;
   float w1=sin(p.x*.112+t*1.05)*cos(p.y*.098+t*.82);
   float w2=sin((p.x+p.y)*.158-t*.72)*.22;
-  p.z+=(w1+w2)*.14;
-  vWave=w1+w2;
+  float coastAngle=atan(p.y,p.x);
+  float coastEdge=300.0+sin(coastAngle*3.0+.45)*12.0+sin(coastAngle*5.0-1.1)*7.0+sin(coastAngle*8.0+.8)*3.5+cos(coastAngle*2.0-.6)*5.0;
+  float shorelineFade=smoothstep(coastEdge+1.0,coastEdge+24.0,length(p.xy));
+  float waveValue=(w1+w2)*shorelineFade;
+  p.z+=waveValue*.14;
+  vWave=waveValue;
   vec4 world=modelMatrix*vec4(p,1.0);
   vWorldXZ=world.xz;
   gl_Position=projectionMatrix*viewMatrix*world;
@@ -2143,13 +2147,20 @@ function islandCoastRadiusAt3D(x,z){
  const angle=Math.atan2(z,x);
  return 300+coastWave3D(angle);
 }
+function beachSurfaceYAt3D(x,z){
+ const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
+ const t=clamp((radius-(edge-30))/30,0,1),smooth=t*t*(3-2*t);
+ return THREE.MathUtils.lerp(-.035,-1.25,smooth);
+}
 function makeIslandCoastShape3D(inset=0){
  const shape=new THREE.Shape(),points=COAST_SEGMENTS3D;
  for(let i=0;i<points;i++){
   const angle=i/points*Math.PI*2;
   const radius=islandCoastRadiusAt3D(Math.cos(angle),Math.sin(angle))-inset;
   const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
-  if(i===0)shape.moveTo(x,z);else shape.lineTo(x,z);
+  // ShapeGeometry is rotated -90deg around X; negate local Y so its world Z
+  // matches the shoreline ring and water shader instead of mirroring the coast.
+  if(i===0)shape.moveTo(x,-z);else shape.lineTo(x,-z);
  }
  shape.closePath();return shape;
 }
@@ -2204,10 +2215,10 @@ function placePebble3D(x,z,groundY,size){
  pebbleDummy3D.rotation.set(pebbleRand3D()*.28,pebbleRand3D()*Math.PI,pebbleRand3D()*.22);
  pebbleDummy3D.scale.set(sx,sy,sz);
  pebbleDummy3D.updateMatrix();pebbleMesh3D.setMatrixAt(pebbleIndex3D,pebbleDummy3D.matrix);
- pebbleStepColliders3D.push({x,z,rx:sx*.72,rz:sz*.72,height:size*.18+sy});
+ pebbleStepColliders3D.push({x,z,rx:sx*.72,rz:sz*.72,height:size*.18+sy,blockRx:size>=.43?sx*.66:0,blockRz:size>=.43?sz*.66:0});
  pebbleIndex3D++;
 }
-// Natural stone populations: irregular groups separated by clear empty patches.
+// Natural stone populations: deliberately irregular clusters with clear empty zones.
 const pebbleNoPlantZones3D=[
  {minX:-255,maxX:255,minZ:-48,maxZ:4},
  {minX:-55,maxX:80,minZ:-122,maxZ:-30}
@@ -2215,36 +2226,42 @@ const pebbleNoPlantZones3D=[
 function pebbleInNoPlantZone3D(x,z){
  return pebbleNoPlantZones3D.some(b=>x>b.minX-7&&x<b.maxX+7&&z>b.minZ-7&&z<b.maxZ+7);
 }
-function placePebbleCluster3D(centerX,centerZ,count,spread,minSize,maxSize,groundY,landOnly=false){
+function placePebbleCluster3D(centerX,centerZ,count,spread,minSize,maxSize,zone="meadow"){
  for(let n=0;n<count&&pebbleIndex3D<pebbleMesh3D.count;n++){
-  const angle=pebbleRand3D()*Math.PI*2,dist=Math.pow(pebbleRand3D(),.72)*spread;
+  const angle=pebbleRand3D()*Math.PI*2,dist=Math.pow(pebbleRand3D(),1.18)*spread;
   const x=centerX+Math.cos(angle)*dist,z=centerZ+Math.sin(angle)*dist;
-  if(landOnly&&(Math.hypot(x,z)>266||Math.hypot(x,z)<35||pebbleInNoPlantZone3D(x,z)))continue;
+  const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
+  if(zone==="meadow"&&(radius>258||radius<35||pebbleInNoPlantZone3D(x,z)))continue;
+  if(zone==="beach"&&(radius<edge-28||radius>edge-2))continue;
   const size=minSize+pebbleRand3D()*(maxSize-minSize);
-  placePebble3D(x,z,groundY,size);
+  placePebble3D(x,z,zone==="beach"?beachSurfaceYAt3D(x,z):-.035,size);
  }
 }
-// Meadow: 18 uneven clusters, with different sizes and deliberate empty areas.
-for(let cluster=0;cluster<18;cluster++){
+// Meadow: 16 separated groups; cluster centres cannot bunch into a uniform field.
+const meadowClusterCenters3D=[];
+for(let cluster=0;cluster<16;cluster++){
  let cx=0,cz=0,valid=false;
- for(let tries=0;tries<80&&!valid;tries++){
-  const a=pebbleRand3D()*Math.PI*2,r=Math.sqrt(45*45+pebbleRand3D()*(255*255-45*45));
+ for(let tries=0;tries<100&&!valid;tries++){
+  const a=pebbleRand3D()*Math.PI*2,r=Math.sqrt(55*55+pebbleRand3D()*(250*250-55*55));
   cx=Math.cos(a)*r;cz=Math.sin(a)*r;
-  valid=Math.hypot(cx,cz)<258&&!pebbleInNoPlantZone3D(cx,cz);
+  valid=Math.hypot(cx,cz)<258&&!pebbleInNoPlantZone3D(cx,cz)&&meadowClusterCenters3D.every(p=>Math.hypot(cx-p.x,cz-p.z)>24+pebbleRand3D()*12);
  }
- if(valid)placePebbleCluster3D(cx,cz,5+Math.floor(pebbleRand3D()*8),2.2+pebbleRand3D()*5,.18,.52,.015,true);
+ if(valid){
+  meadowClusterCenters3D.push({x:cx,z:cz});
+  placePebbleCluster3D(cx,cz,7+Math.floor(pebbleRand3D()*9),2.5+pebbleRand3D()*5.5,.18,.54,"meadow");
+ }
 }
-// Beach: fewer, smaller groups near the high-tide line, not a continuous ring.
-for(let cluster=0;cluster<9;cluster++){
- const a=pebbleRand3D()*Math.PI*2,r=276+pebbleRand3D()*16;
- const cx=Math.cos(a)*r,cz=Math.sin(a)*r;
- placePebbleCluster3D(cx,cz,3+Math.floor(pebbleRand3D()*5),1.2+pebbleRand3D()*3,.16,.42,-.09,false);
+// Beach stones follow the same angular coast curve as the sand mesh, never the water.
+for(let cluster=0;cluster<10;cluster++){
+ const a=pebbleRand3D()*Math.PI*2,edge=islandCoastRadiusAt3D(Math.cos(a),Math.sin(a));
+ const r=edge-(8+pebbleRand3D()*16),cx=Math.cos(a)*r,cz=Math.sin(a)*r;
+ placePebbleCluster3D(cx,cz,3+Math.floor(pebbleRand3D()*6),1.1+pebbleRand3D()*2.8,.15,.4,"beach");
 }
-// A handful of isolated stones break up the group rhythm.
-for(let i=0;i<12&&pebbleIndex3D<pebbleMesh3D.count;i++){
- const a=pebbleRand3D()*Math.PI*2,r=55+pebbleRand3D()*190;
+// Only a few isolated pebbles remain, as natural outliers rather than a uniform scatter.
+for(let i=0;i<4&&pebbleIndex3D<pebbleMesh3D.count;i++){
+ const a=pebbleRand3D()*Math.PI*2,r=65+pebbleRand3D()*175;
  const x=Math.cos(a)*r,z=Math.sin(a)*r;
- if(!pebbleInNoPlantZone3D(x,z))placePebble3D(x,z,.015,.16+pebbleRand3D()*.25);
+ if(r<258&&!pebbleInNoPlantZone3D(x,z))placePebble3D(x,z,-.035,.16+pebbleRand3D()*.22);
 }
 pebbleMesh3D.count=pebbleIndex3D;
 pebbleMesh3D.instanceMatrix.needsUpdate=true;scene3D.add(pebbleMesh3D);
@@ -3612,7 +3629,7 @@ function drawPerson(p,isSelf=false){const q=worldToScreen(p.x,p.y),color=skins[p
 function waterDepthAt3D(x,z){
  const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
  const t=clamp((radius-edge)/34,0,1);
- return -(t*t*(3-2*t))*2.05;
+ return -(t*t*(3-2*t))*1.65;
 }
 function pebbleStepHeightAt3D(x,z){
  let height=0;
@@ -3624,10 +3641,11 @@ function pebbleStepHeightAt3D(x,z){
 }
 function avatarTerrainY3D(record,x,z,dt){
  const base=record.characterId==="hero"?-.55250:record.characterId==="robot"?-.415:-.404;
+ const terrainOffset=beachSurfaceYAt3D(x,z)+.035;
  const targetStep=pebbleStepHeightAt3D(x,z);
  const blend=1-Math.exp(-Math.max(0,dt)*16);
  record.terrainStepY3D=(record.terrainStepY3D||0)+(targetStep-(record.terrainStepY3D||0))*blend;
- return base+waterDepthAt3D(x,z)+record.terrainStepY3D;
+ return base+terrainOffset+waterDepthAt3D(x,z)+record.terrainStepY3D;
 }
 function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
@@ -3761,6 +3779,15 @@ function move(dt){
    const currentInside=overlaps(currentWorldX,currentWorldZ,part);
    if(!currentInside)return false;
    if(!movingOut(worldX,worldZ,currentWorldX,currentWorldZ,part))return false;
+  }
+  // Larger visible stones are solid obstacles; separating movement remains allowed.
+  for(const stone of pebbleStepColliders3D){
+   if(!stone.blockRx||!stone.blockRz)continue;
+   const ex=stone.blockRx+radius,ez=stone.blockRz+radius;
+   const ndx=(worldX-stone.x)/ex,ndz=(worldZ-stone.z)/ez,nextD2=ndx*ndx+ndz*ndz;
+   if(nextD2>=1)continue;
+   const cdx=(currentWorldX-stone.x)/ex,cdz=(currentWorldZ-stone.z)/ez,currentD2=cdx*cdx+cdz*cdz;
+   if(currentD2>=1||nextD2<currentD2)return false;
   }
   for(const other of Object.values(players)){
    const ox=Number(other.x),oy=Number(other.y);
