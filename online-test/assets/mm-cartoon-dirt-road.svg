@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="256" viewBox="0 0 512 256">
+<defs>
+ <linearGradient id="earth" x2="0" y2="1"><stop stop-color="#d9ad70"/><stop offset=".48" stop-color="#c99455"/><stop offset="1" stop-color="#b98248"/></linearGradient>
+ <linearGradient id="rut" x2="0" y2="1"><stop stop-color="#81552f" stop-opacity=".08"/><stop offset=".5" stop-color="#754a29" stop-opacity=".28"/><stop offset="1" stop-color="#81552f" stop-opacity=".08"/></linearGradient>
+ <pattern id="grain" width="64" height="48" patternUnits="userSpaceOnUse">
+  <circle cx="7" cy="8" r="1.8" fill="#f3d19a" opacity=".55"/><circle cx="32" cy="15" r="1.3" fill="#80532f" opacity=".32"/><ellipse cx="49" cy="35" rx="3.2" ry="1.6" fill="#e7bd83" opacity=".6"/><circle cx="19" cy="39" r="1.2" fill="#754a29" opacity=".35"/>
+  <path d="M2 28l5-2m24-15 4 1m21 14 5-2" stroke="#f4d5a3" stroke-width="1.4" opacity=".4"/>
+ </pattern>
+ <g id="pebble"><ellipse cx="0" cy="5" rx="10" ry="4" fill="#744b2c" opacity=".22"/><path d="M-11 1Q-7-8 1-7Q9-8 12 0Q7 6-2 5Q-9 5-11 1Z" fill="#8f8b7b"/><path d="M-8 0Q-4-6 2-5Q7-5 9-1Q2 1-8 0Z" fill="#c2b9a2"/><path d="M-7 2Q0 5 8 1" fill="none" stroke="#6c665b" stroke-width="1.4" opacity=".7"/></g>
+ <g id="tuft" fill="#6b9b3c"><path d="M0 8Q-12-5-8-12Q0-6 1 4Q2-13 9-16Q12-4 3 7Q13-3 18-3Q17 5 5 10Z"/><path d="M1 8Q-2-2-1-8M3 8Q8-5 10-10" fill="none" stroke="#a8c85b" stroke-width="2"/></g>
+</defs>
+<rect width="512" height="256" fill="url(#earth)"/>
+<rect width="512" height="256" fill="url(#grain)"/>
+<!-- subtle compacted wheel lanes -->
+<path d="M-12 55C110 38 205 72 330 55S450 42 530 58" fill="none" stroke="url(#rut)" stroke-width="19"/>
+<path d="M-12 199C100 181 222 215 332 196S450 183 530 202" fill="none" stroke="url(#rut)" stroke-width="18"/>
+<path d="M-12 63C110 46 205 80 330 63S450 50 530 66M-12 191C100 173 222 207 332 188S450 175 530 194" fill="none" stroke="#f0c98e" stroke-opacity=".2" stroke-width="3"/>
+<!-- scattered cartoon stones -->
+<use href="#pebble" x="48" y="34" transform="translate(48 34) scale(.72)"/><use href="#pebble" transform="translate(145 91) scale(.58)"/><use href="#pebble" transform="translate(252 35) scale(.9)"/><use href="#pebble" transform="translate(368 105) scale(.62)"/><use href="#pebble" transform="translate(462 43) scale(.75)"/><use href="#pebble" transform="translate(78 169) scale(.55)"/><use href="#pebble" transform="translate(202 225) scale(.82)"/><use href="#pebble" transform="translate(315 160) scale(.7)"/><use href="#pebble" transform="translate(430 225) scale(.6)"/>
+<!-- tiny earth clods and highlights -->
+<g fill="#8d5d35" opacity=".35"><ellipse cx="91" cy="116" rx="5" ry="2"/><ellipse cx="187" cy="54" rx="4" ry="2"/><ellipse cx="284" cy="116" rx="6" ry="2.5"/><ellipse cx="395" cy="66" rx="4" ry="2"/><ellipse cx="493" cy="148" rx="5" ry="2"/><ellipse cx="35" cy="225" rx="4" ry="2"/></g>
+<g fill="#f2d09a" opacity=".42"><ellipse cx="110" cy="135" rx="5" ry="2"/><ellipse cx="224" cy="132" rx="4" ry="1.5"/><ellipse cx="347" cy="27" rx="5" ry="2"/><ellipse cx="470" cy="184" rx="4" ry="1.5"/></g>
+</svg>
