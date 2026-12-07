@@ -3607,7 +3607,7 @@ function move(dt){
   }
   return true;
  };
- const playerEdgeInset=8;const nextX=clamp(player.x+dx,playerEdgeInset,W-playerEdgeInset),nextY=clamp(player.y+dz,playerEdgeInset,H-playerEdgeInset);
+ const playerEdgeLimit=1000;const nextX=clamp(player.x+dx,-playerEdgeLimit,W+playerEdgeLimit),nextY=clamp(player.y+dz,-playerEdgeLimit,H+playerEdgeLimit);
  if(canMoveTo(nextX,player.y))player.x=nextX;
  if(canMoveTo(player.x,nextY))player.y=nextY;
  if(Math.hypot(dx,dz)>.0001){
