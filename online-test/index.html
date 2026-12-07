@@ -2379,6 +2379,11 @@ function makeProceduralDirtTexture3D(){
  texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
  texture.repeat.set(3,1);texture.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
  texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;
+ // Replace the simple base with the dedicated hand-crafted cartoon dirt artwork when it loads.
+ const roadArt=new Image();
+ roadArt.onload=()=>{ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(roadArt,0,0,canvas.width,canvas.height);texture.needsUpdate=true;};
+ roadArt.onerror=()=>console.warn("MM WORLD cartoon dirt road texture could not be loaded; keeping procedural fallback.");
+ roadArt.src="./assets/mm-cartoon-dirt-road.svg?v=589";
  return texture;
 }
 const dirtRoadTexture3D=makeProceduralDirtTexture3D();
