@@ -2184,26 +2184,13 @@ async function loadKayKitForest3D(){
   const glbBuffer=await new Response(stream).arrayBuffer();
   const pack=await gltfLoader.parseAsync(glbBuffer,"./assets/");
   pack.scene.updateMatrixWorld(true);
-  // Use larger, multi-blade KayKit grass clusters rather than tiny single-blade variants.
+  // Load only the tree model. All ground-grass instances are intentionally disabled.
   const treeModelName="Tree_1_A_Color1";
-  const grassModelNames=new Set();
-  pack.scene.traverse(node=>{
-   if(!node.isMesh)return;
-   if(/^Grass_1_[BCD]_Color1$/.test(node.name))grassModelNames.add(node.name);
-  });
-  // Fallback for bundle revisions with different cluster naming; never use singlesided meshes.
-  if(!grassModelNames.size)pack.scene.traverse(node=>{
-   if(node.isMesh&&/^Grass_/.test(node.name)&&!/Singlesided/i.test(node.name))grassModelNames.add(node.name);
-  });
-  const modelNames=[treeModelName,...grassModelNames];
   const prototypes=new Map();
-  for(const name of modelNames){
-   const matches=[];
-   pack.scene.traverse(node=>{if(node.isMesh&&(name===treeModelName?(node.name===name||node.name.startsWith(name)):node.name===name))matches.push(node);});
-   if(matches.length)prototypes.set(name,matches);
-  }
+  const treeMeshes=[];
+  pack.scene.traverse(node=>{if(node.isMesh&&(node.name===treeModelName||node.name.startsWith(treeModelName)))treeMeshes.push(node);});
+  if(treeMeshes.length)prototypes.set(treeModelName,treeMeshes);
   if(!prototypes.has(treeModelName))throw new Error("KayKit tree model missing from bundle.");
-  if(!grassModelNames.size)throw new Error("KayKit clustered grass models missing from bundle.");
   const random=(()=>{let seed=924731;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};})();
   const dummy=new THREE.Object3D();
   const staticNoPlantZones=[
@@ -2241,7 +2228,7 @@ async function loadKayKitForest3D(){
     instances.name="MM WORLD KayKit "+name;
     instances.castShadow=name==="Tree_1_A_Color1";instances.receiveShadow=true;
     for(let i=0;i<spots.length;i++){
-     const spot=spots[i],scale=scaleMin+random()*(scaleMax-scaleMin);
+     const spot=spots[i],scale=spot.scale??(scaleMin+random()*(scaleMax-scaleMin));
      dummy.position.set(spot.x,groundOffset*scale,spot.z);
      dummy.rotation.set(0,random()*Math.PI*2,0);
      dummy.scale.set(scale,scale,scale);
@@ -2279,17 +2266,20 @@ async function loadKayKitForest3D(){
    scatteredTreeSpots3D.push({x,z});
   }
   const treeSpots3D=[...groveSpots3D,...scatteredTreeSpots3D];
-  forestTreeColliders3D=treeSpots3D.map(spot=>({minX:spot.x-2.04,maxX:spot.x+2.04,minZ:spot.z-2.04,maxZ:spot.z+2.04}));
-  addInstancedModel(treeModelName,treeSpots3D,3.6,4.95,.26);
-  // Scatter ready-made KayKit grass clusters over the island, leaving natural gaps.
-  const grassSpots3D=makeSpots(1050,18,272,1.8,2.7);
-  const grassNames=[...grassModelNames];
-  const grassBatches=grassNames.map(()=>[]);
-  grassSpots3D.forEach((spot,index)=>grassBatches[index%grassBatches.length].push(spot));
-  grassNames.forEach((name,index)=>{
-   if(grassBatches[index].length)addInstancedModel(name,grassBatches[index],1.15,1.65,.015);
+  // Tree size fades in smoothly from the woodland edge toward its center.
+  const smoothStep3D=t=>t*t*(3-2*t);
+  groveSpots3D.forEach(spot=>{
+   const distance=Math.hypot(spot.x-groveCenter3D.x,(spot.z-groveCenter3D.z)/.82);
+   const inward=1-smoothStep3D(Math.min(1,distance/102));
+   spot.scale=2.15+2.45*inward+(random()-.5)*.22;
   });
-  console.info("MM WORLD: 65-tree grove, 22 scattered trees, and clustered KayKit grass loaded.");
+  scatteredTreeSpots3D.forEach(spot=>{spot.scale=1.85+random()*.95;});
+  forestTreeColliders3D=treeSpots3D.map(spot=>{
+   const radius=spot.scale*.51;
+   return {minX:spot.x-radius,maxX:spot.x+radius,minZ:spot.z-radius,maxZ:spot.z+radius};
+  });
+  addInstancedModel(treeModelName,treeSpots3D,2.15,4.6,.26);
+  console.info("MM WORLD: 65-tree grove and 22 scattered trees loaded; all ground grass instances disabled.");
  }catch(error){console.error("MM WORLD KayKit forest loading failed:",error);}
 }
 
