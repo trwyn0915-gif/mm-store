@@ -3902,8 +3902,8 @@ function move(dt){
  player.moving=Math.hypot(smoothForward,smoothStrafe)>.06;
  player.running=player.moving&&joystickSprinting;
  const hungerFactor=survivalState?(.55+.45*clamp(Number(survivalState.hunger)||0,0,100)/100):1;
- const runFactor=player.running?1.65:1;
- const speed=40.55265*hungerFactor*runFactor,worldSpeed=speed/8;
+ const runFactor=player.running?1.8:1;
+ const speed=48.7*hungerFactor*runFactor,worldSpeed=speed/8;
  let dx=(Math.sin(lookYaw)*smoothForward+Math.cos(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  let dz=(-Math.cos(lookYaw)*smoothForward+Math.sin(lookYaw)*smoothStrafe)*worldSpeed*dt*8;
  const currentWorldX=(player.x-W/2)/8,currentWorldZ=(player.y-H/2)/8;
