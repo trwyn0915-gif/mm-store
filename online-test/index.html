@@ -2391,7 +2391,7 @@ function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
   const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
   const irregular=1+Math.sin(t*Math.PI*18+1.4)*.035+Math.sin(t*Math.PI*43)*.018;
   const half=width*.5*irregular;
-  const y=beachSurfaceYAt3D(point.x,point.z)+.024;
+  const y=beachSurfaceYAt3D(point.x,point.z)+.004;
   positions.push(point.x+side.x*half,y,point.z+side.z*half,point.x-side.x*half,y,point.z-side.z*half);
   uvs.push(0,t*length/13,1,t*length/13);
   if(i<segments){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
