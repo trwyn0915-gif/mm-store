@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-visual">
 <meta name="theme-color" content="#101a20">
+<link rel="preconnect" href="https://d2ol7oe51mr4n9.cloudfront.net" crossorigin>
 <meta name="robots" content="index,follow,max-image-preview:large">
 <meta name="description" content="بازی جهان MM (MM WORLD)؛ یک بازی آنلاین تحت وب برای گشت‌وگذار و نقش‌آفرینی. بازی MM World Game را در مرورگر اجرا کن.">
 <meta name="application-name" content="MM WORLD">
@@ -3087,11 +3088,10 @@ function updateSeagulls3D(dt,playerX,playerZ){
  if(!seagulls3D.length)return;
  const step=Math.min(Math.max(dt,0),.05);
  for(const bird of seagulls3D){
-  // Startle while the player is still a clear distance away, not only when touching the bird.
-  // Use a 10-unit horizontal radius to account for the bird model and avatar scale in the scene.
+  // Startle when the player enters a 12-unit horizontal radius.
   // Include walking birds too, otherwise they ignore the player until they stop.
   const dx=bird.group.position.x-playerX,dz=bird.group.position.z-playerZ;
-  if((bird.mode==="ground"||bird.mode==="perched"||bird.mode==="walking")&&dx*dx+dz*dz<=10*10){
+  if((bird.mode==="ground"||bird.mode==="perched"||bird.mode==="walking")&&dx*dx+dz*dz<=12*12){
    launchSeagull3D(bird,dx,dz);
   }
   if(bird.mode==="ground"||bird.mode==="perched"){
@@ -3320,7 +3320,7 @@ async function ensureAvatar(id,characterId){
   const walkAction=walkClip&&mixer?mixer.clipAction(walkClip):null;
   const swimAction=swimClip&&mixer?mixer.clipAction(swimClip):null;
   if(idleAction)idleAction.play();
-  const record={characterId:chosen,group,flipPivot,flipProgress:0,flipDuration:.78,mixer,idleAction,walkAction,swimAction,activeAction:idleAction,model,hitMaterials,hitFlashUntil:0,swimPhase3D:Math.random()*Math.PI*2};
+  const record={characterId:chosen,group,flipPivot,jumpVelocity:0,jumpHeight:0,mixer,idleAction,walkAction,swimAction,activeAction:idleAction,model,hitMaterials,hitFlashUntil:0,swimPhase3D:Math.random()*Math.PI*2};
   updateAvatarNameTag(record,id==="self"?player.name:players[id]?.displayName);
   const old=avatarRecords.get(id);if(old)scene3D.remove(old.group);
   avatarRecords.set(id,record);scene3D.add(group);
@@ -4313,7 +4313,7 @@ function drawWorld(dt=0){
   bankInteractButton.setAttribute("aria-label",isNearGroceryShop3D?"تعامل با فروشگاه خوراکی":isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
  }
  const selfRecord=avatarRecords.get("self");
- if(selfRecord){const selfWaterDepth=-waterDepthAt3D(px,pz),selfSwimming=selfWaterDepth>.28;updateFlip3D(selfRecord,dt);selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt),pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving,!!player.running,selfSwimming);selfRecord.isMoving=!!player.moving;selfRecord.isSwimming3D=selfSwimming;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
+ if(selfRecord){const selfWaterDepth=-waterDepthAt3D(px,pz),selfSwimming=selfWaterDepth>.28;const jumpOffset=updateJump3D(selfRecord,dt);selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt)+jumpOffset,pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving,!!player.running,selfSwimming);selfRecord.isMoving=!!player.moving;selfRecord.isSwimming3D=selfSwimming;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
  // Update bird reactions after the local avatar has been placed at its authoritative world position.
  updateSeagulls3D(dt,selfRecord?.group.position.x??px,selfRecord?.group.position.z??pz);
  const orbitPitch=clamp(.18+lookPitch*.7,.12,.8);
@@ -4550,6 +4550,7 @@ async function connect(){
   const musicUnlocks=await requiredStartup("Music unlocks loading",online.loadMusicUnlocks());
   if(attemptId!==connectionAttempt)return;
   ownedMusicTracks=new Set(Array.isArray(musicUnlocks?.owned_tracks)?musicUnlocks.owned_tracks:[]);
+  if(ownedMusicTracks.has("stickwar-funk"))preloadStickwarMusic();
   refreshMusicTrackButtons();
   // Restore the purchased Stickwar track after the unlock list is confirmed.
   // Re-start playback after switching away from the default track on re-entry.
@@ -4667,6 +4668,12 @@ const musicTracks={
  "stickwar-funk":{src:"https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/9eacd5f7-3381-443f-9840-1234c4543fbd.mp3"}
 };
 let ownedMusicTracks=new Set();
+let stickwarMusicWarmup=null;
+function preloadStickwarMusic(){
+ if(stickwarMusicWarmup)return;
+ try{stickwarMusicWarmup=new Audio();stickwarMusicWarmup.preload="auto";stickwarMusicWarmup.src=musicTracks["stickwar-funk"].src;stickwarMusicWarmup.load();}
+ catch(error){console.info("Stickwar music preload skipped:",error);}
+}
 let preferredMusicTrack="original";
 let selectedMusicTrack="original";
 try{const savedTrack=localStorage.getItem("mm_world_music_track");if(savedTrack&&musicTracks[savedTrack])preferredMusicTrack=savedTrack;selectedMusicTrack=preferredMusicTrack==="stickwar-funk"?"original":preferredMusicTrack;}catch(error){console.info("Music preference storage unavailable:",error);}
@@ -4746,6 +4753,7 @@ async function handleMusicTrackChoice(button){
   const result=await online.buyMusicTrack(trackId);
   if(!result?.success||!Number.isSafeInteger(Number(result.balance)))throw new Error("پاسخ خرید از سرور معتبر نیست.");
   ownedMusicTracks.add(trackId);
+  preloadStickwarMusic();
   coins=Number(result.balance);
   stats();
   refreshMusicTrackButtons();
@@ -5046,8 +5054,29 @@ function toggleChat(){if(chatPanel.classList.contains("chat-floating")){closeCha
 $("chatToggle").addEventListener("click",toggleChat);
 $("quickChat").addEventListener("click",toggleChat);
 const joy=$("joystick"),knob=$("joyKnob"),jumpButton=$("jumpButton");let joyPointer=null,joyAxisX=0,joyAxisY=0,joyRun=false;
-function jump3D(){const record=avatarRecords.get("self");if(!connected||!record||record.flipProgress>0)return;record.flipProgress=.0001;record.flipPivot.rotation.set(0,0,0);}
-function updateFlip3D(record,dt){if(!record?.flipPivot||record.flipProgress<=0)return;record.flipProgress=Math.min(1,record.flipProgress+dt/record.flipDuration);const p=record.flipProgress;const eased=p<.12?.12*(p/.12)**.7:p>.9?.9+.1*((p-.9)/.1)**1.4:p;record.flipPivot.rotation.x=-Math.PI*2*eased;record.flipPivot.rotation.z=Math.sin(p*Math.PI)*.10;if(p>=1){record.flipProgress=0;record.flipPivot.rotation.set(0,0,0);}}
+function jump3D(){
+ const record=avatarRecords.get("self");
+ if(!connected||!record||record.jumpHeight>.001||record.jumpVelocity>0)return;
+ // A grounded-only vertical impulse; horizontal movement remains active during the jump.
+ record.jumpVelocity=8;
+ record.jumpHeight=0;
+}
+function updateJump3D(record,dt){
+ if(!record)return 0;
+ const step=Math.min(Math.max(dt,0),.05);
+ if(record.jumpHeight<=0&&record.jumpVelocity<=0)return 0;
+ record.jumpVelocity-=19*step;
+ record.jumpHeight=Math.max(0,record.jumpHeight+record.jumpVelocity*step);
+ if(record.jumpHeight<=0&&record.jumpVelocity<0){
+  record.jumpHeight=0;record.jumpVelocity=0;
+  if(record.flipPivot)record.flipPivot.rotation.set(0,0,0);
+ }else if(record.flipPivot){
+  // Slight take-off/fall lean only; the character never rotates upside down.
+  record.flipPivot.rotation.x=record.jumpVelocity>0?-.055:.035;
+  record.flipPivot.rotation.z=0;
+ }
+ return record.jumpHeight;
+}
 jumpButton.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();jump3D();});
 function resetJoy(){joyPointer=null;joyAxisX=0;joyAxisY=0;joyRun=false;smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;knob.style.transform="translate3d(0,0,0)";}
 // Ask the browser for landscape on every fresh joystick touch. This is intentionally
