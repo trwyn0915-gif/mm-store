@@ -3087,10 +3087,11 @@ function updateSeagulls3D(dt,playerX,playerZ){
  if(!seagulls3D.length)return;
  const step=Math.min(Math.max(dt,0),.05);
  for(const bird of seagulls3D){
-  // Startle immediately when the player comes within 7 world units.
+  // Startle while the player is still a clear distance away, not only when touching the bird.
+  // Use a 10-unit horizontal radius to account for the bird model and avatar scale in the scene.
   // Include walking birds too, otherwise they ignore the player until they stop.
   const dx=bird.group.position.x-playerX,dz=bird.group.position.z-playerZ;
-  if((bird.mode==="ground"||bird.mode==="perched"||bird.mode==="walking")&&dx*dx+dz*dz<=7*7){
+  if((bird.mode==="ground"||bird.mode==="perched"||bird.mode==="walking")&&dx*dx+dz*dz<=10*10){
    launchSeagull3D(bird,dx,dz);
   }
   if(bird.mode==="ground"||bird.mode==="perched"){
