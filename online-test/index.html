@@ -2938,9 +2938,27 @@ function seagullTakeoffPathClear3D(x,z,dx,dz){
  }
  return true;
 }
-function chooseSeagullPerch3D(){
- // Every bird returns to an island ground resting spot; no replacement birds are created.
+function seagullLonelyPerch3D(){
+ const bounds=[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean);
+ const resting=seagulls3D.filter(b=>!b.isLonely&&["ground","perched","startle"].includes(b.mode)).map(b=>b.group.position);
+ const landing=seagulls3D.filter(b=>!b.isLonely&&b.mode==="landing"&&b.landingTarget).map(b=>b.landingTarget);
+ const occupied=[...resting,...landing];
+ for(let attempt=0;attempt<220;attempt++){
+  const angle=Math.random()*Math.PI*2;
+  const radius=occupied.length?13+Math.random()*9:105+Math.random()*70;
+  const x=occupied.length?occupied[0].x+Math.cos(angle)*radius:Math.cos(angle)*radius;
+  const z=occupied.length?occupied[0].z+Math.sin(angle)*radius:Math.sin(angle)*radius;
+  if(Math.hypot(x,z)>islandCoastRadiusAt3D(x,z)-62)continue;
+  if(z>-54&&z<3&&x>-265&&x<265)continue;
+  if(bounds.some(box=>x>box.min.x-22&&x<box.max.x+22&&z>box.min.z-22&&z<box.max.z+22))continue;
+  if(occupied.some(p=>Math.hypot(x-p.x,z-p.z)<11))continue;
+  return {x,y:-.025,z,kind:"lonely-ground"};
+ }
  return seagullGroundPerch3D();
+}
+function chooseSeagullPerch3D(bird){
+ // Every bird returns to an island ground resting spot; no replacement birds are created.
+ return bird?.isLonely?seagullLonelyPerch3D():seagullGroundPerch3D();
 }
 // The same birds cycle between resting, takeoff, flight and landing.
 function launchSeagull3D(bird,dx,dz){
@@ -2994,7 +3012,7 @@ async function loadSeagulls3D(){
     idleAction.setLoop(THREE.LoopRepeat,Infinity);
     flyAction.setLoop(THREE.LoopRepeat,Infinity);
     const bird={
-     group,model,mixer,modelScale:model.scale.x,
+     group,model,mixer,modelScale:model.scale.x,isLonely:i===29,
      actions:{idle:idleAction,fly:flyAction},
      activeAction:null,
      mode:i<flyingCount?"orbit":"ground",
@@ -3017,7 +3035,7 @@ async function loadSeagulls3D(){
      group.rotation.y=Math.atan2(ahead.x-start.x,ahead.z-start.z);
      setSeagullAnimation3D(bird,"fly");
     }else{
-     const perch=seagullGroundPerch3D()||{x:Math.cos(i*2.399)*145,y:-.025,z:Math.sin(i*2.399)*145,kind:"ground"};
+     const perch=(bird.isLonely?seagullLonelyPerch3D():seagullGroundPerch3D())||{x:Math.cos(i*2.399)*145,y:-.025,z:Math.sin(i*2.399)*145,kind:"ground"};
      group.position.set(perch.x,perch.y,perch.z);
      group.rotation.y=Math.random()*Math.PI*2;
      bird.restY=perch.y;bird.restYaw=group.rotation.y;
@@ -3073,7 +3091,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
    bird.group.rotation.x=Math.sin(bird.elapsed*.31+bird.phase)*.035;
    bird.group.rotation.z=Math.sin(bird.elapsed*.22+bird.phase)*.055*bird.orbitDirection;
    if(bird.elapsed>=bird.nextLandingAt){
-    const perch=chooseSeagullPerch3D();
+    const perch=chooseSeagullPerch3D(bird);
     if(!perch){bird.nextLandingAt=bird.elapsed+8;continue;}
     bird.landingStart=bird.group.position.clone();bird.landingTarget=perch;
     const roofTop=Math.max(0,...[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean).map(box=>box.max.y));
@@ -3109,9 +3127,11 @@ function updateSeagulls3D(dt,playerX,playerZ){
   }
   bird.mixer.update(step);
    if((bird.mode==="ground"||bird.mode==="perched")&&bird.restY!==null){
-    bird.group.position.y=bird.restY+Math.sin(bird.modeTime*2.1+bird.phase)*.045;
-    bird.group.rotation.y=bird.restYaw+Math.sin(bird.modeTime*.72+bird.phase)*.018;
-    bird.group.rotation.z=Math.sin(bird.modeTime*1.35+bird.phase)*.012;
+    const loneliness=bird.isLonely?1:0;
+    bird.group.position.y=bird.restY+Math.sin(bird.modeTime*(loneliness?1.05:2.1)+bird.phase)*(loneliness?.025:.045);
+    bird.group.rotation.y=bird.restYaw+Math.sin(bird.modeTime*(loneliness?.34:.72)+bird.phase)*(loneliness?.012:.018);
+    bird.group.rotation.z=Math.sin(bird.modeTime*(loneliness?.62:1.35)+bird.phase)*(loneliness?.008:.012);
+    bird.group.rotation.x=loneliness?-.055+Math.sin(bird.modeTime*.38+bird.phase)*.012:0;
    }
    bird.model.scale.setScalar(bird.modelScale);
  }
