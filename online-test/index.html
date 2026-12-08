@@ -2310,8 +2310,9 @@ function riverWaterHalfWidthAtX3D(x){
  return THREE.MathUtils.lerp(MM_RIVER_HALF_WIDTH3D,29,riverMouthFadeAtX3D(x));
 }
 function riverBankHalfWidthAtX3D(x){
- const beachFade=1-THREE.MathUtils.smoothstep(Math.abs(x),252,300);
- return riverWaterHalfWidthAtX3D(x)+MM_RIVER_BEACH_WIDTH3D*beachFade;
+ // Keep the full-width sandy bank all the way to the island coastline.
+ // The bank mesh is clipped against the same polar coast curve as the outer beach.
+ return riverWaterHalfWidthAtX3D(x)+MM_RIVER_BEACH_WIDTH3D;
 }
 function isRiverOrBankZone3D(x,z,extra=0){
  return Math.abs(x)<342&&Math.abs(z-riverCenterZAt3D(x))<riverBankHalfWidthAtX3D(x)+extra;
@@ -2400,22 +2401,48 @@ shore3D.name="MM World sloped sandy beach";scene3D.add(shore3D);
 function makeRiverBeachBank3D(isNorth){
  const positions=[],uvs=[],indices=[];
  const segments=512,across=16;
- for(let i=0;i<=segments;i++){
-  const x=-305+(610*i/segments),centerZ=riverCenterZAt3D(x);
-  const mouthFade=1-THREE.MathUtils.smoothstep(Math.abs(x),252,300);
-  const bankWidth=MM_RIVER_BEACH_WIDTH3D*mouthFade;
-  for(let j=0;j<=across;j++){
-   const t=j/across;
-   const waterHalfWidth=riverWaterHalfWidthAtX3D(x);
-   const z=isNorth?(centerZ-waterHalfWidth-bankWidth+t*bankWidth):(centerZ+waterHalfWidth+bankWidth-t*bankWidth);
-   const eased=t*t*(3-2*t);
-   const y=THREE.MathUtils.lerp(-.035,-1.25,eased);
-   positions.push(x,y,z);
-   uvs.push((i/segments)*(610/16),(t*bankWidth)/16);
-   if(i<segments&&j<across){
-    const a=i*(across+1)+j,b=a+across+1;
-    indices.push(a,b,a+1,b,b+1,a+1);
+ const vertex=(x,j)=>{
+  const t=j/across,centerZ=riverCenterZAt3D(x),waterHalfWidth=riverWaterHalfWidthAtX3D(x);
+  const z=isNorth
+   ?centerZ-waterHalfWidth-MM_RIVER_BEACH_WIDTH3D+t*MM_RIVER_BEACH_WIDTH3D
+   :centerZ+waterHalfWidth+t*MM_RIVER_BEACH_WIDTH3D;
+  const eased=t*t*(3-2*t),y=THREE.MathUtils.lerp(-.035,-1.25,eased);
+  return {x,y,z,u:((x+340)/680)*(Math.PI*2*300/16),v:(t*MM_RIVER_BEACH_WIDTH3D)/16};
+ };
+ const coastDistance=p=>Math.hypot(p.x,p.z)-islandCoastRadiusAt3D(p.x,p.z);
+ const clipToOuterCoast=poly=>{
+  const out=[];
+  for(let k=0;k<poly.length;k++){
+   const a=poly[k],b=poly[(k+1)%poly.length],fa=coastDistance(a),fb=coastDistance(b);
+   const aInside=fa<=0,bInside=fb<=0;
+   if(aInside)out.push(a);
+   if(aInside!==bInside){
+    let lo=0,hi=1;
+    for(let n=0;n<20;n++){
+     const mid=(lo+hi)*.5;
+     const q={x:a.x+(b.x-a.x)*mid,y:a.y+(b.y-a.y)*mid,z:a.z+(b.z-a.z)*mid,u:a.u+(b.u-a.u)*mid,v:a.v+(b.v-a.v)*mid};
+     if(coastDistance(q)<=0)lo=mid;else hi=mid;
+    }
+    const t=(lo+hi)*.5;
+    out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,u:a.u+(b.u-a.u)*t,v:a.v+(b.v-a.v)*t});
    }
+  }
+  return out;
+ };
+ const addPolygon=poly=>{
+  if(poly.length<3)return;
+  const base=positions.length/3;
+  for(const p of poly){positions.push(p.x,p.y,p.z);uvs.push(p.u,p.v);}
+  for(let k=1;k<poly.length-1;k++)indices.push(base,base+k,base+k+1);
+ };
+ // Build the full-width river beach first, then trim its outside edge to the
+ // exact same irregular polar coastline used by the island's ocean-facing beach.
+ for(let i=0;i<segments;i++){
+  const x0=-340+680*i/segments,x1=-340+680*(i+1)/segments;
+  for(let j=0;j<across;j++){
+   const quad=[vertex(x0,j),vertex(x1,j),vertex(x1,j+1),vertex(x0,j+1)];
+   addPolygon(clipToOuterCoast([quad[0],quad[1],quad[2]]));
+   addPolygon(clipToOuterCoast([quad[0],quad[2],quad[3]]));
   }
  }
  const geometry=new THREE.BufferGeometry();
@@ -2455,10 +2482,10 @@ groundMaterial3D.onBeforeCompile=shader=>{
  );
  shader.fragmentShader=shader.fragmentShader.replace(
   "void main() {",
-  "void main() {\n float mmRiverX=vMmRiverWorldPosition.x;\n float mmRiverCenter=-58.0+14.0*sin(mmRiverX*0.008)+6.0*sin(mmRiverX*0.019+1.1)+2.5*sin(mmRiverX*0.041+0.4);\n float mmRiverMouthFade=smoothstep(238.0,300.0,abs(mmRiverX));\n float mmRiverWaterHalfWidth=mix(11.0,29.0,mmRiverMouthFade);\n float mmRiverBankFade=1.0-smoothstep(252.0,300.0,abs(mmRiverX));\n float mmRiverCutHalfWidth=mmRiverWaterHalfWidth+30.0*mmRiverBankFade;\n if(abs(mmRiverX)<310.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<mmRiverCutHalfWidth) discard;"
+  "void main() {\n float mmRiverX=vMmRiverWorldPosition.x;\n float mmRiverCenter=-58.0+14.0*sin(mmRiverX*0.008)+6.0*sin(mmRiverX*0.019+1.1)+2.5*sin(mmRiverX*0.041+0.4);\n float mmRiverMouthFade=smoothstep(238.0,300.0,abs(mmRiverX));\n float mmRiverWaterHalfWidth=mix(11.0,29.0,mmRiverMouthFade);\n float mmRiverBankFade=1.0-smoothstep(252.0,300.0,abs(mmRiverX));\n float mmRiverCutHalfWidth=mmRiverWaterHalfWidth+30.0;\n if(abs(mmRiverX)<310.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<mmRiverCutHalfWidth) discard;"
  );
 };
-groundMaterial3D.customProgramCacheKey=()=>"mm-river-ground-cut-rounded-v2";
+groundMaterial3D.customProgramCacheKey=()=>"mm-river-ground-cut-rounded-v3";
 const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(30),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
