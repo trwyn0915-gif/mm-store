@@ -44,12 +44,13 @@ try {
 
   await page.waitForFunction(
     () => typeof window.__mmStartGame === "function",
+    undefined,
     { timeout: 60000 }
   );
   await page.waitForFunction(() => {
     const canvas = document.querySelector("#threeRoot canvas");
     return canvas && canvas.width > 0 && canvas.height > 0;
-  }, { timeout: 60000 });
+  }, undefined, { timeout: 60000 });
 
   const renderer = await page.locator("#threeRoot canvas").evaluate(canvas => ({
     width: canvas.width,
@@ -64,6 +65,7 @@ try {
   await page.locator("#orientationGateStart").click();
   await page.waitForFunction(
     () => document.querySelector("#authChoice")?.classList.contains("open"),
+    undefined,
     { timeout: 15000 }
   );
   await assert.doesNotReject(() => page.locator("#chooseGuest").waitFor({ state: "visible", timeout: 5000 }));
