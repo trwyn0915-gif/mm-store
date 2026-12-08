@@ -2864,7 +2864,7 @@ loadKayKitForest3D();
    under its no-redistribution Polyfork licence; the asset itself is not copied into this repository. */
 const SEAGULL_MODEL_URL3D="https://polyfork.dev/cdn/herring-gull-base.glb";
 const seagulls3D=[];
-let seagullLoadPromise3D=null;
+let seagullLoadPromise3D=null,seagullRetryTimer3D=null;
 function setSeagullAnimation3D(bird,name){
  const next=bird.actions?.[name];
  if(!next||next===bird.activeAction)return;
@@ -2980,7 +2980,10 @@ async function loadSeagulls3D(){
  if(seagullLoadPromise3D)return seagullLoadPromise3D;
  seagullLoadPromise3D=(async()=>{
   try{
-   const gltf=await gltfLoader.loadAsync(SEAGULL_MODEL_URL3D);
+   const gltf=await gltfLoader.loadAsync(SEAGULL_MODEL_URL3D).catch(firstError=>{
+    console.warn("MM WORLD seagull model load failed; retrying once:",firstError);
+    return gltfLoader.loadAsync(SEAGULL_MODEL_URL3D);
+   });
    const idleClip=gltf.animations.find(a=>/^idle$/i.test(a.name))||gltf.animations.find(a=>/idle|stand/i.test(a.name));
    const flyClip=gltf.animations.find(a=>/^fly$/i.test(a.name))||gltf.animations.find(a=>/fly|flight/i.test(a.name));
    if(!idleClip||!flyClip)throw new Error("Herring gull GLB is missing its Idle or Fly animation.");
@@ -3045,8 +3048,17 @@ async function loadSeagulls3D(){
    }
    console.info("MM WORLD seagulls ready:",seagulls3D.length,"birds; animations:",gltf.animations.map(a=>a.name).join(", "));
   }catch(error){
-   console.error("MM WORLD seagull model failed to load:",error);
+   console.error("MM WORLD seagull model failed to load; clearing partial flock and retrying:",error);
+   for(const bird of seagulls3D)scene3D.remove(bird.group);
+   seagulls3D.length=0;
    seagullLoadPromise3D=null;
+   // A transient CDN/network failure must not leave the island permanently bird-free.
+   if(!seagullRetryTimer3D){
+    seagullRetryTimer3D=setTimeout(()=>{
+     seagullRetryTimer3D=null;
+     if(!seagulls3D.length)loadSeagulls3D();
+    },12000);
+   }
   }
  })();
  return seagullLoadPromise3D;
