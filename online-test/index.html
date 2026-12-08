@@ -2141,7 +2141,7 @@ function mmWrite3DDiagnostic(extra=""){
   "canvas="+canvas.width+"x"+canvas.height+" css="+Math.round(canvas.clientWidth)+"x"+Math.round(canvas.clientHeight),
   "rendererSize="+Math.round(size.x)+"x"+Math.round(size.y),
   "scene children="+scene3D.children.length+" visible="+visible.length,
-   "seagulls="+seagulls3D.length+" flying="+seagulls3D.filter(b=>b.mode!=="ground"&&b.mode!=="startle").length,
+   "seagulls="+seagulls3D.length+" flying="+seagulls3D.filter(b=>["orbit","takeoff","landing"].includes(b.mode)).length+" ground="+seagulls3D.filter(b=>b.mode==="ground").length+" roof="+seagulls3D.filter(b=>b.mode==="perched").length+" landing="+seagulls3D.filter(b=>b.mode==="landing").length,
   "draw calls="+renderer3D.info.render.calls+" triangles="+renderer3D.info.render.triangles,
   "camera="+camera3D.position.toArray().map(n=>n.toFixed(1)).join(","),
   "player="+player.x.toFixed(1)+","+player.y.toFixed(1),
