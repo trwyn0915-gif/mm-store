@@ -4814,6 +4814,8 @@ function withStartupTimeout(promise,ms,label){
  return Promise.race([Promise.resolve(promise),new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error(label+" timed out")),ms);})]).finally(()=>clearTimeout(timer));
 }
 window.__mmStartGame=async()=>{
+ // Start music synchronously from the player tap, before any async auth checks.
+ if(mmMusicVolume>0)startBackgroundMusic();
  clearTimeout(window.__mmStartWaitTimer);
  if(startChoiceCheckInProgress)return;
  startChoiceCheckInProgress=true;
@@ -4866,6 +4868,8 @@ window.__mmStartGame=async()=>{
 };
 window.dispatchEvent(new Event("mm-world-start-ready"));
  async function beginWithAuth(method){
+ // Preserve the browser user-activation gesture for background music.
+ if(mmMusicVolume>0)startBackgroundMusic();
  const choice=$("authChoice"),googleBtn=$("chooseGoogle"),guestBtn=$("chooseGuest");
  googleBtn.disabled=true;guestBtn.disabled=true;
  try{
