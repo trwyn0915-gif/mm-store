@@ -3096,7 +3096,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
    const t=THREE.MathUtils.clamp(bird.modeTime/bird.walkDuration,0,1),ease=t*t*(3-2*t);
    bird.group.position.x=THREE.MathUtils.lerp(bird.walkStart.x,bird.walkTarget.x,ease);
    bird.group.position.z=THREE.MathUtils.lerp(bird.walkStart.z,bird.walkTarget.z,ease);
-   bird.group.position.y=bird.restY+Math.abs(Math.sin(t*Math.PI*5))*.09;
+   bird.group.position.y=bird.restY;
    const yaw=Math.atan2(bird.walkTarget.x-bird.walkStart.x,bird.walkTarget.z-bird.walkStart.z);
    bird.group.rotation.y=yaw+Math.sin(t*Math.PI*5)*.035;
    bird.model.rotation.x=Math.sin(t*Math.PI*5)*.055;
@@ -3202,7 +3202,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
    const sway=Math.sin(bird.modeTime*1.4+bird.phase);
    const settle=Math.sin(bird.modeTime*.9+bird.phase*1.4);
    if((bird.mode==="ground"||bird.mode==="perched")&&bird.restY!==null){
-    bird.group.position.y=bird.restY+Math.sin(bird.modeTime*1.5+bird.phase)*.035;
+    bird.group.position.y=bird.restY;
     bird.group.rotation.y=bird.restYaw+Math.sin(bird.modeTime*.65+bird.phase)*.025;
     bird.group.rotation.z=Math.sin(bird.modeTime*1.1+bird.phase)*.018;
     bird.group.rotation.x=0;
