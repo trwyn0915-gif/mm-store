@@ -2318,31 +2318,61 @@ function makeIslandCoastShape3D(inset=0){
 const beachTexture3D=new THREE.TextureLoader().load("./assets/mm-beach-sand.jpg?v=1");beachTexture3D.colorSpace=THREE.SRGBColorSpace;beachTexture3D.wrapS=beachTexture3D.wrapT=THREE.RepeatWrapping;beachTexture3D.repeat.set(1,1);beachTexture3D.generateMipmaps=true;beachTexture3D.minFilter=THREE.LinearMipmapLinearFilter;beachTexture3D.magFilter=THREE.LinearFilter;beachTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const shoreMaterial3D=new THREE.MeshStandardMaterial({map:beachTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide});
 function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=COAST_SEGMENTS3D,radialSegments=16){
- const positions=[],indices=[],uv=[];
+ const sourcePositions=[],sourceUV=[],sourceIndices=[];
  for(let i=0;i<=segments;i++){
   const angle=i/segments*Math.PI*2,wave=coastWave3D(angle);
   const innerRadius=300+wave-innerInset,outerRadius=300+wave-outerInset;
   for(let j=0;j<=radialSegments;j++){
    const t=j/radialSegments,eased=t*t*(3-2*t);
    const r=THREE.MathUtils.lerp(innerRadius,outerRadius,t),y=THREE.MathUtils.lerp(innerY,outerY,eased);
-   positions.push(Math.cos(angle)*r,y,Math.sin(angle)*r);
-   // U follows the shoreline arc; V crosses the beach slope, keeping ridges aligned all around the island.
-   uv.push((i/segments)*(Math.PI*2*300/16),(t*30)/16);
+   sourcePositions.push(Math.cos(angle)*r,y,Math.sin(angle)*r);
+   sourceUV.push((i/segments)*(Math.PI*2*300/16),(t*30)/16);
    if(i<segments&&j<radialSegments){
     const a=i*(radialSegments+1)+j,b=a+radialSegments+1;
-    const inRiverCut=index=>{
-     const px=positions[index*3],pz=positions[index*3+2];
-     return Math.abs(px)<330&&Math.abs(pz-MM_RIVER_CENTER_Z3D)<MM_RIVER_HALF_WIDTH3D;
-    };
-    // Cut the channel through the existing beach ramp and underwater shelf too.
-    if(!inRiverCut(a)&&!inRiverCut(b)&&!inRiverCut(a+1))indices.push(a,b,a+1);
-    if(!inRiverCut(b)&&!inRiverCut(b+1)&&!inRiverCut(a+1))indices.push(b,b+1,a+1);
+    sourceIndices.push(a,b,a+1,b,b+1,a+1);
    }
   }
  }
+ // Clip every beach/shelf triangle against four non-overlapping regions around
+ // the river rectangle. This creates clean continuous shore edges instead of
+ // dropping whole triangles (which produced the checkerboard gaps).
+ const z0=MM_RIVER_CENTER_Z3D-MM_RIVER_HALF_WIDTH3D;
+ const z1=MM_RIVER_CENTER_Z3D+MM_RIVER_HALF_WIDTH3D;
+ const vertexAt=index=>({x:sourcePositions[index*3],y:sourcePositions[index*3+1],z:sourcePositions[index*3+2],u:sourceUV[index*2],v:sourceUV[index*2+1]});
+ const clip=(poly,axis,bound,keepLess)=>{
+  const out=[];
+  for(let i=0;i<poly.length;i++){
+   const a=poly[i],b=poly[(i+1)%poly.length],av=a[axis],bv=b[axis];
+   const ain=keepLess?av<=bound:av>=bound,bin=keepLess?bv<=bound:bv>=bound;
+   if(ain)out.push(a);
+   if(ain!==bin){
+    const t=(bound-av)/(bv-av);
+    out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,u:a.u+(b.u-a.u)*t,v:a.v+(b.v-a.v)*t});
+   }
+  }
+  return out;
+ };
+ const outputPositions=[],outputUV=[],outputIndices=[];
+ const addPoly=poly=>{
+  if(poly.length<3)return;
+  const base=outputPositions.length/3;
+  for(const p of poly){outputPositions.push(p.x,p.y,p.z);outputUV.push(p.u,p.v);}
+  for(let k=1;k<poly.length-1;k++)outputIndices.push(base,base+k,base+k+1);
+ };
+ for(let i=0;i<sourceIndices.length;i+=3){
+  const tri=[vertexAt(sourceIndices[i]),vertexAt(sourceIndices[i+1]),vertexAt(sourceIndices[i+2])];
+  addPoly(clip(tri,"x",-340,true));
+  addPoly(clip(tri,"x",340,false));
+  const middle=clip(clip(tri,"x",-340,false),"x",340,true);
+  addPoly(clip(middle,"z",z0,true));
+  addPoly(clip(middle,"z",z1,false));
+ }
  const geometry=new THREE.BufferGeometry();
- geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
- geometry.setIndex(indices);geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geometry.computeVertexNormals();return geometry;
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(outputPositions,3));
+ geometry.setIndex(outputIndices);
+ geometry.setAttribute("uv",new THREE.Float32BufferAttribute(outputUV,2));
+ geometry.computeVertexNormals();
+ return geometry;
 }
 // The sand ramp meets the grass at radius 270 and the calm-water datum at radius 300.
 const shore3D=new THREE.Mesh(makeIslandRingGeometry3D(30,0,-.035,-1.25),shoreMaterial3D);
@@ -2360,15 +2390,7 @@ const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM World irregular grassy island";scene3D.add(ground3D);
 // MM WORLD STRAIGHT RIVER: sandy banks, a continuous blue water channel, and
 // a clear division between the smaller north island and larger south island.
-const riverBankMaterial3D=new THREE.MeshStandardMaterial({map:beachTexture3D,color:0xf0dfb8,roughness:1,side:THREE.DoubleSide});
-for(const side of [-1,1]){
- const bank=new THREE.Mesh(new THREE.PlaneGeometry(680,MM_RIVER_BANK_WIDTH3D),riverBankMaterial3D);
- bank.rotation.x=-Math.PI/2;
- bank.position.set(0,-.045,MM_RIVER_CENTER_Z3D+side*(MM_RIVER_HALF_WIDTH3D+MM_RIVER_BANK_WIDTH3D/2));
- bank.name=side<0?"MM World north river sandbank":"MM World south river sandbank";
- scene3D.add(bank);
-}
-// Reuse the game's animated ocean shader so river water matches the surrounding sea.
+// The existing sloped beach mesh itself forms both river banks; no overlay strips.\n// Reuse the game's animated ocean shader so river water matches the surrounding sea.
 const riverWaterMaterial3D=sea3D.material.clone();
 riverWaterMaterial3D.uniforms=THREE.UniformsUtils.clone(sea3D.material.uniforms);
 riverWaterMaterial3D.vertexShader=riverWaterMaterial3D.vertexShader.replace(
