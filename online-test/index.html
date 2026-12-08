@@ -2530,6 +2530,15 @@ async function loadKayKitForest3D(){
   pack.scene.traverse(node=>{if(node.isMesh&&(node.name===treeModelName||node.name.startsWith(treeModelName)))treeMeshes.push(node);});
   if(treeMeshes.length)prototypes.set(treeModelName,treeMeshes);
   if(!prototypes.has(treeModelName))throw new Error("KayKit tree model missing from bundle.");
+  // Measure the actual imported tree model so every instance grows by exactly 0.30 world units.
+  const treeModelBounds3D=new THREE.Box3();
+  for(const source of prototypes.get(treeModelName)){
+   source.updateWorldMatrix(true,false);
+   if(!source.geometry.boundingBox)source.geometry.computeBoundingBox();
+   if(source.geometry.boundingBox)treeModelBounds3D.union(source.geometry.boundingBox.clone().applyMatrix4(source.matrixWorld));
+  }
+  const treeModelHeight3D=Math.max(.001,treeModelBounds3D.max.y-treeModelBounds3D.min.y);
+  const treeHeightIncreaseScale3D=.30/treeModelHeight3D;
   const random=(()=>{let seed=924731;return()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};})();
   const dummy=new THREE.Object3D();
   const staticNoPlantZones=[
@@ -2569,8 +2578,10 @@ async function loadKayKitForest3D(){
     instances.name="MM WORLD KayKit "+name;
     instances.castShadow=name==="Tree_1_A_Color1";instances.receiveShadow=true;
     for(let i=0;i<spots.length;i++){
-     const spot=spots[i],scale=spot.scale??(scaleMin+random()*(scaleMax-scaleMin));
-     dummy.position.set(spot.x,groundOffset*scale-.05,spot.z);
+     const spot=spots[i],baseScale=spot.scale??(scaleMin+random()*(scaleMax-scaleMin));
+     const scale=baseScale+treeHeightIncreaseScale3D;
+     // Keep the original ground offset, then lower the whole tree by 10 cm.
+     dummy.position.set(spot.x,groundOffset*baseScale-.05-.10,spot.z);
      dummy.rotation.set(0,random()*Math.PI*2,0);
      dummy.scale.set(scale,scale,scale);
      dummy.updateMatrix();instances.setMatrixAt(i,dummy.matrix);
@@ -2641,7 +2652,8 @@ async function loadKayKitForest3D(){
    spot.scale=2.5+.4*inward+(random()-.5)*.08;
   });
   forestTreeColliders3D=treeSpots3D.map(spot=>{
-   const radius=spot.scale*.51;
+   const grownScale=spot.scale+treeHeightIncreaseScale3D;
+   const radius=grownScale*.51;
    return {minX:spot.x-radius,maxX:spot.x+radius,minZ:spot.z-radius,maxZ:spot.z+radius};
   });
   addInstancedModel(treeModelName,treeSpots3D,2.15,4.6,.26);
@@ -4689,7 +4701,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=608",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=609",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
