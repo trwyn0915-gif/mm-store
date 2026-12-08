@@ -726,8 +726,12 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
 .orientation-gate-mark{font-size:clamp(54px,14vw,76px);font-weight:1000;letter-spacing:-.08em;color:#dff7ff;text-shadow:0 0 24px #31bfff;margin-bottom:12px}
 .orientation-gate-card strong{display:block;font-size:clamp(20px,5vw,26px);font-weight:1000}
 .orientation-gate-card p{margin:12px 0 22px;font-size:15px;line-height:1.9;color:#d7eaff}
-#orientationGateStart{width:100%;min-height:58px;border:0;border-radius:15px;background:#f2c400;color:#fff;-webkit-text-stroke:0;text-shadow:0 1px 2px #111,0 0 1px #111;font:inherit;font-size:18px;font-weight:1000;box-shadow:none;cursor:pointer}
-#orientationGateStart:disabled{opacity:.7;cursor:wait}
+#orientationGateStart{position:relative;display:block;width:clamp(132px,34vw,190px);height:clamp(132px,34vw,190px);min-height:0;margin:18px auto 8px;padding:0;border:0;border-radius:26%;background:transparent;box-shadow:none;cursor:pointer;overflow:visible;transition:transform .16s ease,filter .16s ease}
+#orientationGateStart img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 15px #00102b99);pointer-events:none}
+#orientationGateStart:active{transform:scale(.94);filter:brightness(.94)}
+#orientationGateStart:focus-visible{outline:3px solid #fff;outline-offset:5px}
+#orientationGateStart:disabled{opacity:.72;cursor:wait}
+#orientationGateStart[data-loading="true"]::after{content:"در حال آماده‌سازی...";position:absolute;left:50%;bottom:-10px;transform:translate(-50%,100%);white-space:nowrap;padding:6px 12px;border-radius:20px;background:#071a31e8;color:#fff;font-size:12px;font-weight:900;box-shadow:0 3px 12px #0006}
 #authChoice{position:fixed;inset:0;z-index:31000;display:none;align-items:center;justify-content:center;padding:18px;background:#020b20d9;backdrop-filter:blur(5px)}
 #authChoice.open{display:flex}
 .auth-choice-card{width:min(420px,94vw);padding:22px;border:0;border-radius:18px;background:#10243a;color:#fff;text-align:center;box-shadow:none}
@@ -2012,7 +2016,7 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.3
   <div class="orientation-gate-card">
    <strong>آماده ورود به دنیای MM هستی؟</strong>
    <p>برای نمایش درست بازی، ابتدا صفحه را افقی می‌کنیم.</p>
-   <button type="button" id="orientationGateStart" onclick="window.__mmHandleStartTap?.(this)">شروع بازی</button>
+   <button type="button" id="orientationGateStart" aria-label="شروع بازی" onclick="window.__mmHandleStartTap?.(this)"><img src="./assets/ui/mm-world-play.png" alt="" width="160" height="160" decoding="async" fetchpriority="high"></button>
    <div id="authChoice" role="dialog" aria-modal="true" aria-labelledby="authChoiceTitle">
     <section class="auth-choice-card">
      <h2 id="authChoiceTitle">روش ورود به MM WORLD</h2>
@@ -2105,7 +2109,7 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.3
 <script>
 // Ignore early taps until the game module has finished initializing.
 // The button stays available; a later tap starts the normal loading flow.
-(()=>{let waitTimer=null,moduleError=null;const status=document.getElementById("status");const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;const button=document.getElementById("orientationGateStart");if(button){button.disabled=false;button.textContent="شروع بازی";}};const fail=(message,error)=>{moduleError=error||new Error(message);if(window.__mmStartRequested){window.__mmStartRequested=false;reset();}if(status)status.textContent=message;console.error("MM World module startup failed:",error||message);};window.__mmHandleStartTap=button=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}if(moduleError){if(status)status.textContent="فایل‌های بازی بارگذاری نشدند؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.";return;}window.__mmStartRequested=true;if(button){button.disabled=false;button.textContent="در حال آماده‌سازی بازی...";}if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested)fail("بارگذاری موتور بازی بیش از حد طول کشید؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.");},20000);};window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(event.target&&event.target!==window)return;fail("خطا در بارگذاری فایل‌های بازی؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);});window.addEventListener("unhandledrejection",event=>{if(window.__mmStartRequested)fail("بارگذاری فایل‌های بازی یا سرویس ورود ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.reason);});})();
+(()=>{let waitTimer=null,moduleError=null;const status=document.getElementById("status");const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;const button=document.getElementById("orientationGateStart");if(button){button.disabled=false;button.dataset.loading="false";button.setAttribute("aria-label","شروع بازی");}};const fail=(message,error)=>{moduleError=error||new Error(message);if(window.__mmStartRequested){window.__mmStartRequested=false;reset();}if(status)status.textContent=message;console.error("MM World module startup failed:",error||message);};window.__mmHandleStartTap=button=>{if(typeof window.__mmStartGame==="function"){window.__mmStartGame();return;}if(moduleError){if(status)status.textContent="فایل‌های بازی بارگذاری نشدند؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.";return;}window.__mmStartRequested=true;if(button){button.disabled=false;button.dataset.loading="true";button.setAttribute("aria-label","در حال آماده‌سازی بازی");}if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested)fail("بارگذاری موتور بازی بیش از حد طول کشید؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.");},20000);};window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmStartGame();}});window.addEventListener("error",event=>{if(event.target&&event.target!==window)return;fail("خطا در بارگذاری فایل‌های بازی؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);});window.addEventListener("unhandledrejection",event=>{if(window.__mmStartRequested)fail("بارگذاری فایل‌های بازی یا سرویس ورود ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.reason);});})();
 </script>
 <script type="module">
 import { createRipOnline } from "../online/multiplayer.js?v=76";
@@ -4777,14 +4781,14 @@ async function enterOrientationGate(method="guest"){
 
  
  const gate=$("orientationGate"),gateBtn=$("orientationGateStart");
- gateBtn.disabled=true;gateBtn.textContent="در حال آماده‌سازی بازی...";
+ gateBtn.disabled=true;gateBtn.dataset.loading="true";gateBtn.setAttribute("aria-label","در حال آماده‌سازی بازی");
  try{
   online=online||createRipOnline();
   const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
   if(authState?.redirecting)return;
  }catch(error){
   console.warn("Selected sign-in could not start:",error);
-  gateBtn.disabled=false;gateBtn.textContent="شروع بازی";
+  gateBtn.disabled=false;gateBtn.dataset.loading="false";gateBtn.setAttribute("aria-label","شروع بازی");
   status("ورود انجام نشد؛ روش ورود را دوباره انتخاب کن");
   sayToast("ورود ناموفق بود؛ دوباره تلاش کن");
   $("authChoice").classList.add("open");
