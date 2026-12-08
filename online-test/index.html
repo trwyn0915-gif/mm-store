@@ -2471,7 +2471,7 @@ for(let i=0;i<=riverWaterSegmentsX3D;i++){
   riverWaterUvs3D.push(i/riverWaterSegmentsX3D,t);
   if(i<riverWaterSegmentsX3D&&j<riverWaterSegmentsZ3D){
    const a=i*(riverWaterSegmentsZ3D+1)+j,b=a+riverWaterSegmentsZ3D+1;
-   riverWaterIndices3D.push(a,b,a+1,b,b+1,a+1);
+   riverWaterIndices3D.push(a,a+1,b,b,a+1,b+1);
   }
  }
 }
