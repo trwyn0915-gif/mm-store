@@ -2297,6 +2297,7 @@ function updateShoreWaves3D(dt,playerX,playerZ){
 const MM_RIVER_CENTER_Z3D=-58;
 const MM_RIVER_HALF_WIDTH3D=11;
 const MM_RIVER_BANK_WIDTH3D=7;
+const MM_RIVER_BEACH_WIDTH3D=30;
 function makeIslandCoastShape3D(inset=0){
  const shape=new THREE.Shape(),points=COAST_SEGMENTS3D;
  for(let i=0;i<points;i++){
@@ -2386,11 +2387,11 @@ function makeRiverBeachBank3D(isNorth){
   const x=-340+(680*i/segments);
   for(let j=0;j<=across;j++){
    const t=j/across;
-   const z=isNorth?(z0-MM_RIVER_BANK_WIDTH3D+t*MM_RIVER_BANK_WIDTH3D):(z1+MM_RIVER_BANK_WIDTH3D-t*MM_RIVER_BANK_WIDTH3D);
+   const z=isNorth?(z0-MM_RIVER_BEACH_WIDTH3D+t*MM_RIVER_BEACH_WIDTH3D):(z1+MM_RIVER_BEACH_WIDTH3D-t*MM_RIVER_BEACH_WIDTH3D);
    const eased=t*t*(3-2*t);
    const y=THREE.MathUtils.lerp(-.035,-1.25,eased);
    positions.push(x,y,z);
-   uvs.push((i/segments)*(680/16),(t*MM_RIVER_BANK_WIDTH3D)/16);
+   uvs.push((i/segments)*(680/16),(t*MM_RIVER_BEACH_WIDTH3D)/16);
    if(i<segments&&j<across){
     const a=i*(across+1)+j,b=a+across+1;
     indices.push(a,b,a+1,b,b+1,a+1);
