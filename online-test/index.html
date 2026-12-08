@@ -2418,6 +2418,27 @@ const underwaterShelf3D=new THREE.Mesh(
 underwaterShelf3D.name="MM World gradually descending underwater seabed";scene3D.add(underwaterShelf3D);
 const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=147");groundTexture3D.colorSpace=THREE.SRGBColorSpace;groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;groundTexture3D.repeat.set(.5,.5);groundTexture3D.generateMipmaps=true;groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;groundTexture3D.magFilter=THREE.LinearFilter;groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide});
+// Hard fragment clipping guarantees that no grassy land can render over the river,
+// even if a future terrain triangulation change alters the ShapeGeometry hole.
+groundMaterial3D.onBeforeCompile=shader=>{
+ shader.vertexShader=shader.vertexShader.replace(
+  "#include <common>",
+  "#include <common>\nvarying vec3 vMmRiverWorldPosition;"
+ );
+ shader.vertexShader=shader.vertexShader.replace(
+  "#include <worldpos_vertex>",
+  "#include <worldpos_vertex>\nvMmRiverWorldPosition=(modelMatrix*vec4(transformed,1.0)).xyz;"
+ );
+ shader.fragmentShader=shader.fragmentShader.replace(
+  "#include <common>",
+  "#include <common>\nvarying vec3 vMmRiverWorldPosition;"
+ );
+ shader.fragmentShader=shader.fragmentShader.replace(
+  "void main() {",
+  "void main() {\n if(abs(vMmRiverWorldPosition.x)<330.0 && abs(vMmRiverWorldPosition.z-(-58.0))<11.0) discard;"
+ );
+};
+groundMaterial3D.customProgramCacheKey=()=>"mm-river-ground-cut-v1";
 const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(30),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
@@ -2663,7 +2684,7 @@ async function loadKayKitForest3D(){
   const dummy=new THREE.Object3D();
   const staticNoPlantZones=[
    {minX:-260,maxX:260,minZ:-52,maxZ:0}, // winding central dirt road and its clear shoulders
-   {minX:-48,maxX:72,minZ:-116,maxZ:-34} // medieval town building cluster
+   {minX:-48,maxX:72,minZ:-216,maxZ:-134} // relocated medieval town building cluster, safely north of the river
   ];
   const buildingBounds=()=>[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean);
   function isSafePlantSpot(x,z,clearance=2){
@@ -2802,6 +2823,7 @@ async function loadTownBank3D(){
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
   const roadNearEdgeZ3D=-22-(9.3*3)/2+2.9; // Move the bank 1.5 additional world units toward the road.
   bank.position.z+=roadNearEdgeZ3D-bankBounds3D.max.z;
+  bank.position.z-=100; // Relocate the entire connected town cluster well north of the river.
   bank.position.y-=1.1; // Preserve the bank's existing vertical placement.
   bank.rotation.y=0;
   bank.updateMatrixWorld(true);
