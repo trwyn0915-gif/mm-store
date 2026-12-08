@@ -2377,6 +2377,39 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
 // The sand ramp meets the grass at radius 270 and the calm-water datum at radius 300.
 const shore3D=new THREE.Mesh(makeIslandRingGeometry3D(30,0,-.035,-1.25),shoreMaterial3D);
 shore3D.name="MM World sloped sandy beach";scene3D.add(shore3D);
+function makeRiverBeachBank3D(isNorth){
+ const positions=[],uvs=[],indices=[];
+ const z0=MM_RIVER_CENTER_Z3D-MM_RIVER_HALF_WIDTH3D;
+ const z1=MM_RIVER_CENTER_Z3D+MM_RIVER_HALF_WIDTH3D;
+ const segments=256,across=12;
+ for(let i=0;i<=segments;i++){
+  const x=-340+(680*i/segments);
+  for(let j=0;j<=across;j++){
+   const t=j/across;
+   const z=isNorth?(z0-MM_RIVER_BANK_WIDTH3D+t*MM_RIVER_BANK_WIDTH3D):(z1+MM_RIVER_BANK_WIDTH3D-t*MM_RIVER_BANK_WIDTH3D);
+   const eased=t*t*(3-2*t);
+   const y=THREE.MathUtils.lerp(-.035,-1.25,eased);
+   positions.push(x,y,z);
+   uvs.push((i/segments)*(680/16),(t*MM_RIVER_BANK_WIDTH3D)/16);
+   if(i<segments&&j<across){
+    const a=i*(across+1)+j,b=a+across+1;
+    indices.push(a,b,a+1,b,b+1,a+1);
+   }
+  }
+ }
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute("uv",new THREE.Float32BufferAttribute(uvs,2));
+ geometry.setIndex(indices);geometry.computeVertexNormals();
+ return geometry;
+}
+const northRiverBeach3D=new THREE.Mesh(makeRiverBeachBank3D(true),shoreMaterial3D);
+northRiverBeach3D.name="MM World north river bank matching the full 30-unit beach";
+scene3D.add(northRiverBeach3D);
+const southRiverBeach3D=new THREE.Mesh(makeRiverBeachBank3D(false),shoreMaterial3D);
+southRiverBeach3D.name="MM World south river bank matching the full 30-unit beach";
+scene3D.add(southRiverBeach3D);
+
 const underwaterShelf3D=new THREE.Mesh(
  makeIslandRingGeometry3D(0,-62,-1.34,-9.5,128,18),
  new THREE.MeshStandardMaterial({color:0x8c806b,roughness:1,side:THREE.DoubleSide})
