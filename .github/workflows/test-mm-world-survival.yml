@@ -26,7 +26,7 @@ jobs:
         with:
           node-version: 22
       - name: Test survival catalog and normalization
-        run: node --test tests/survival-config.test.mjs tests/chat-bubble.test.mjs
+        run: node --test tests/survival-config.test.mjs tests/chat-bubble.test.mjs tests/spawn-validation.test.mjs
       - name: Check JavaScript module syntax
         run: |
           node --input-type=module --check < online/survival-config.js
