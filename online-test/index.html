@@ -2976,8 +2976,8 @@ function updateSeagulls3D(dt,playerX,playerZ){
    if(bird.modeTime>2.25){
     bird.mode="orbit";bird.elapsed=0;
     bird.baseAngle=Math.atan2(bird.group.position.z,bird.group.position.x);
-    bird.baseRadius=Math.max(318,Math.hypot(bird.group.position.x,bird.group.position.z));
-    bird.baseAltitude=Math.max(8,bird.group.position.y);
+    bird.baseRadius=Math.max(270,Math.hypot(bird.group.position.x,bird.group.position.z));
+    bird.baseAltitude=Math.max(6,bird.group.position.y);
     bird.orbitDirection=Math.random()>.5?1:-1;
    }
   }else if(bird.mode==="orbit"){
