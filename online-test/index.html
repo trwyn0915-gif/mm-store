@@ -2141,6 +2141,7 @@ function mmWrite3DDiagnostic(extra=""){
   "canvas="+canvas.width+"x"+canvas.height+" css="+Math.round(canvas.clientWidth)+"x"+Math.round(canvas.clientHeight),
   "rendererSize="+Math.round(size.x)+"x"+Math.round(size.y),
   "scene children="+scene3D.children.length+" visible="+visible.length,
+   "seagulls="+seagulls3D.length+" flying="+seagulls3D.filter(b=>b.mode!==\"ground\"&&b.mode!==\"startle\").length,
   "draw calls="+renderer3D.info.render.calls+" triangles="+renderer3D.info.render.triangles,
   "camera="+camera3D.position.toArray().map(n=>n.toFixed(1)).join(","),
   "player="+player.x.toFixed(1)+","+player.y.toFixed(1),
@@ -2854,6 +2855,148 @@ async function loadGroceryShop3D(){
 }
 const groceryShopLoadPromise3D=loadGroceryShop3D();
 loadKayKitForest3D();
+
+/* MM WORLD SEAGULLS
+   Herring gull by Polyfork. The model is loaded from Polyfork's public GLB CDN
+   under its no-redistribution Polyfork licence; the asset itself is not copied into this repository. */
+const SEAGULL_MODEL_URL3D="https://polyfork.dev/cdn/herring-gull-base.glb";
+const seagulls3D=[];
+let seagullLoadPromise3D=null;
+function setSeagullAnimation3D(bird,name){
+ const next=bird.actions?.[name];
+ if(!next||next===bird.activeAction)return;
+ next.reset().fadeIn(.32).play();
+ bird.activeAction?.fadeOut(.32);
+ bird.activeAction=next;
+}
+function seagullOrbitPoint3D(bird){
+ const t=bird.elapsed,phase=bird.phase;
+ const theta=bird.baseAngle+bird.orbitDirection*bird.orbitSpeed*t
+  +.12*(Math.sin(t*.19+phase)-Math.sin(phase));
+ const radius=bird.baseRadius
+  +8*(Math.sin(t*.24+phase)-Math.sin(phase))
+  +4*(Math.sin(t*.11+phase*1.7)-Math.sin(phase*1.7));
+ const y=bird.baseAltitude
+  +2.2*(Math.sin(t*.30+phase)-Math.sin(phase))
+  +.8*(Math.sin(t*.14+phase*1.7)-Math.sin(phase*1.7));
+ return {x:Math.cos(theta)*radius,y,z:Math.sin(theta)*radius};
+}
+async function loadSeagulls3D(){
+ if(seagullLoadPromise3D)return seagullLoadPromise3D;
+ seagullLoadPromise3D=(async()=>{
+  try{
+   const gltf=await gltfLoader.loadAsync(SEAGULL_MODEL_URL3D);
+   const idleClip=gltf.animations.find(a=>/^idle$/i.test(a.name))||gltf.animations.find(a=>/idle|stand/i.test(a.name));
+   const flyClip=gltf.animations.find(a=>/^fly$/i.test(a.name))||gltf.animations.find(a=>/fly|flight/i.test(a.name));
+   if(!idleClip||!flyClip)throw new Error("Herring gull GLB is missing its Idle or Fly animation.");
+   const total=30,flyingCount=18,groundCount=total-flyingCount;
+   for(let i=0;i<total;i++){
+    const model=cloneSkinned(gltf.scene);
+    model.scale.setScalar(1.16+Math.random()*.10);
+    model.traverse(node=>{if(node.isSkinnedMesh){node.frustumCulled=false;node.castShadow=false;node.receiveShadow=false;}});
+    const group=new THREE.Group();group.add(model);
+    const mixer=new THREE.AnimationMixer(model);
+    const idleAction=mixer.clipAction(idleClip),flyAction=mixer.clipAction(flyClip);
+    idleAction.setLoop(THREE.LoopRepeat,Infinity);
+    flyAction.setLoop(THREE.LoopRepeat,Infinity);
+    const bird={
+     group,model,mixer,
+     actions:{idle:idleAction,fly:flyAction},
+     activeAction:null,
+     mode:i<flyingCount?"orbit":"ground",
+     phase:Math.random()*Math.PI*2,
+     elapsed:0,
+     orbitDirection:Math.random()>.5?1:-1,
+     orbitSpeed:.012+Math.random()*.009,
+     baseAngle:0,baseRadius:0,baseAltitude:0,
+     modeTime:0,takeoffDelay:0,vx:0,vy:0,vz:0
+    };
+    if(i<flyingCount){
+     bird.baseAngle=(i/flyingCount)*Math.PI*2+(Math.random()-.5)*.16;
+     bird.baseRadius=318+Math.random()*58;
+     bird.baseAltitude=8+Math.random()*9;
+     const start=seagullOrbitPoint3D(bird);
+     group.position.set(start.x,start.y,start.z);
+     const ahead=seagullOrbitPoint3D({...bird,elapsed:.12});
+     group.rotation.y=Math.atan2(ahead.x-start.x,ahead.z-start.z);
+     setSeagullAnimation3D(bird,"fly");
+    }else{
+     const groundIndex=i-flyingCount;
+     const angle=(groundIndex/groundCount)*Math.PI*2+(Math.random()-.5)*.18;
+     const edge=islandCoastRadiusAt3D(Math.cos(angle),Math.sin(angle));
+     const inset=groundIndex%2===0?8+Math.random()*12:32+Math.random()*7;
+     const radius=edge-inset;
+     const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+     group.position.set(x,beachSurfaceYAt3D(x,z)+.018,z);
+     group.rotation.y=-angle+(Math.random()-.5)*.65;
+     setSeagullAnimation3D(bird,"idle");
+    }
+    scene3D.add(group);
+    seagulls3D.push(bird);
+   }
+   console.info("MM WORLD seagulls ready:",seagulls3D.length,"birds; animations:",gltf.animations.map(a=>a.name).join(", "));
+  }catch(error){
+   console.error("MM WORLD seagull model failed to load:",error);
+   seagullLoadPromise3D=null;
+  }
+ })();
+ return seagullLoadPromise3D;
+}
+function updateSeagulls3D(dt,playerX,playerZ){
+ if(!seagulls3D.length)return;
+ const step=Math.min(Math.max(dt,0),.05);
+ for(const bird of seagulls3D){
+  if(bird.mode==="ground"){
+   const dx=bird.group.position.x-playerX,dz=bird.group.position.z-playerZ;
+   if(dx*dx+dz*dz<13.5*13.5){
+    bird.mode="startle";bird.modeTime=0;bird.takeoffDelay=.12+Math.random()*.62;
+   }
+  }
+  if(bird.mode==="startle"){
+   bird.modeTime+=step;
+   if(bird.modeTime>=bird.takeoffDelay){
+    const dx=bird.group.position.x-playerX,dz=bird.group.position.z-playerZ;
+    const length=Math.hypot(dx,dz)||1;
+    const nx=dx/length,nz=dz/length,side=(Math.random()-.5)*2.4;
+    bird.vx=nx*7.2-nz*side;
+    bird.vz=nz*7.2+nx*side;
+    bird.vy=4.1+Math.random()*.7;
+    bird.mode="takeoff";bird.modeTime=0;
+    setSeagullAnimation3D(bird,"fly");
+   }
+  }else if(bird.mode==="takeoff"){
+   bird.modeTime+=step;
+   bird.group.position.x+=bird.vx*step;
+   bird.group.position.z+=bird.vz*step;
+   bird.group.position.y+=bird.vy*step;
+   bird.vy=Math.max(1.35,bird.vy-1.15*step);
+   const yaw=Math.atan2(bird.vx,bird.vz);
+   bird.group.rotation.y+=Math.atan2(Math.sin(yaw-bird.group.rotation.y),Math.cos(yaw-bird.group.rotation.y))*(1-Math.exp(-5*step));
+   bird.group.rotation.x=-.06;
+   if(bird.modeTime>2.25){
+    bird.mode="orbit";bird.elapsed=0;
+    bird.baseAngle=Math.atan2(bird.group.position.z,bird.group.position.x);
+    bird.baseRadius=Math.max(318,Math.hypot(bird.group.position.x,bird.group.position.z));
+    bird.baseAltitude=Math.max(8,bird.group.position.y);
+    bird.orbitDirection=Math.random()>.5?1:-1;
+   }
+  }else if(bird.mode==="orbit"){
+   bird.elapsed+=step;
+   const target=seagullOrbitPoint3D(bird);
+   const dx=target.x-bird.group.position.x,dz=target.z-bird.group.position.z;
+   bird.group.position.set(target.x,target.y,target.z);
+   if(dx*dx+dz*dz>.0001){
+    const yaw=Math.atan2(dx,dz);
+    bird.group.rotation.y+=Math.atan2(Math.sin(yaw-bird.group.rotation.y),Math.cos(yaw-bird.group.rotation.y))*(1-Math.exp(-5*step));
+   }
+   bird.group.rotation.x=Math.sin(bird.elapsed*.31+bird.phase)*.035;
+   bird.group.rotation.z=Math.sin(bird.elapsed*.22+bird.phase)*.055*bird.orbitDirection;
+  }
+  bird.mixer.update(step);
+ }
+}
+loadSeagulls3D();
+
 const pendingRemoteTyping=new Map();
 let clockWarningDismissed=false;
 function showClockWarning(){if(clockWarningDismissed)return;const toast=$("toast");if(!toast)return;toast.textContent="ساعت یا تاریخ دستگاه با زمان سرور بازی هماهنگ نیست؛ تاریخ و ساعت را روی حالت خودکار قرار بده.";toast.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove("show"),4800);}
@@ -3888,6 +4031,7 @@ function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
  const arenaHalfExtent=1100,playerWorldInset=5;let px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
  updateShoreWaves3D(dt,px,pz);
+  updateSeagulls3D(dt,px,pz);
  isNearTownBank3D=!!townBankInteractionPoint3D&&Math.hypot(px-townBankInteractionPoint3D.x,pz-townBankInteractionPoint3D.z)<=6.5;
  if(tailorShopInteractionPoint3D){
   const shopDx=Math.max(tailorShopInteractionPoint3D.minX-px,0,px-tailorShopInteractionPoint3D.maxX);
@@ -4701,7 +4845,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=610",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=611",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
