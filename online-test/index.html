@@ -3024,8 +3024,10 @@ async function loadSeagulls3D(){
     };
     if(i>=groundCount){
      bird.baseAngle=((i-groundCount)/flyingCount)*Math.PI*2+(Math.random()-.5)*.16;
-     bird.baseRadius=24+Math.random()*18;
-     bird.baseAltitude=20+Math.random()*10;
+     const coastalCenter=seagullCoastalCenter3D(Math.cos(bird.baseAngle),Math.sin(bird.baseAngle));
+     bird.orbitCenterX=coastalCenter.x;bird.orbitCenterZ=coastalCenter.z;
+     bird.baseRadius=24+Math.random()*12;
+     bird.baseAltitude=11+Math.random()*6;
      const start=seagullOrbitPoint3D(bird);
      group.position.set(start.x,start.y,start.z);
      const ahead=seagullOrbitPoint3D({...bird,elapsed:.12});
@@ -3089,7 +3091,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
     bird.orbitCenterX=coastalCenter.x;bird.orbitCenterZ=coastalCenter.z;
     bird.baseAngle=Math.atan2(bird.group.position.z-coastalCenter.z,bird.group.position.x-coastalCenter.x);
     bird.baseRadius=THREE.MathUtils.clamp(Math.hypot(bird.group.position.x-coastalCenter.x,bird.group.position.z-coastalCenter.z),22,38);
-    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,10,18);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.021+Math.random()*.009;bird.nextLandingAt=65+Math.random()*65;bird.flapCycle=Math.random()*8;
+    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,10,18);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.021+Math.random()*.009;bird.nextLandingAt=65+Math.random()*65;bird.flapCycle=Math.random()*8;bird.orbitEntryStart=bird.group.position.clone();
    }
   }else if(bird.mode==="orbit"){
    bird.elapsed+=step;
@@ -3102,6 +3104,14 @@ function updateSeagulls3D(dt,playerX,playerZ){
    const radial=Math.hypot(target.x,target.z),coast=islandCoastRadiusAt3D(target.x,target.z);
    const safeRadius=Math.max(35,coast-24);
    if(radial>safeRadius){const k=safeRadius/(radial||1);target.x*=k;target.z*=k;}
+   // Ease into the patrol circle after takeoff instead of snapping to its first waypoint.
+   if(bird.orbitEntryStart){
+    const blend=THREE.MathUtils.clamp(bird.elapsed/5,0,1),ease=blend*blend*(3-2*blend);
+    target.x=THREE.MathUtils.lerp(bird.orbitEntryStart.x,target.x,ease);
+    target.y=THREE.MathUtils.lerp(bird.orbitEntryStart.y,target.y,ease);
+    target.z=THREE.MathUtils.lerp(bird.orbitEntryStart.z,target.z,ease);
+    if(blend>=1)bird.orbitEntryStart=null;
+   }
    const dx=target.x-bird.group.position.x,dz=target.z-bird.group.position.z;
    bird.group.position.set(target.x,target.y,target.z);
    if(dx*dx+dz*dz>.0001){
