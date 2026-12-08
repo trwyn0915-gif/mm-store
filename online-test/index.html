@@ -3087,12 +3087,15 @@ function updateSeagulls3D(dt,playerX,playerZ){
  if(!seagulls3D.length)return;
  const step=Math.min(Math.max(dt,0),.05);
  for(const bird of seagulls3D){
+  // Startle immediately when the player comes within 7 world units.
+  // Include walking birds too, otherwise they ignore the player until they stop.
+  const dx=bird.group.position.x-playerX,dz=bird.group.position.z-playerZ;
+  if((bird.mode==="ground"||bird.mode==="perched"||bird.mode==="walking")&&dx*dx+dz*dz<=7*7){
+   launchSeagull3D(bird,dx,dz);
+  }
   if(bird.mode==="ground"||bird.mode==="perched"){
    bird.modeTime+=step;
-   const dx=bird.group.position.x-playerX,dz=bird.group.position.z-playerZ;
-   if(dx*dx+dz*dz<5*5){
-    launchSeagull3D(bird,dx,dz);
-   }else if(bird.autoTakeoff&&bird.modeTime>bird.autoTakeoffAt){
+   if(bird.autoTakeoff&&bird.modeTime>bird.autoTakeoffAt){
     launchSeagull3D(bird,Math.sin(bird.group.rotation.y)*1.8+bird.group.position.x*.35,Math.cos(bird.group.rotation.y)*1.8+bird.group.position.z*.35);
    }else if(bird.mode==="ground"&&bird.modeTime>bird.nextWalkAt){
     bird.walkReturnMode="ground";bird.walkTarget={x:bird.group.position.x+(Math.random()-.5)*7.5,z:bird.group.position.z+(Math.random()-.5)*7.5};
