@@ -4833,7 +4833,7 @@ window.__mmStartGame=async()=>{
  if(startChoiceCheckInProgress)return;
  startChoiceCheckInProgress=true;
  const startBtn=$("orientationGateStart");
- if(startBtn){startBtn.disabled=true;startBtn.textContent="در حال بررسی ورود...";}
+ if(startBtn){startBtn.disabled=true;startBtn.dataset.loading="true";startBtn.setAttribute("aria-label","در حال بررسی ورود...");}
  try{
   online=online||createRipOnline();
   // Complete a Google sign-in only when returning from its account chooser.
@@ -4876,7 +4876,7 @@ window.__mmStartGame=async()=>{
   else if(!getDeviceAuthChoice())$("authChoice").classList.add("open");
  }finally{
   startChoiceCheckInProgress=false;
-  if(startBtn){startBtn.disabled=false;startBtn.textContent="شروع بازی";}
+  if(startBtn){startBtn.disabled=false;startBtn.dataset.loading="false";startBtn.setAttribute("aria-label","شروع بازی");}
  }
 };
 window.dispatchEvent(new Event("mm-world-start-ready"));
