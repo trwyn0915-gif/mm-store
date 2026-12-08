@@ -2,7 +2,7 @@ name: MM WORLD free browser test
 
 on:
   workflow_run:
-    workflows: ["Deploy Lost Island to GitHub Pages"]
+    workflows: ["Deploy Lost Island to GitHub Pages", "pages build and deployment"]
     types: [completed]
   workflow_dispatch:
 
