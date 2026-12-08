@@ -2302,9 +2302,16 @@ const MM_RIVER_BEACH_WIDTH3D=30;
 function riverCenterZAt3D(x){
  return MM_RIVER_CENTER_Z3D+14*Math.sin(x*.008)+6*Math.sin(x*.019+1.1)+2.5*Math.sin(x*.041+.4);
 }
+function riverMouthFadeAtX3D(x){
+ return THREE.MathUtils.smoothstep(Math.abs(x),238,300);
+}
+function riverWaterHalfWidthAtX3D(x){
+ // The river mouth flares outward as it meets the sea, producing rounded island tips.
+ return THREE.MathUtils.lerp(MM_RIVER_HALF_WIDTH3D,29,riverMouthFadeAtX3D(x));
+}
 function riverBankHalfWidthAtX3D(x){
- const fade=1-THREE.MathUtils.smoothstep(Math.abs(x),252,300);
- return MM_RIVER_HALF_WIDTH3D+MM_RIVER_BEACH_WIDTH3D*fade;
+ const beachFade=1-THREE.MathUtils.smoothstep(Math.abs(x),252,300);
+ return riverWaterHalfWidthAtX3D(x)+MM_RIVER_BEACH_WIDTH3D*beachFade;
 }
 function isRiverOrBankZone3D(x,z,extra=0){
  return Math.abs(x)<342&&Math.abs(z-riverCenterZAt3D(x))<riverBankHalfWidthAtX3D(x)+extra;
@@ -2399,7 +2406,8 @@ function makeRiverBeachBank3D(isNorth){
   const bankWidth=MM_RIVER_BEACH_WIDTH3D*mouthFade;
   for(let j=0;j<=across;j++){
    const t=j/across;
-   const z=isNorth?(centerZ-MM_RIVER_HALF_WIDTH3D-bankWidth+t*bankWidth):(centerZ+MM_RIVER_HALF_WIDTH3D+bankWidth-t*bankWidth);
+   const waterHalfWidth=riverWaterHalfWidthAtX3D(x);
+   const z=isNorth?(centerZ-waterHalfWidth-bankWidth+t*bankWidth):(centerZ+waterHalfWidth+bankWidth-t*bankWidth);
    const eased=t*t*(3-2*t);
    const y=THREE.MathUtils.lerp(-.035,-1.25,eased);
    positions.push(x,y,z);
@@ -2447,7 +2455,7 @@ groundMaterial3D.onBeforeCompile=shader=>{
  );
  shader.fragmentShader=shader.fragmentShader.replace(
   "void main() {",
-  "void main() {\n float mmRiverX=vMmRiverWorldPosition.x;\n float mmRiverCenter=-58.0+14.0*sin(mmRiverX*0.008)+6.0*sin(mmRiverX*0.019+1.1)+2.5*sin(mmRiverX*0.041+0.4);\n float mmRiverBankFade=1.0-smoothstep(252.0,300.0,abs(mmRiverX));\n float mmRiverCutHalfWidth=11.0+30.0*mmRiverBankFade;\n if(abs(mmRiverX)<310.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<mmRiverCutHalfWidth) discard;"
+  "void main() {\n float mmRiverX=vMmRiverWorldPosition.x;\n float mmRiverCenter=-58.0+14.0*sin(mmRiverX*0.008)+6.0*sin(mmRiverX*0.019+1.1)+2.5*sin(mmRiverX*0.041+0.4);\n float mmRiverMouthFade=smoothstep(238.0,300.0,abs(mmRiverX));\n float mmRiverWaterHalfWidth=mix(11.0,29.0,mmRiverMouthFade);\n float mmRiverBankFade=1.0-smoothstep(252.0,300.0,abs(mmRiverX));\n float mmRiverCutHalfWidth=mmRiverWaterHalfWidth+30.0*mmRiverBankFade;\n if(abs(mmRiverX)<310.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<mmRiverCutHalfWidth) discard;"
  );
 };
 groundMaterial3D.customProgramCacheKey=()=>"mm-river-ground-cut-rounded-v2";
@@ -2477,7 +2485,8 @@ for(let i=0;i<=riverWaterSegmentsX3D;i++){
  const x=-340+680*i/riverWaterSegmentsX3D,centerZ=riverCenterZAt3D(x);
  for(let j=0;j<=riverWaterSegmentsZ3D;j++){
   const t=j/riverWaterSegmentsZ3D;
-  riverWaterPositions3D.push(x,-(centerZ+(t-.5)*MM_RIVER_HALF_WIDTH3D*2),0);
+  const halfWidth=riverWaterHalfWidthAtX3D(x);
+  riverWaterPositions3D.push(x,-(centerZ+(t-.5)*halfWidth*2),0);
   riverWaterUvs3D.push(i/riverWaterSegmentsX3D,t);
   if(i<riverWaterSegmentsX3D&&j<riverWaterSegmentsZ3D){
    const a=i*(riverWaterSegmentsZ3D+1)+j,b=a+riverWaterSegmentsZ3D+1;
@@ -4454,14 +4463,15 @@ function drawPerson(p,isSelf=false){const q=worldToScreen(p.x,p.y),color=skins[p
 
 function waterDepthAt3D(x,z){
  const riverDistance=Math.abs(z-riverCenterZAt3D(x));
- if(Math.abs(x)<340&&riverDistance<MM_RIVER_HALF_WIDTH3D+MM_RIVER_BANK_WIDTH3D)return riverDistance<MM_RIVER_HALF_WIDTH3D?-.48:-.12;
+ const riverHalfWidth=riverWaterHalfWidthAtX3D(x);
+ if(Math.abs(x)<340&&riverDistance<riverHalfWidth+MM_RIVER_BANK_WIDTH3D)return riverDistance<riverHalfWidth?-.48:-.12;
  const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
  const t=clamp((radius-edge)/34,0,1);
  return -(t*t*(3-2*t))*1.65;
 }
 function waterImmersionAt3D(x,z){
  const riverDistance=Math.abs(z-riverCenterZAt3D(x));
- if(Math.abs(x)<340&&riverDistance<MM_RIVER_HALF_WIDTH3D)return .84;
+ if(Math.abs(x)<340&&riverDistance<riverWaterHalfWidthAtX3D(x))return .84;
  const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
  const entry=clamp((radius-edge)/5,0,1);
  const smoothEntry=entry*entry*(3-2*entry);
