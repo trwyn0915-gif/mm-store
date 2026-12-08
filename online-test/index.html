@@ -2945,8 +2945,7 @@ function chooseSeagullPerch3D(){
  // Every bird returns to an island ground resting spot; no replacement birds are created.
  return seagullGroundPerch3D();
 }
-// Keep the island populated: startled birds remain in the flock and a fresh bird
-// takes their place on the ground. The cap prevents unbounded model creation.
+// The same birds cycle between resting, takeoff, flight and landing.
 function launchSeagull3D(bird,dx,dz){
  let length=Math.hypot(dx,dz)||1,nx=dx/length,nz=dz/length;
  if(!seagullTakeoffPathClear3D(bird.group.position.x,bird.group.position.z,nx,nz)){
@@ -3008,7 +3007,7 @@ async function loadSeagulls3D(){
      orbitSpeed:.012+Math.random()*.009,
      baseAngle:0,baseRadius:0,baseAltitude:0,
      modeTime:0,takeoffDelay:0,vx:0,vy:0,vz:0,restY:null,restYaw:null,
-     nextLandingAt:18+Math.random()*26,autoTakeoff:false,autoTakeoffAt:0,landingTarget:null,landingStart:null,landingDuration:4,landingCruiseY:0
+     nextLandingAt:18+Math.random()*26,autoTakeoff:i>=flyingCount,autoTakeoffAt:22+Math.random()*24,landingTarget:null,landingStart:null,landingDuration:4,landingCruiseY:0
     };
     if(i<flyingCount){
      bird.baseAngle=(i/flyingCount)*Math.PI*2+(Math.random()-.5)*.16;
