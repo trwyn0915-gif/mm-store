@@ -2330,7 +2330,13 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
    uv.push((i/segments)*(Math.PI*2*300/16),(t*30)/16);
    if(i<segments&&j<radialSegments){
     const a=i*(radialSegments+1)+j,b=a+radialSegments+1;
-    indices.push(a,b,a+1,b,b+1,a+1);
+    const inRiverCut=index=>{
+     const px=positions[index*3],pz=positions[index*3+2];
+     return Math.abs(px)<330&&Math.abs(pz-MM_RIVER_CENTER_Z3D)<MM_RIVER_HALF_WIDTH3D;
+    };
+    // Cut the channel through the existing beach ramp and underwater shelf too.
+    if(!inRiverCut(a)&&!inRiverCut(b)&&!inRiverCut(a+1))indices.push(a,b,a+1);
+    if(!inRiverCut(b)&&!inRiverCut(b+1)&&!inRiverCut(a+1))indices.push(b,b+1,a+1);
    }
   }
  }
@@ -2362,11 +2368,17 @@ for(const side of [-1,1]){
  bank.name=side<0?"MM World north river sandbank":"MM World south river sandbank";
  scene3D.add(bank);
 }
-const riverWaterMaterial3D=new THREE.MeshStandardMaterial({color:0x087fbd,emissive:0x063b58,emissiveIntensity:.24,roughness:.22,metalness:.08,transparent:false});
-const riverWater3D=new THREE.Mesh(new THREE.PlaneGeometry(680,MM_RIVER_HALF_WIDTH3D*2),riverWaterMaterial3D);
+// Reuse the game's animated ocean shader so river water matches the surrounding sea.
+const riverWaterMaterial3D=sea3D.material.clone();
+riverWaterMaterial3D.uniforms=THREE.UniformsUtils.clone(sea3D.material.uniforms);
+riverWaterMaterial3D.vertexShader=riverWaterMaterial3D.vertexShader.replace(
+ "float shorelineFade=smoothstep(coastEdge+1.0,coastEdge+24.0,radialDistance);",
+ "float shorelineFade=1.0;"
+);
+const riverWater3D=new THREE.Mesh(new THREE.PlaneGeometry(680,MM_RIVER_HALF_WIDTH3D*2,180,8),riverWaterMaterial3D);
 riverWater3D.rotation.x=-Math.PI/2;
-riverWater3D.position.set(0,-.16,MM_RIVER_CENTER_Z3D);
-riverWater3D.name="MM World straight blue river";scene3D.add(riverWater3D);
+riverWater3D.position.set(0,-1.25,MM_RIVER_CENTER_Z3D);
+riverWater3D.name="MM World straight river using the animated sea shader";scene3D.add(riverWater3D);
 /* Low-poly pebble clusters based on the uploaded GLB's clustered-stone style.
    Instanced shared geometry keeps the mobile GPU cost low. */
 const pebbleGeo3D=new THREE.DodecahedronGeometry(1,0);
@@ -4410,6 +4422,7 @@ function drawWorld(dt=0){
   }
  }
  if(sea3D.material.uniforms?.uTime)sea3D.material.uniforms.uTime.value=performance.now()*.001;
+  if(riverWater3D.material.uniforms?.uTime)riverWater3D.material.uniforms.uTime.value=performance.now()*.001;
  townBankMixer3D?.update(dt);
  tailorShopMixer3D?.update(dt);
  groceryShopMixer3D?.update(dt);
