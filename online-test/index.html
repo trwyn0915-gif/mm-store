@@ -2294,17 +2294,26 @@ function updateShoreWaves3D(dt,playerX,playerZ){
  }
  if(now>=waveSwimDragUntil3D)waveSwimDragFactor3D=1;
 }
+const MM_RIVER_CENTER_Z3D=-58;
+const MM_RIVER_HALF_WIDTH3D=11;
+const MM_RIVER_BANK_WIDTH3D=7;
 function makeIslandCoastShape3D(inset=0){
  const shape=new THREE.Shape(),points=COAST_SEGMENTS3D;
  for(let i=0;i<points;i++){
   const angle=i/points*Math.PI*2;
   const radius=islandCoastRadiusAt3D(Math.cos(angle),Math.sin(angle))-inset;
   const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
-  // ShapeGeometry is rotated -90deg around X; negate local Y so its world Z
-  // matches the shoreline ring and water shader instead of mirroring the coast.
   if(i===0)shape.moveTo(x,-z);else shape.lineTo(x,-z);
  }
- shape.closePath();return shape;
+ shape.closePath();
+ // A straight channel cuts completely through the island, leaving a smaller
+ // northern land section and a larger southern section.
+ const channel=new THREE.Path();
+ const z0=MM_RIVER_CENTER_Z3D-MM_RIVER_HALF_WIDTH3D;
+ const z1=MM_RIVER_CENTER_Z3D+MM_RIVER_HALF_WIDTH3D;
+ channel.moveTo(-340,-z0);channel.lineTo(340,-z0);channel.lineTo(340,-z1);channel.lineTo(-340,-z1);channel.closePath();
+ shape.holes.push(channel);
+ return shape;
 }
 const beachTexture3D=new THREE.TextureLoader().load("./assets/mm-beach-sand.jpg?v=1");beachTexture3D.colorSpace=THREE.SRGBColorSpace;beachTexture3D.wrapS=beachTexture3D.wrapT=THREE.RepeatWrapping;beachTexture3D.repeat.set(1,1);beachTexture3D.generateMipmaps=true;beachTexture3D.minFilter=THREE.LinearMipmapLinearFilter;beachTexture3D.magFilter=THREE.LinearFilter;beachTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const shoreMaterial3D=new THREE.MeshStandardMaterial({map:beachTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide});
@@ -2343,6 +2352,21 @@ const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(30),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
 ground3D.rotation.x=-Math.PI/2;ground3D.position.y=-0.035;ground3D.name="MM World irregular grassy island";scene3D.add(ground3D);
+// MM WORLD STRAIGHT RIVER: sandy banks, a continuous blue water channel, and
+// a clear division between the smaller north island and larger south island.
+const riverBankMaterial3D=new THREE.MeshStandardMaterial({map:beachTexture3D,color:0xf0dfb8,roughness:1,side:THREE.DoubleSide});
+for(const side of [-1,1]){
+ const bank=new THREE.Mesh(new THREE.PlaneGeometry(680,MM_RIVER_BANK_WIDTH3D),riverBankMaterial3D);
+ bank.rotation.x=-Math.PI/2;
+ bank.position.set(0,-.045,MM_RIVER_CENTER_Z3D+side*(MM_RIVER_HALF_WIDTH3D+MM_RIVER_BANK_WIDTH3D/2));
+ bank.name=side<0?"MM World north river sandbank":"MM World south river sandbank";
+ scene3D.add(bank);
+}
+const riverWaterMaterial3D=new THREE.MeshStandardMaterial({color:0x087fbd,emissive:0x063b58,emissiveIntensity:.24,roughness:.22,metalness:.08,transparent:false});
+const riverWater3D=new THREE.Mesh(new THREE.PlaneGeometry(680,MM_RIVER_HALF_WIDTH3D*2),riverWaterMaterial3D);
+riverWater3D.rotation.x=-Math.PI/2;
+riverWater3D.position.set(0,-.16,MM_RIVER_CENTER_Z3D);
+riverWater3D.name="MM World straight blue river";scene3D.add(riverWater3D);
 /* Low-poly pebble clusters based on the uploaded GLB's clustered-stone style.
    Instanced shared geometry keeps the mobile GPU cost low. */
 const pebbleGeo3D=new THREE.DodecahedronGeometry(1,0);
@@ -4275,11 +4299,15 @@ function drawTree(x,y,r){const p=worldToScreen(x,y);ctx.fillStyle="#4b392b";ctx.
 function drawPerson(p,isSelf=false){const q=worldToScreen(p.x,p.y),color=skins[p.skin]||"#35c4b2";ctx.save();ctx.fillStyle="#10201d";ctx.beginPath();ctx.ellipse(q.x,q.y+10,13,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(q.x,q.y,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle=isSelf?"#fff0b5":"#14252a";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#f8f5e8";ctx.font="bold 13px Vazirmatn";ctx.textAlign="center";ctx.direction="rtl";ctx.lineWidth=3;ctx.strokeStyle="#071116";ctx.strokeText(p.name||"بازیکن",q.x,q.y-19);ctx.fillText(p.name||"بازیکن",q.x,q.y-19);if(isSelf){ctx.fillStyle="#fff1b6";ctx.font="10px Vazirmatn";ctx.fillText("شما",q.x,q.y+27);}ctx.restore();}
 
 function waterDepthAt3D(x,z){
+ const riverDistance=Math.abs(z-MM_RIVER_CENTER_Z3D);
+ if(Math.abs(x)<330&&riverDistance<MM_RIVER_HALF_WIDTH3D+MM_RIVER_BANK_WIDTH3D)return riverDistance<MM_RIVER_HALF_WIDTH3D?-.48:-.12;
  const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
  const t=clamp((radius-edge)/34,0,1);
  return -(t*t*(3-2*t))*1.65;
 }
 function waterImmersionAt3D(x,z){
+ const riverDistance=Math.abs(z-MM_RIVER_CENTER_Z3D);
+ if(Math.abs(x)<330&&riverDistance<MM_RIVER_HALF_WIDTH3D)return .84;
  const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
  const entry=clamp((radius-edge)/5,0,1);
  const smoothEntry=entry*entry*(3-2*entry);
