@@ -2581,7 +2581,7 @@ async function loadKayKitForest3D(){
      const spot=spots[i],baseScale=spot.scale??(scaleMin+random()*(scaleMax-scaleMin));
      const scale=baseScale+treeHeightIncreaseScale3D;
      // Keep the original ground offset, then lower the whole tree by 10 cm.
-     dummy.position.set(spot.x,groundOffset*baseScale-.05-.10,spot.z);
+     dummy.position.set(spot.x,groundOffset*baseScale-.05-.20,spot.z);
      dummy.rotation.set(0,random()*Math.PI*2,0);
      dummy.scale.set(scale,scale,scale);
      dummy.updateMatrix();instances.setMatrixAt(i,dummy.matrix);
@@ -4701,7 +4701,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=609",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=610",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
