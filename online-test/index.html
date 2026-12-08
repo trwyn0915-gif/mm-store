@@ -2302,6 +2302,13 @@ const MM_RIVER_BEACH_WIDTH3D=30;
 function riverCenterZAt3D(x){
  return MM_RIVER_CENTER_Z3D+14*Math.sin(x*.008)+6*Math.sin(x*.019+1.1)+2.5*Math.sin(x*.041+.4);
 }
+function riverBankHalfWidthAtX3D(x){
+ const fade=1-THREE.MathUtils.smoothstep(Math.abs(x),258,300);
+ return MM_RIVER_HALF_WIDTH3D+MM_RIVER_BEACH_WIDTH3D*fade;
+}
+function isRiverOrBankZone3D(x,z,extra=0){
+ return Math.abs(x)<342&&Math.abs(z-riverCenterZAt3D(x))<riverBankHalfWidthAtX3D(x)+extra;
+}
 function makeIslandCoastShape3D(inset=0){
  const shape=new THREE.Shape(),points=COAST_SEGMENTS3D;
  for(let i=0;i<points;i++){
@@ -2315,13 +2322,12 @@ function makeIslandCoastShape3D(inset=0){
  const channel=new THREE.Path();
  const steps=192;
  // Cut the full water channel plus both 30-unit sandy banks out of the grass.
- const terrainCutHalfWidth=MM_RIVER_HALF_WIDTH3D+MM_RIVER_BEACH_WIDTH3D;
  for(let i=0;i<=steps;i++){
-  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)-terrainCutHalfWidth;
+  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)-riverBankHalfWidthAtX3D(x);
   if(i===0)channel.moveTo(x,-z);else channel.lineTo(x,-z);
  }
  for(let i=steps;i>=0;i--){
-  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)+terrainCutHalfWidth;
+  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)+riverBankHalfWidthAtX3D(x);
   channel.lineTo(x,-z);
  }
  channel.closePath();
@@ -2347,7 +2353,6 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
   }
  }
  // Clip beach/shelf triangles against the winding river banks, not a straight rectangle.
- const bankHalfWidth=MM_RIVER_HALF_WIDTH3D+MM_RIVER_BEACH_WIDTH3D;
  const vertexAt=index=>({x:sourcePositions[index*3],y:sourcePositions[index*3+1],z:sourcePositions[index*3+2],u:sourceUV[index*2],v:sourceUV[index*2+1]});
  const clipBy=(poly,signedDistance,keepNegative)=>{
   const out=[];
@@ -2382,8 +2387,8 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
   const right=clipBy(tri,p=>p.x-340,false);
   addPoly(left);addPoly(right);
   const middle=clipBy(clipBy(tri,p=>p.x+340,false),p=>p.x-340,true);
-  addPoly(clipBy(middle,p=>p.z-riverCenterZAt3D(p.x)+bankHalfWidth,true));
-  addPoly(clipBy(middle,p=>p.z-riverCenterZAt3D(p.x)-bankHalfWidth,false));
+  addPoly(clipBy(middle,p=>p.z-riverCenterZAt3D(p.x)+riverBankHalfWidthAtX3D(p.x),true));
+  addPoly(clipBy(middle,p=>p.z-riverCenterZAt3D(p.x)-riverBankHalfWidthAtX3D(p.x),false));
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(outputPositions,3));
@@ -2452,7 +2457,7 @@ groundMaterial3D.onBeforeCompile=shader=>{
  );
  shader.fragmentShader=shader.fragmentShader.replace(
   "void main() {",
-  "void main() {\n float mmRiverCenter=-58.0+14.0*sin(vMmRiverWorldPosition.x*0.008)+6.0*sin(vMmRiverWorldPosition.x*0.019+1.1)+2.5*sin(vMmRiverWorldPosition.x*0.041+0.4);\n if(abs(vMmRiverWorldPosition.x)<340.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<41.0) discard;"
+  "void main() {\n float mmRiverX=vMmRiverWorldPosition.x;\n float mmRiverCenter=-58.0+14.0*sin(mmRiverX*0.008)+6.0*sin(mmRiverX*0.019+1.1)+2.5*sin(mmRiverX*0.041+0.4);\n float mmRiverBankFade=1.0-smoothstep(258.0,300.0,abs(mmRiverX));\n float mmRiverCutHalfWidth=11.0+30.0*mmRiverBankFade;\n if(abs(mmRiverX)<340.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<mmRiverCutHalfWidth) discard;"
  );
 };
 groundMaterial3D.customProgramCacheKey=()=>"mm-river-ground-cut-v1";
@@ -2524,14 +2529,15 @@ const pebbleNoPlantZones3D=[
  {minX:-55,maxX:80,minZ:-122,maxZ:-30}
 ];
 function pebbleInNoPlantZone3D(x,z){
- return Math.abs(Math.hypot(x,z)-252)<12||pebbleNoPlantZones3D.some(b=>x>b.minX-7&&x<b.maxX+7&&z>b.minZ-7&&z<b.maxZ+7);
+ return isRiverOrBankZone3D(x,z,9)||Math.abs(Math.hypot(x,z)-252)<12||pebbleNoPlantZones3D.some(b=>x>b.minX-7&&x<b.maxX+7&&z>b.minZ-7&&z<b.maxZ+7);
 }
 function placePebbleCluster3D(centerX,centerZ,count,spread,minSize,maxSize,zone="meadow"){
  for(let n=0;n<count&&pebbleIndex3D<pebbleMesh3D.count;n++){
   const angle=pebbleRand3D()*Math.PI*2,dist=Math.pow(pebbleRand3D(),1.18)*spread;
   const x=centerX+Math.cos(angle)*dist,z=centerZ+Math.sin(angle)*dist;
   const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
-  if(zone==="meadow"&&(radius>258||radius<35||pebbleInNoPlantZone3D(x,z)))continue;
+  if(pebbleInNoPlantZone3D(x,z))continue;
+  if(zone==="meadow"&&(radius>258||radius<35))continue;
   if(zone==="beach"&&(radius<edge-28||radius>edge-2))continue;
   const size=minSize+pebbleRand3D()*(maxSize-minSize);
   placePebble3D(x,z,zone==="beach"?beachSurfaceYAt3D(x,z):-.035,size);
@@ -2602,7 +2608,7 @@ const dirtRoadTexture3D=makeProceduralDirtTexture3D();
 const dirtRoadSurfaceMaterial3D=new THREE.MeshStandardMaterial({map:dirtRoadTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
 const dirtRoadShoulderMaterial3D=new THREE.MeshStandardMaterial({color:0xb38a5b,roughness:1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
- const positions=[],uvs=[],indices=[],length=curve.getLength();
+ const positions=[],uvs=[],indices=[],length=curve.getLength(),riverSafe=[];
  for(let i=0;i<=segments;i++){
   const t=i/segments,point=curve.getPointAt(t),tangent=curve.getTangentAt(t);
   const side=new THREE.Vector3(-tangent.z,0,tangent.x).normalize();
@@ -2611,7 +2617,8 @@ function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
   const y=beachSurfaceYAt3D(point.x,point.z)+.004;
   positions.push(point.x+side.x*half,y,point.z+side.z*half,point.x-side.x*half,y,point.z-side.z*half);
   uvs.push(0,t*length/13,1,t*length/13);
-  if(i<segments){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+  riverSafe.push(!isRiverOrBankZone3D(point.x,point.z,half+2));
+  if(i<segments&&riverSafe[i]&&riverSafe[i+1]){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
@@ -2622,11 +2629,11 @@ function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
 // A short, irregular village road now runs in front of the relocated buildings,
 // safely north of the river and its full sandy banks.
 const mainDirtRoadCurve3D=new THREE.CatmullRomCurve3([
- new THREE.Vector3(-132,0,-119),new THREE.Vector3(-108,0,-113),new THREE.Vector3(-82,0,-117),
- new THREE.Vector3(-55,0,-110),new THREE.Vector3(-27,0,-114),new THREE.Vector3(2,0,-108),
- new THREE.Vector3(31,0,-113),new THREE.Vector3(59,0,-109),new THREE.Vector3(88,0,-115),
- new THREE.Vector3(112,0,-111),new THREE.Vector3(132,0,-117)
-],false,"catmullrom",.38);
+ new THREE.Vector3(22,0,-196),new THREE.Vector3(62,0,-188),new THREE.Vector3(100,0,-163),
+ new THREE.Vector3(108,0,-137),new THREE.Vector3(76,0,-119),new THREE.Vector3(22,0,-113),
+ new THREE.Vector3(-34,0,-119),new THREE.Vector3(-70,0,-140),new THREE.Vector3(-58,0,-169),
+ new THREE.Vector3(-20,0,-190)
+],true,"catmullrom",.38);
 // Main road ribbons are created after their endpoints are snapped to the coastal loop.
 const coastalDirtRoadPoints3D=[];
 for(let i=0;i<96;i++){
@@ -2638,10 +2645,10 @@ const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3(coastalDirtRoadPoints3D,
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,14.6,"MM World coastal dirt road shoulder",320,true);
 
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World winding coastal dirt road",320,false);
-// Keep the village road independent: it must never snap across the river to the coastal loop.
+// A closed village access loop sits fully on the north meadow; it has no loose ends.
 mainDirtRoadCurve3D.updateArcLengths();
-makeDirtRoadRibbon3D(mainDirtRoadCurve3D,13.8,"MM World village dirt road shoulder",220,true);
-makeDirtRoadRibbon3D(mainDirtRoadCurve3D,9.8,"MM World natural winding road in front of houses",220,false);
+makeDirtRoadRibbon3D(mainDirtRoadCurve3D,12.8,"MM World village loop road shoulder",260,true);
+makeDirtRoadRibbon3D(mainDirtRoadCurve3D,8.8,"MM World connected village loop road",260,false);
 
 
 let skyDome3D=null;
