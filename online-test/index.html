@@ -2963,7 +2963,7 @@ function seagullOrbitPoint3D(bird){
  const t=bird.elapsed,phase=bird.phase;
  const theta=bird.baseAngle+bird.orbitDirection*bird.orbitSpeed*t+.12*(Math.sin(t*.19+phase)-Math.sin(phase));
  const radius=THREE.MathUtils.clamp(bird.baseRadius+24*(Math.sin(t*.075+phase)-Math.sin(phase))+10*(Math.sin(t*.16+phase*1.7)-Math.sin(phase*1.7)),72,178);
- const y=THREE.MathUtils.clamp(bird.baseAltitude+4.8*(Math.sin(t*.22+phase)-Math.sin(phase))+2.1*(Math.sin(t*.10+phase*1.7)-Math.sin(phase*1.7)),24,54);
+ const y=THREE.MathUtils.clamp(bird.baseAltitude+4.8*(Math.sin(t*.22+phase)-Math.sin(phase))+2.1*(Math.sin(t*.10+phase*1.7)-Math.sin(phase*1.7)),13,34);
  return {x:Math.cos(theta)*radius,y,z:Math.sin(theta)*radius};
 }
 async function loadSeagulls3D(){
@@ -3013,7 +3013,7 @@ async function loadSeagulls3D(){
     if(i>=groundCount){
      bird.baseAngle=((i-groundCount)/flyingCount)*Math.PI*2+(Math.random()-.5)*.16;
      bird.baseRadius=90+Math.random()*65;
-     bird.baseAltitude=28+Math.random()*20;
+     bird.baseAltitude=14+Math.random()*20;
      const start=seagullOrbitPoint3D(bird);
      group.position.set(start.x,start.y,start.z);
      const ahead=seagullOrbitPoint3D({...bird,elapsed:.12});
@@ -3074,7 +3074,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
    if(bird.modeTime>2.4){
     bird.mode="orbit";bird.elapsed=0;bird.baseAngle=Math.atan2(bird.group.position.z,bird.group.position.x);
     bird.baseRadius=THREE.MathUtils.clamp(Math.hypot(bird.group.position.x,bird.group.position.z),85,165);
-    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,28,48);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.016;bird.nextLandingAt=16+Math.random()*30;
+    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,13,34);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.016;bird.nextLandingAt=16+Math.random()*30;
    }
   }else if(bird.mode==="orbit"){
    bird.elapsed+=step;
