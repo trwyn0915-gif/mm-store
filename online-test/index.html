@@ -4294,7 +4294,6 @@ function drawWorld(dt=0){
   const remoteFrameNow=performance.now();
  const arenaHalfExtent=1100,playerWorldInset=5;let px=clamp((player.x-W/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset),pz=clamp((player.y-H/2)/8,-arenaHalfExtent+playerWorldInset,arenaHalfExtent-playerWorldInset);
  updateShoreWaves3D(dt,px,pz);
-  updateSeagulls3D(dt,px,pz);
  isNearTownBank3D=!!townBankInteractionPoint3D&&Math.hypot(px-townBankInteractionPoint3D.x,pz-townBankInteractionPoint3D.z)<=6.5;
  if(tailorShopInteractionPoint3D){
   const shopDx=Math.max(tailorShopInteractionPoint3D.minX-px,0,px-tailorShopInteractionPoint3D.maxX);
@@ -4314,6 +4313,8 @@ function drawWorld(dt=0){
  }
  const selfRecord=avatarRecords.get("self");
  if(selfRecord){const selfWaterDepth=-waterDepthAt3D(px,pz),selfSwimming=selfWaterDepth>.28;updateFlip3D(selfRecord,dt);selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt),pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving,!!player.running,selfSwimming);selfRecord.isMoving=!!player.moving;selfRecord.isSwimming3D=selfSwimming;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
+ // Update bird reactions after the local avatar has been placed at its authoritative world position.
+ updateSeagulls3D(dt,selfRecord?.group.position.x??px,selfRecord?.group.position.z??pz);
  const orbitPitch=clamp(.18+lookPitch*.7,.12,.8);
  const cameraDistance=mmCameraDistance;
  const orbitHorizontal=cameraDistance*Math.cos(orbitPitch);
