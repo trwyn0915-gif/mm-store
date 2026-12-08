@@ -3033,6 +3033,10 @@ async function loadSeagulls3D(){
  })();
  return seagullLoadPromise3D;
 }
+function countGroundSeagulls3D(){
+ // Count resting, startled, and descending birds so the flock never exceeds 12 ground spots.
+ return seagulls3D.filter(bird=>bird.mode==="ground"||bird.mode==="perched"||bird.mode==="startle"||bird.mode==="landing").length;
+}
 function updateSeagulls3D(dt,playerX,playerZ){
  if(!seagulls3D.length)return;
  const step=Math.min(Math.max(dt,0),.05);
@@ -3072,12 +3076,16 @@ function updateSeagulls3D(dt,playerX,playerZ){
    bird.group.rotation.x=Math.sin(bird.elapsed*.31+bird.phase)*.035;
    bird.group.rotation.z=Math.sin(bird.elapsed*.22+bird.phase)*.055*bird.orbitDirection;
    if(bird.elapsed>=bird.nextLandingAt){
+    // Keep at most 12 birds on the ground; the remaining birds continue flying.
+    if(countGroundSeagulls3D()>=12){bird.nextLandingAt=bird.elapsed+3+Math.random()*5;}
+    else{
     const perch=chooseSeagullPerch3D();
     if(!perch){bird.nextLandingAt=bird.elapsed+8;continue;}
     bird.landingStart=bird.group.position.clone();bird.landingTarget=perch;
     const roofTop=Math.max(0,...[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean).map(box=>box.max.y));
     bird.landingCruiseY=Math.max(bird.landingStart.y,roofTop+8,25);
     bird.landingDuration=5.2+Math.random()*1.4;bird.mode="landing";bird.modeTime=0;
+    }
    }
   }else if(bird.mode==="landing"){
    bird.modeTime+=step;
