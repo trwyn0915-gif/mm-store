@@ -3029,7 +3029,7 @@ async function loadSeagulls3D(){
      phase:Math.random()*Math.PI*2,
      elapsed:0,
      orbitDirection:Math.random()>.5?1:-1,
-     orbitSpeed:.016,
+     orbitSpeed:.065,
      baseAngle:0,baseRadius:0,baseAltitude:0,
      modeTime:0,takeoffDelay:0,vx:0,vy:0,vz:0,restY:null,restYaw:null,
      nextWalkAt:35+Math.random()*65,walkTarget:null,walkReturnMode:"ground",
@@ -3114,7 +3114,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
     bird.orbitCenterX=coastalCenter.x;bird.orbitCenterZ=coastalCenter.z;
     bird.baseAngle=Math.atan2(bird.group.position.z-coastalCenter.z,bird.group.position.x-coastalCenter.x);
     bird.baseRadius=THREE.MathUtils.clamp(Math.hypot(bird.group.position.x-coastalCenter.x,bird.group.position.z-coastalCenter.z),32,58);
-    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,15,25);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.021+Math.random()*.009;bird.nextLandingAt=65+Math.random()*65;bird.flapCycle=Math.random()*8;bird.orbitEntryStart=bird.group.position.clone();
+    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,15,25);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.065+Math.random()*.02;bird.nextLandingAt=65+Math.random()*65;bird.flapCycle=Math.random()*8;bird.orbitEntryStart=bird.group.position.clone();
    }
   }else if(bird.mode==="orbit"){
    bird.elapsed+=step;
