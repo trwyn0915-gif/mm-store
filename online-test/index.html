@@ -2153,7 +2153,10 @@ function mmWrite3DDiagnostic(extra=""){
 }
 renderer3D.debug.checkShaderErrors=true;
 renderer3D.debug.onShaderError=(gl,program,vertexShader,fragmentShader)=>{
- mmDiag3DError=[gl.getShaderInfoLog(vertexShader),gl.getShaderInfoLog(fragmentShader),gl.getProgramInfoLog(program)].filter(Boolean).join(" | ").slice(0,1200)||"shader compile/link error";
+ const vertexLog=gl.getShaderInfoLog(vertexShader)||"",fragmentLog=gl.getShaderInfoLog(fragmentShader)||"",programLog=gl.getProgramInfoLog(program)||"";
+ const vertexSource=gl.getShaderSource(vertexShader)||"",fragmentSource=gl.getShaderSource(fragmentShader)||"";
+ const vertexOK=gl.getShaderParameter(vertexShader,gl.COMPILE_STATUS),fragmentOK=gl.getShaderParameter(fragmentShader,gl.COMPILE_STATUS),programOK=gl.getProgramParameter(program,gl.LINK_STATUS);
+ mmDiag3DError=["VS="+vertexOK+" FS="+fragmentOK+" LINK="+programOK,"VS log="+vertexLog,"FS log="+fragmentLog,"LINK log="+programLog,"VS source="+vertexSource.slice(0,300),"FS source="+fragmentSource.slice(0,300)].join(" | ").slice(0,1200)||"shader compile/link error";
  mmWrite3DDiagnostic("shader compile/link error");
 };
 threeRoot.appendChild(renderer3D.domElement);
@@ -3057,7 +3060,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
   bird.model.scale.setScalar(bird.modelScale);
  }
 }
-if(!(mmDiag3DEnabled&&new URLSearchParams(location.search).get("nobirds")==="1"))loadSeagulls3D();
+loadSeagulls3D();
 
 const pendingRemoteTyping=new Map();
 let clockWarningDismissed=false;
@@ -4907,7 +4910,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=613",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=614",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
