@@ -3008,8 +3008,9 @@ async function loadSeagulls3D(){
      orbitSpeed:.016,
      baseAngle:0,baseRadius:0,baseAltitude:0,
      modeTime:0,takeoffDelay:0,vx:0,vy:0,vz:0,restY:null,restYaw:null,
-     nextWalkAt:18+Math.random()*27,walkTarget:null,walkReturnMode:"ground",
-     nextLandingAt:45+Math.random()*55,autoTakeoff:true,autoTakeoffAt:75+Math.random()*75,landingTarget:null,landingStart:null,landingDuration:4,landingCruiseY:0
+     nextWalkAt:35+Math.random()*65,walkTarget:null,walkReturnMode:"ground",
+     nextLandingAt:65+Math.random()*65,autoTakeoff:true,autoTakeoffAt:150+Math.random()*150,landingTarget:null,landingStart:null,landingDuration:4,landingCruiseY:0,
+     flapCycle:Math.random()*8,flapDuration:1.2+Math.random()*.9,glideDuration:4+Math.random()*4
     };
     if(i>=groundCount){
      bird.baseAngle=((i-groundCount)/flyingCount)*Math.PI*2+(Math.random()-.5)*.16;
@@ -3046,13 +3047,13 @@ function updateSeagulls3D(dt,playerX,playerZ){
   if(bird.mode==="ground"||bird.mode==="perched"){
    bird.modeTime+=step;
    const dx=bird.group.position.x-playerX,dz=bird.group.position.z-playerZ;
-   if(dx*dx+dz*dz<8.5*8.5){
+   if(dx*dx+dz*dz<12.5*12.5){
     launchSeagull3D(bird,dx,dz);
    }else if(bird.autoTakeoff&&bird.modeTime>bird.autoTakeoffAt){
     launchSeagull3D(bird,Math.sin(bird.group.rotation.y)*1.8+bird.group.position.x*.35,Math.cos(bird.group.rotation.y)*1.8+bird.group.position.z*.35);
    }else if(bird.mode==="ground"&&bird.modeTime>bird.nextWalkAt){
-    bird.walkReturnMode="ground";bird.walkTarget={x:bird.group.position.x+(Math.random()-.5)*3.2,z:bird.group.position.z+(Math.random()-.5)*3.2};
-    bird.walkStart=bird.group.position.clone();bird.walkDuration=5+Math.random()*4;bird.mode="walking";bird.modeTime=0;
+    bird.walkReturnMode="ground";bird.walkTarget={x:bird.group.position.x+(Math.random()-.5)*2.2,z:bird.group.position.z+(Math.random()-.5)*2.2};
+    bird.walkStart=bird.group.position.clone();bird.walkDuration=4+Math.random()*4;bird.mode="walking";bird.modeTime=0;
    }
   }
   if(bird.mode==="walking"){
@@ -3064,7 +3065,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
    const yaw=Math.atan2(bird.walkTarget.x-bird.walkStart.x,bird.walkTarget.z-bird.walkStart.z);
    bird.group.rotation.y=yaw+Math.sin(t*Math.PI*5)*.035;
    bird.model.rotation.x=Math.sin(t*Math.PI*5)*.055;
-   if(t>=1){bird.mode=bird.walkReturnMode;bird.modeTime=0;bird.restY=bird.group.position.y;bird.restYaw=bird.group.rotation.y;bird.nextWalkAt=18+Math.random()*30;}
+   if(t>=1){bird.mode=bird.walkReturnMode;bird.modeTime=0;bird.restY=bird.group.position.y;bird.restYaw=bird.group.rotation.y;bird.nextWalkAt=35+Math.random()*65;}
   }else if(bird.mode==="takeoff"){
    bird.modeTime+=step;
    if(bird.modeTime<bird.takeoffVertical){bird.group.position.y+=bird.vy*step;bird.vy=Math.max(1.8,bird.vy-2.2*step);}
@@ -3075,7 +3076,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
    if(bird.modeTime>2.4){
     bird.mode="orbit";bird.elapsed=0;bird.orbitCenterX=playerX;bird.orbitCenterZ=playerZ;bird.baseAngle=Math.atan2(bird.group.position.z-playerZ,bird.group.position.x-playerX);
     bird.baseRadius=THREE.MathUtils.clamp(Math.hypot(bird.group.position.x-playerX,bird.group.position.z-playerZ),22,46);
-    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,18,34);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.016;bird.nextLandingAt=45+Math.random()*60;
+    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,18,32);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.021+Math.random()*.009;bird.nextLandingAt=65+Math.random()*65;bird.flapCycle=Math.random()*8;
    }
   }else if(bird.mode==="orbit"){
    bird.elapsed+=step;
@@ -3088,7 +3089,16 @@ function updateSeagulls3D(dt,playerX,playerZ){
     bird.group.rotation.y+=Math.atan2(Math.sin(yaw-bird.group.rotation.y),Math.cos(yaw-bird.group.rotation.y))*(1-Math.exp(-4.5*step));
    }
    bird.group.rotation.x=Math.sin(bird.elapsed*.31+bird.phase)*.035;
-   bird.group.rotation.z=Math.sin(bird.elapsed*.22+bird.phase)*.055*bird.orbitDirection;
+   bird.group.rotation.z=Math.sin(bird.elapsed*.22+bird.phase)*.075*bird.orbitDirection;
+   // Existing GLB provides Idle and Fly clips only; slow the Fly clip during glide phases.
+   bird.flapCycle=(bird.flapCycle||0)+step;
+   const flapPeriod=(bird.flapDuration||1.6)+(bird.glideDuration||6);
+   const flapPhase=bird.flapCycle%flapPeriod;
+   if(bird.actions.fly)bird.actions.fly.timeScale=flapPhase<(bird.flapDuration||1.6)?1.0:.12;
+   // Keep flight within the island's coastal safety envelope.
+   const radial=Math.hypot(target.x,target.z),coast=islandCoastRadiusAt3D(target.x,target.z);
+   const safeRadius=Math.max(35,coast-24);
+   if(radial>safeRadius){const k=safeRadius/(radial||1);target.x*=k;target.z*=k;}
    if(bird.elapsed>=bird.nextLandingAt){
     // Every gull can land; each has its own longer flight interval.
     const perch=chooseSeagullPerch3D();
