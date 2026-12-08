@@ -3033,7 +3033,7 @@ async function loadSeagulls3D(){
      baseAngle:0,baseRadius:0,baseAltitude:0,
      modeTime:0,takeoffDelay:0,vx:0,vy:0,vz:0,restY:null,restYaw:null,
      nextWalkAt:35+Math.random()*65,walkTarget:null,walkReturnMode:"ground",
-     nextLandingAt:65+Math.random()*65,autoTakeoff:true,autoTakeoffAt:150+Math.random()*150,landingTarget:null,landingStart:null,landingDuration:4,landingCruiseY:0,
+     nextLandingAt:65+Math.random()*65,autoTakeoff:true,autoTakeoffAt:60+Math.random()*60,landingTarget:null,landingStart:null,landingDuration:4,landingCruiseY:0,
      flapCycle:Math.random()*8,flapDuration:1.2+Math.random()*.9,glideDuration:4+Math.random()*4
     };
     if(i>=groundCount){
@@ -3149,7 +3149,9 @@ function updateSeagulls3D(dt,playerX,playerZ){
    const flapPhase=bird.flapCycle%flapPeriod;
    if(bird.actions.fly)bird.actions.fly.timeScale=flapPhase<(bird.flapDuration||1.6)?1.25:.38;
    if(bird.elapsed>=bird.nextLandingAt){
-    // Every gull can land; each has its own longer flight interval.
+    // Keep a visible flock in the sky at all times; do not let the last active flyers land.
+    const airborneCount=seagulls3D.filter(other=>["orbit","takeoff","landing"].includes(other.mode)).length;
+    if(airborneCount<=8){bird.nextLandingAt=bird.elapsed+10;continue;}
     const perch=chooseSeagullPerch3D();
     if(!perch){bird.nextLandingAt=bird.elapsed+8;continue;}
     bird.landingStart=bird.group.position.clone();bird.landingTarget=perch;
@@ -3182,7 +3184,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
    if(t>=1){
     bird.group.position.set(p.x,p.y,p.z);bird.mode=p.kind==="roof"?"perched":"ground";bird.modeTime=0;
      bird.restY=p.y;bird.restYaw=bird.group.rotation.y;
-     bird.autoTakeoff=true;bird.autoTakeoffAt=75+Math.random()*75;bird.group.rotation.x=0;bird.group.rotation.z=0;
+     bird.autoTakeoff=true;bird.autoTakeoffAt=45+Math.random()*55;bird.group.rotation.x=0;bird.group.rotation.z=0;
     bird.landingTarget=null;bird.landingStart=null;setSeagullAnimation3D(bird,"idle");
    }
   }
