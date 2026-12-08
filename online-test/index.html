@@ -2581,7 +2581,7 @@ async function loadKayKitForest3D(){
      const spot=spots[i],baseScale=spot.scale??(scaleMin+random()*(scaleMax-scaleMin));
      const scale=baseScale+treeHeightIncreaseScale3D;
      // Keep the original ground offset, then lower the whole tree by 10 cm.
-     dummy.position.set(spot.x,groundOffset*baseScale-.05-.20,spot.z);
+     dummy.position.set(spot.x,groundOffset*baseScale-.05-.27,spot.z);
      dummy.rotation.set(0,random()*Math.PI*2,0);
      dummy.scale.set(scale,scale,scale);
      dummy.updateMatrix();instances.setMatrixAt(i,dummy.matrix);
