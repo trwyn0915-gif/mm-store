@@ -2146,7 +2146,7 @@ scene3D.fog=null;
 const camera3D=new THREE.PerspectiveCamera(75,1,0.1,4000);
 camera3D.position.set(0,1.7,0);
 const renderer3D=new THREE.WebGLRenderer({antialias:true,alpha:false});
-renderer3D.setPixelRatio(Math.min(devicePixelRatio||1,window.innerWidth<=900?1:1.25));renderer3D.outputColorSpace=THREE.SRGBColorSpace;
+renderer3D.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer3D.outputColorSpace=THREE.SRGBColorSpace;
 const mmDiag3DEnabled=new URLSearchParams(location.search).get("debug3d")==="1";
 let mmDiag3DPanel=null,mmDiag3DError="";
 function mmWrite3DDiagnostic(extra=""){
