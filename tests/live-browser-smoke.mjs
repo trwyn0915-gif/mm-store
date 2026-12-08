@@ -18,8 +18,10 @@ const browser = await chromium.launch({
 });
 
 const page = await browser.newPage({
-  viewport: { width: 1365, height: 768 },
-  deviceScaleFactor: 1
+  viewport: { width: 915, height: 412 },
+  deviceScaleFactor: 1,
+  isMobile: true,
+  hasTouch: true
 });
 const pageErrors = [];
 const failedCriticalRequests = [];
