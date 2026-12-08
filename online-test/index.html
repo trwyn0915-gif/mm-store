@@ -3088,7 +3088,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
     launchSeagull3D(bird,Math.sin(bird.group.rotation.y)*1.8+bird.group.position.x*.35,Math.cos(bird.group.rotation.y)*1.8+bird.group.position.z*.35);
    }else if(bird.mode==="ground"&&bird.modeTime>bird.nextWalkAt){
     bird.walkReturnMode="ground";bird.walkTarget={x:bird.group.position.x+(Math.random()-.5)*2.2,z:bird.group.position.z+(Math.random()-.5)*2.2};
-    bird.walkStart=bird.group.position.clone();bird.walkDuration=4+Math.random()*4;bird.mode="walking";bird.modeTime=0;
+    bird.walkStart=bird.group.position.clone();bird.walkDuration=1.8+Math.random()*1.2;bird.mode="walking";bird.modeTime=0;
    }
   }
   if(bird.mode==="walking"){
