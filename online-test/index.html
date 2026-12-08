@@ -2904,15 +2904,42 @@ function collectSeagullRoofPerches3D(root){
 }
 function seagullGroundPerch3D(){
  const bounds=[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean);
- for(let attempt=0;attempt<36;attempt++){
-  const angle=Math.random()*Math.PI*2,radius=48+Math.random()*178;
-  const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
-  if(radius>islandCoastRadiusAt3D(x,z)-42)continue;
+ const resting=seagulls3D.filter(b=>b.mode==="ground"||b.mode==="perched").map(b=>b.group.position);
+ const landing=seagulls3D.filter(b=>b.mode==="landing"&&b.landingTarget).map(b=>b.landingTarget);
+ const occupied=[...resting,...landing];
+ const clusterAnchor=occupied.length&&Math.random()<.62?occupied[Math.floor(Math.random()*occupied.length)]:null;
+ for(let attempt=0;attempt<100;attempt++){
+  const angle=Math.random()*Math.PI*2;
+  const radius=clusterAnchor?5.8+Math.random()*5.2:54+Math.random()*164;
+  const x=clusterAnchor?clusterAnchor.x+Math.cos(angle)*radius:Math.cos(angle)*radius;
+  const z=clusterAnchor?clusterAnchor.z+Math.sin(angle)*radius:Math.sin(angle)*radius;
+  const islandRadius=Math.hypot(x,z);
+  if(islandRadius>islandCoastRadiusAt3D(x,z)-48)continue;
   if(z>-54&&z<3&&x>-265&&x<265)continue;
-  if(bounds.some(box=>x>box.min.x-4&&x<box.max.x+4&&z>box.min.z-4&&z<box.max.z+4))continue;
+  if(bounds.some(box=>x>box.min.x-12&&x<box.max.x+12&&z>box.min.z-12&&z<box.max.z+12))continue;
+  if(occupied.some(p=>Math.hypot(x-p.x,z-p.z)<5.4))continue;
   return {x,y:-.025,z,kind:"ground"};
  }
- return {x:Math.cos(Math.random()*6.283)*115,y:-.025,z:Math.sin(Math.random()*6.283)*115,kind:"ground"};
+ // A conservative open-area fallback, still checked against buildings and other birds.
+ for(let radius=90;radius<=190;radius+=10){
+  for(let n=0;n<24;n++){
+   const angle=n*Math.PI/12,x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+   if(z>-54&&z<3&&x>-265&&x<265)continue;
+   if(bounds.some(box=>x>box.min.x-14&&x<box.max.x+14&&z>box.min.z-14&&z<box.max.z+14))continue;
+   if(occupied.some(p=>Math.hypot(x-p.x,z-p.z)<5.4))continue;
+   if(Math.hypot(x,z)>islandCoastRadiusAt3D(x,z)-48)continue;
+   return {x,y:-.025,z,kind:"ground"};
+  }
+ }
+ return {x:0,y:-.025,z:0,kind:"ground"};
+}
+function seagullTakeoffPathClear3D(x,z,dx,dz){
+ const bounds=[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean);
+ for(let i=1;i<=12;i++){
+  const px=x+dx*i*2.1,pz=z+dz*i*2.1;
+  if(bounds.some(box=>px>box.min.x-5&&px<box.max.x+5&&pz>box.min.z-5&&pz<box.max.z+5))return false;
+ }
+ return true;
 }
 function chooseSeagullPerch3D(){
  // Every bird returns to an island ground resting spot; no replacement birds are created.
@@ -2921,9 +2948,19 @@ function chooseSeagullPerch3D(){
 // Keep the island populated: startled birds remain in the flock and a fresh bird
 // takes their place on the ground. The cap prevents unbounded model creation.
 function launchSeagull3D(bird,dx,dz){
- const length=Math.hypot(dx,dz)||1,side=(Math.random()-.5)*2.1,nx=dx/length,nz=dz/length;
- bird.vx=nx*(6.4+Math.random()*2)-nz*side;bird.vz=nz*(6.4+Math.random()*2)+nx*side;
- bird.vy=4.2+Math.random()*.8;bird.mode="takeoff";bird.modeTime=0;bird.landingTarget=null;
+ let length=Math.hypot(dx,dz)||1,nx=dx/length,nz=dz/length;
+ if(!seagullTakeoffPathClear3D(bird.group.position.x,bird.group.position.z,nx,nz)){
+  let found=false;
+  for(let n=0;n<16;n++){
+   const angle=n*Math.PI/8,cx=Math.cos(angle),cz=Math.sin(angle);
+   if(seagullTakeoffPathClear3D(bird.group.position.x,bird.group.position.z,cx,cz)){nx=cx;nz=cz;found=true;break;}
+  }
+  if(!found){nx=bird.group.position.x/(Math.hypot(bird.group.position.x,bird.group.position.z)||1);nz=bird.group.position.z/(Math.hypot(bird.group.position.x,bird.group.position.z)||1);}
+ }
+ const side=(Math.random()-.5)*.8;
+ bird.vx=nx*(6.4+Math.random()*1.8)-nz*side;bird.vz=nz*(6.4+Math.random()*1.8)+nx*side;
+ bird.vy=5.2+Math.random()*.8;bird.restY=null;bird.restYaw=null;
+ bird.mode="takeoff";bird.modeTime=0;bird.landingTarget=null;
  setSeagullAnimation3D(bird,"fly");
 }
 function seagullOrbitPoint3D(bird){
@@ -3012,7 +3049,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
    if(dx*dx+dz*dz<14.5*14.5){
     bird.mode="startle";bird.modeTime=0;bird.takeoffDelay=.12+Math.random()*.52;
    }else if(bird.autoTakeoff&&bird.modeTime>bird.autoTakeoffAt){
-    launchSeagull3D(bird,Math.cos(bird.group.rotation.y)*1.8+Math.random()-.5,Math.sin(bird.group.rotation.y)*1.8+Math.random()-.5);
+    launchSeagull3D(bird,Math.sin(bird.group.rotation.y)*1.8+bird.group.position.x*.35,Math.cos(bird.group.rotation.y)*1.8+bird.group.position.z*.35);
    }
   }
   if(bird.mode==="startle"){
@@ -4912,7 +4949,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=616",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=617",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
