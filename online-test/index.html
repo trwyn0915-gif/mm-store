@@ -3082,7 +3082,12 @@ function updateSeagulls3D(dt,playerX,playerZ){
    bird.elapsed+=step;
    bird.orbitCenterX=THREE.MathUtils.lerp(bird.orbitCenterX,playerX,1-Math.exp(-.32*step));
    bird.orbitCenterZ=THREE.MathUtils.lerp(bird.orbitCenterZ,playerZ,1-Math.exp(-.32*step));
-   const target=seagullOrbitPoint3D(bird),dx=target.x-bird.group.position.x,dz=target.z-bird.group.position.z;
+   const target=seagullOrbitPoint3D(bird);
+   // Keep flight within the island's coastal safety envelope before moving the bird.
+   const radial=Math.hypot(target.x,target.z),coast=islandCoastRadiusAt3D(target.x,target.z);
+   const safeRadius=Math.max(35,coast-24);
+   if(radial>safeRadius){const k=safeRadius/(radial||1);target.x*=k;target.z*=k;}
+   const dx=target.x-bird.group.position.x,dz=target.z-bird.group.position.z;
    bird.group.position.set(target.x,target.y,target.z);
    if(dx*dx+dz*dz>.0001){
     const yaw=Math.atan2(dx,dz);
@@ -3095,10 +3100,6 @@ function updateSeagulls3D(dt,playerX,playerZ){
    const flapPeriod=(bird.flapDuration||1.6)+(bird.glideDuration||6);
    const flapPhase=bird.flapCycle%flapPeriod;
    if(bird.actions.fly)bird.actions.fly.timeScale=flapPhase<(bird.flapDuration||1.6)?1.0:.12;
-   // Keep flight within the island's coastal safety envelope.
-   const radial=Math.hypot(target.x,target.z),coast=islandCoastRadiusAt3D(target.x,target.z);
-   const safeRadius=Math.max(35,coast-24);
-   if(radial>safeRadius){const k=safeRadius/(radial||1);target.x*=k;target.z*=k;}
    if(bird.elapsed>=bird.nextLandingAt){
     // Every gull can land; each has its own longer flight interval.
     const perch=chooseSeagullPerch3D();
