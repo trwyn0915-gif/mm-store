@@ -2869,16 +2869,63 @@ function setSeagullAnimation3D(bird,name){
  bird.activeAction?.fadeOut(.32);
  bird.activeAction=next;
 }
+const seagullRoofPerches3D=[];
+function collectSeagullRoofPerches3D(root){
+ if(!root)return;
+ root.updateMatrixWorld(true);
+ const whole=new THREE.Box3().setFromObject(root);
+ if(whole.isEmpty())return;
+ const candidates=[];
+ root.traverse(node=>{
+  if(!node.isMesh)return;
+  const box=new THREE.Box3().setFromObject(node);
+  if(box.isEmpty())return;
+  const size=box.getSize(new THREE.Vector3());
+  if(box.max.y<whole.max.y-1.65||box.max.y<2.2||size.x<1.35||size.z<1.35||size.y>1.7)return;
+  candidates.push({bounds:box,area:size.x*size.z});
+ });
+ candidates.sort((x,y)=>y.area-x.area);
+ const chosen=candidates.slice(0,3);
+ if(!chosen.length){
+  const size=whole.getSize(new THREE.Vector3());
+  if(size.x>3&&size.z>3&&whole.max.y>2.5)chosen.push({bounds:new THREE.Box3(new THREE.Vector3(whole.min.x,whole.max.y-.8,whole.min.z),new THREE.Vector3(whole.max.x,whole.max.y-.45,whole.max.z)),area:size.x*size.z});
+ }
+ for(const item of chosen){
+  const box=item.bounds,size=box.getSize(new THREE.Vector3());
+  for(let n=0;n<2;n++){
+   const x=THREE.MathUtils.lerp(box.min.x+size.x*.22,box.max.x-size.x*.22,.25+Math.random()*.5);
+   const z=THREE.MathUtils.lerp(box.min.z+size.z*.22,box.max.z-size.z*.22,.25+Math.random()*.5);
+   seagullRoofPerches3D.push({x,y:box.max.y+.16,z,kind:"roof"});
+  }
+ }
+}
+function seagullGroundPerch3D(){
+ const bounds=[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean);
+ for(let attempt=0;attempt<36;attempt++){
+  const angle=Math.random()*Math.PI*2,radius=48+Math.random()*178;
+  const x=Math.cos(angle)*radius,z=Math.sin(angle)*radius;
+  if(radius>islandCoastRadiusAt3D(x,z)-42)continue;
+  if(z>-54&&z<3&&x>-265&&x<265)continue;
+  if(bounds.some(box=>x>box.min.x-4&&x<box.max.x+4&&z>box.min.z-4&&z<box.max.z+4))continue;
+  return {x,y:-.025,z,kind:"ground"};
+ }
+ return {x:Math.cos(Math.random()*6.283)*115,y:-.025,z:Math.sin(Math.random()*6.283)*115,kind:"ground"};
+}
+function chooseSeagullPerch3D(){
+ if(seagullRoofPerches3D.length&&Math.random()<.72)return {...seagullRoofPerches3D[Math.floor(Math.random()*seagullRoofPerches3D.length)]};
+ return seagullGroundPerch3D();
+}
+function launchSeagull3D(bird,dx,dz){
+ const length=Math.hypot(dx,dz)||1,side=(Math.random()-.5)*2.1,nx=dx/length,nz=dz/length;
+ bird.vx=nx*(6.4+Math.random()*2)-nz*side;bird.vz=nz*(6.4+Math.random()*2)+nx*side;
+ bird.vy=4.2+Math.random()*.8;bird.mode="takeoff";bird.modeTime=0;bird.landingTarget=null;
+ setSeagullAnimation3D(bird,"fly");
+}
 function seagullOrbitPoint3D(bird){
  const t=bird.elapsed,phase=bird.phase;
- const theta=bird.baseAngle+bird.orbitDirection*bird.orbitSpeed*t
-  +.12*(Math.sin(t*.19+phase)-Math.sin(phase));
- const radius=bird.baseRadius
-  +92*(Math.sin(t*.075+phase)-Math.sin(phase))
-  +34*(Math.sin(t*.16+phase*1.7)-Math.sin(phase*1.7));
- const y=bird.baseAltitude
-  +4.8*(Math.sin(t*.22+phase)-Math.sin(phase))
-  +2.1*(Math.sin(t*.10+phase*1.7)-Math.sin(phase*1.7));
+ const theta=bird.baseAngle+bird.orbitDirection*bird.orbitSpeed*t+.12*(Math.sin(t*.19+phase)-Math.sin(phase));
+ const radius=bird.baseRadius+92*(Math.sin(t*.075+phase)-Math.sin(phase))+34*(Math.sin(t*.16+phase*1.7)-Math.sin(phase*1.7));
+ const y=bird.baseAltitude+4.8*(Math.sin(t*.22+phase)-Math.sin(phase))+2.1*(Math.sin(t*.10+phase*1.7)-Math.sin(phase*1.7));
  return {x:Math.cos(theta)*radius,y,z:Math.sin(theta)*radius};
 }
 async function loadSeagulls3D(){
@@ -2889,6 +2936,11 @@ async function loadSeagulls3D(){
    const idleClip=gltf.animations.find(a=>/^idle$/i.test(a.name))||gltf.animations.find(a=>/idle|stand/i.test(a.name));
    const flyClip=gltf.animations.find(a=>/^fly$/i.test(a.name))||gltf.animations.find(a=>/fly|flight/i.test(a.name));
    if(!idleClip||!flyClip)throw new Error("Herring gull GLB is missing its Idle or Fly animation.");
+   await Promise.allSettled([townBankLoadPromise3D,tailorShopLoadPromise3D,groceryShopLoadPromise3D]);
+   seagullRoofPerches3D.length=0;
+   collectSeagullRoofPerches3D(scene3D.getObjectByName("MM World Medieval Town Bank"));
+   collectSeagullRoofPerches3D(scene3D.getObjectByName("MM WORLD Ready-made Tailor and Weaver Shop (CC0)"));
+   collectSeagullRoofPerches3D(scene3D.getObjectByName("MM WORLD Medieval General Grocery Shop"));
    const total=30,flyingCount=18,groundCount=total-flyingCount;
    for(let i=0;i<total;i++){
     const model=cloneSkinned(gltf.scene);
@@ -2904,7 +2956,7 @@ async function loadSeagulls3D(){
     idleAction.setLoop(THREE.LoopRepeat,Infinity);
     flyAction.setLoop(THREE.LoopRepeat,Infinity);
     const bird={
-     group,model,mixer,
+     group,model,mixer,modelScale:model.scale.x,
      actions:{idle:idleAction,fly:flyAction},
      activeAction:null,
      mode:i<flyingCount?"orbit":"ground",
@@ -2913,7 +2965,8 @@ async function loadSeagulls3D(){
      orbitDirection:Math.random()>.5?1:-1,
      orbitSpeed:.012+Math.random()*.009,
      baseAngle:0,baseRadius:0,baseAltitude:0,
-     modeTime:0,takeoffDelay:0,vx:0,vy:0,vz:0
+     modeTime:0,takeoffDelay:0,vx:0,vy:0,vz:0,
+     nextLandingAt:18+Math.random()*26,autoTakeoff:false,autoTakeoffAt:0,landingTarget:null,landingStart:null,landingDuration:4
     };
     if(i<flyingCount){
      bird.baseAngle=(i/flyingCount)*Math.PI*2+(Math.random()-.5)*.16;
@@ -2948,53 +3001,60 @@ function updateSeagulls3D(dt,playerX,playerZ){
  if(!seagulls3D.length)return;
  const step=Math.min(Math.max(dt,0),.05);
  for(const bird of seagulls3D){
-  if(bird.mode==="ground"){
+  if(bird.mode==="ground"||bird.mode==="perched"){
+   bird.modeTime+=step;
    const dx=bird.group.position.x-playerX,dz=bird.group.position.z-playerZ;
-   if(dx*dx+dz*dz<13.5*13.5){
-    bird.mode="startle";bird.modeTime=0;bird.takeoffDelay=.12+Math.random()*.62;
+   if(dx*dx+dz*dz<14.5*14.5){
+    bird.mode="startle";bird.modeTime=0;bird.takeoffDelay=.12+Math.random()*.52;
+   }else if(bird.autoTakeoff&&bird.modeTime>bird.autoTakeoffAt){
+    launchSeagull3D(bird,Math.cos(bird.group.rotation.y)*1.8+Math.random()-.5,Math.sin(bird.group.rotation.y)*1.8+Math.random()-.5);
    }
   }
   if(bird.mode==="startle"){
    bird.modeTime+=step;
-   if(bird.modeTime>=bird.takeoffDelay){
-    const dx=bird.group.position.x-playerX,dz=bird.group.position.z-playerZ;
-    const length=Math.hypot(dx,dz)||1;
-    const nx=dx/length,nz=dz/length,side=(Math.random()-.5)*2.4;
-    bird.vx=nx*7.2-nz*side;
-    bird.vz=nz*7.2+nx*side;
-    bird.vy=4.1+Math.random()*.7;
-    bird.mode="takeoff";bird.modeTime=0;
-    setSeagullAnimation3D(bird,"fly");
-   }
+   if(bird.modeTime>=bird.takeoffDelay)launchSeagull3D(bird,bird.group.position.x-playerX,bird.group.position.z-playerZ);
   }else if(bird.mode==="takeoff"){
-   bird.modeTime+=step;
-   bird.group.position.x+=bird.vx*step;
-   bird.group.position.z+=bird.vz*step;
-   bird.group.position.y+=bird.vy*step;
-   bird.vy=Math.max(1.35,bird.vy-1.15*step);
+   bird.modeTime+=step;bird.group.position.x+=bird.vx*step;bird.group.position.z+=bird.vz*step;bird.group.position.y+=bird.vy*step;
+   bird.vy=Math.max(1.25,bird.vy-1.12*step);
    const yaw=Math.atan2(bird.vx,bird.vz);
-   bird.group.rotation.y+=Math.atan2(Math.sin(yaw-bird.group.rotation.y),Math.cos(yaw-bird.group.rotation.y))*(1-Math.exp(-5*step));
-   bird.group.rotation.x=-.06;
-   if(bird.modeTime>2.25){
-    bird.mode="orbit";bird.elapsed=0;
-    bird.baseAngle=Math.atan2(bird.group.position.z,bird.group.position.x);
-    bird.baseRadius=Math.max(105,Math.min(265,Math.hypot(bird.group.position.x,bird.group.position.z)));
-    bird.baseAltitude=Math.max(18,bird.group.position.y);
-    bird.orbitDirection=Math.random()>.5?1:-1;
+   bird.group.rotation.y+=Math.atan2(Math.sin(yaw-bird.group.rotation.y),Math.cos(yaw-bird.group.rotation.y))*(1-Math.exp(-4.5*step));
+   bird.group.rotation.x=-.07;
+   if(bird.modeTime>2.4){
+    bird.mode="orbit";bird.elapsed=0;bird.baseAngle=Math.atan2(bird.group.position.z,bird.group.position.x);
+    bird.baseRadius=Math.max(85,Math.min(275,Math.hypot(bird.group.position.x,bird.group.position.z)));
+    bird.baseAltitude=Math.max(18,bird.group.position.y);bird.orbitDirection=Math.random()>.5?1:-1;bird.nextLandingAt=12+Math.random()*27;
    }
   }else if(bird.mode==="orbit"){
    bird.elapsed+=step;
-   const target=seagullOrbitPoint3D(bird);
-   const dx=target.x-bird.group.position.x,dz=target.z-bird.group.position.z;
+   const target=seagullOrbitPoint3D(bird),dx=target.x-bird.group.position.x,dz=target.z-bird.group.position.z;
    bird.group.position.set(target.x,target.y,target.z);
    if(dx*dx+dz*dz>.0001){
     const yaw=Math.atan2(dx,dz);
-    bird.group.rotation.y+=Math.atan2(Math.sin(yaw-bird.group.rotation.y),Math.cos(yaw-bird.group.rotation.y))*(1-Math.exp(-5*step));
+    bird.group.rotation.y+=Math.atan2(Math.sin(yaw-bird.group.rotation.y),Math.cos(yaw-bird.group.rotation.y))*(1-Math.exp(-4.5*step));
    }
    bird.group.rotation.x=Math.sin(bird.elapsed*.31+bird.phase)*.035;
    bird.group.rotation.z=Math.sin(bird.elapsed*.22+bird.phase)*.055*bird.orbitDirection;
+   if(bird.elapsed>=bird.nextLandingAt){
+    bird.landingStart=bird.group.position.clone();bird.landingTarget=chooseSeagullPerch3D();
+    bird.landingDuration=3.8+Math.random()*1.8;bird.mode="landing";bird.modeTime=0;
+   }
+  }else if(bird.mode==="landing"){
+   bird.modeTime+=step;
+   const t=Math.min(1,bird.modeTime/bird.landingDuration),smooth=t*t*(3-2*t),p=bird.landingTarget;
+   bird.group.position.x=THREE.MathUtils.lerp(bird.landingStart.x,p.x,smooth);
+   bird.group.position.z=THREE.MathUtils.lerp(bird.landingStart.z,p.z,smooth);
+   bird.group.position.y=THREE.MathUtils.lerp(bird.landingStart.y,p.y,smooth)+Math.sin(Math.PI*t)*2.2;
+   const yaw=Math.atan2(p.x-bird.landingStart.x,p.z-bird.landingStart.z);
+   bird.group.rotation.y+=Math.atan2(Math.sin(yaw-bird.group.rotation.y),Math.cos(yaw-bird.group.rotation.y))*(1-Math.exp(-3.2*step));
+   bird.group.rotation.x=-.035*(1-t);bird.group.rotation.z*=Math.exp(-2.2*step);
+   if(t>=1){
+    bird.group.position.set(p.x,p.y,p.z);bird.mode=p.kind==="roof"?"perched":"ground";bird.modeTime=0;
+    bird.autoTakeoff=true;bird.autoTakeoffAt=24+Math.random()*32;bird.group.rotation.x=0;bird.group.rotation.z=0;
+    bird.landingTarget=null;bird.landingStart=null;setSeagullAnimation3D(bird,"idle");
+   }
   }
   bird.mixer.update(step);
+  bird.model.scale.setScalar(bird.modelScale);
  }
 }
 loadSeagulls3D();
