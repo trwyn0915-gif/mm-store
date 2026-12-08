@@ -3001,6 +3001,8 @@ async function loadSeagulls3D(){
      actions:{idle:idleAction,fly:flyAction},
      activeAction:null,
      mode:i<groundCount?"ground":"orbit",
+     // Keep a small sky flock permanently airborne; other gulls still land and take off naturally.
+     keepFlying:i>=groundCount&&i<groundCount+8,
      phase:Math.random()*Math.PI*2,
      elapsed:0,
      orbitDirection:Math.random()>.5?1:-1,
@@ -3086,8 +3088,8 @@ function updateSeagulls3D(dt,playerX,playerZ){
    }
    bird.group.rotation.x=Math.sin(bird.elapsed*.31+bird.phase)*.035;
    bird.group.rotation.z=Math.sin(bird.elapsed*.22+bird.phase)*.055*bird.orbitDirection;
-   if(bird.elapsed>=bird.nextLandingAt){
-    // This bird lands when it has completed its own flight interval; other birds keep their own schedules.
+   if(!bird.keepFlying&&bird.elapsed>=bird.nextLandingAt){
+    // A dedicated subset remains in the sky so the island never loses all visible flying gulls.
     const perch=chooseSeagullPerch3D();
     if(!perch){bird.nextLandingAt=bird.elapsed+8;continue;}
     bird.landingStart=bird.group.position.clone();bird.landingTarget=perch;
