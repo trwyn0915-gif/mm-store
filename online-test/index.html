@@ -2243,7 +2243,7 @@ sea3D.material=new THREE.ShaderMaterial({
 });
 sea3D.material.side=THREE.DoubleSide;
 
-const COAST_SEGMENTS3D=192;
+const COAST_SEGMENTS3D=512;
 function coastWave3D(angle){
  return Math.sin(angle*3+.45)*12+Math.sin(angle*5-1.1)*7+Math.sin(angle*8+.8)*3.5+Math.cos(angle*2-.6)*5;
 }
@@ -2303,13 +2303,17 @@ function riverCenterZAt3D(x){
  return MM_RIVER_CENTER_Z3D+14*Math.sin(x*.008)+6*Math.sin(x*.019+1.1)+2.5*Math.sin(x*.041+.4);
 }
 function riverBankHalfWidthAtX3D(x){
- const fade=1-THREE.MathUtils.smoothstep(Math.abs(x),258,300);
+ const fade=1-THREE.MathUtils.smoothstep(Math.abs(x),252,300);
  return MM_RIVER_HALF_WIDTH3D+MM_RIVER_BEACH_WIDTH3D*fade;
 }
 function isRiverOrBankZone3D(x,z,extra=0){
  return Math.abs(x)<342&&Math.abs(z-riverCenterZAt3D(x))<riverBankHalfWidthAtX3D(x)+extra;
 }
 function makeIslandCoastShape3D(inset=0){
+ // Keep the island as one clean, densely sampled rounded outline.
+ // The river is clipped in the ground shader below; encoding an open-ended
+ // river as a polygon hole makes triangulation produce long triangular spikes
+ // where that hole crosses the island coastline.
  const shape=new THREE.Shape(),points=COAST_SEGMENTS3D;
  for(let i=0;i<points;i++){
   const angle=i/points*Math.PI*2;
@@ -2318,20 +2322,6 @@ function makeIslandCoastShape3D(inset=0){
   if(i===0)shape.moveTo(x,-z);else shape.lineTo(x,-z);
  }
  shape.closePath();
- // A gently winding channel cuts through the island, leaving two land sections.
- const channel=new THREE.Path();
- const steps=192;
- // Cut the full water channel plus both 30-unit sandy banks out of the grass.
- for(let i=0;i<=steps;i++){
-  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)-riverBankHalfWidthAtX3D(x);
-  if(i===0)channel.moveTo(x,-z);else channel.lineTo(x,-z);
- }
- for(let i=steps;i>=0;i--){
-  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)+riverBankHalfWidthAtX3D(x);
-  channel.lineTo(x,-z);
- }
- channel.closePath();
- shape.holes.push(channel);
  return shape;
 }
 const beachTexture3D=new THREE.TextureLoader().load("./assets/mm-beach-sand.jpg?v=1");beachTexture3D.colorSpace=THREE.SRGBColorSpace;beachTexture3D.wrapS=beachTexture3D.wrapT=THREE.RepeatWrapping;beachTexture3D.repeat.set(1,1);beachTexture3D.generateMipmaps=true;beachTexture3D.minFilter=THREE.LinearMipmapLinearFilter;beachTexture3D.magFilter=THREE.LinearFilter;beachTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
@@ -2402,10 +2392,10 @@ const shore3D=new THREE.Mesh(makeIslandRingGeometry3D(30,0,-.035,-1.25),shoreMat
 shore3D.name="MM World sloped sandy beach";scene3D.add(shore3D);
 function makeRiverBeachBank3D(isNorth){
  const positions=[],uvs=[],indices=[];
- const segments=256,across=12;
+ const segments=512,across=16;
  for(let i=0;i<=segments;i++){
   const x=-305+(610*i/segments),centerZ=riverCenterZAt3D(x);
-  const mouthFade=1-THREE.MathUtils.smoothstep(Math.abs(x),258,300);
+  const mouthFade=1-THREE.MathUtils.smoothstep(Math.abs(x),252,300);
   const bankWidth=MM_RIVER_BEACH_WIDTH3D*mouthFade;
   for(let j=0;j<=across;j++){
    const t=j/across;
@@ -2457,10 +2447,10 @@ groundMaterial3D.onBeforeCompile=shader=>{
  );
  shader.fragmentShader=shader.fragmentShader.replace(
   "void main() {",
-  "void main() {\n float mmRiverX=vMmRiverWorldPosition.x;\n float mmRiverCenter=-58.0+14.0*sin(mmRiverX*0.008)+6.0*sin(mmRiverX*0.019+1.1)+2.5*sin(mmRiverX*0.041+0.4);\n float mmRiverBankFade=1.0-smoothstep(258.0,300.0,abs(mmRiverX));\n float mmRiverCutHalfWidth=11.0+30.0*mmRiverBankFade;\n if(abs(mmRiverX)<340.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<mmRiverCutHalfWidth) discard;"
+  "void main() {\n float mmRiverX=vMmRiverWorldPosition.x;\n float mmRiverCenter=-58.0+14.0*sin(mmRiverX*0.008)+6.0*sin(mmRiverX*0.019+1.1)+2.5*sin(mmRiverX*0.041+0.4);\n float mmRiverBankFade=1.0-smoothstep(252.0,300.0,abs(mmRiverX));\n float mmRiverCutHalfWidth=11.0+30.0*mmRiverBankFade;\n if(abs(mmRiverX)<310.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<mmRiverCutHalfWidth) discard;"
  );
 };
-groundMaterial3D.customProgramCacheKey=()=>"mm-river-ground-cut-v1";
+groundMaterial3D.customProgramCacheKey=()=>"mm-river-ground-cut-rounded-v2";
 const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(30),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
 const ground3D=new THREE.Mesh(groundGeometry3D,groundMaterial3D);
