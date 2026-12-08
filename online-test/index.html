@@ -2313,13 +2313,15 @@ function makeIslandCoastShape3D(inset=0){
  shape.closePath();
  // A gently winding channel cuts through the island, leaving two land sections.
  const channel=new THREE.Path();
- const steps=96;
+ const steps=192;
+ // Cut the full water channel plus both 30-unit sandy banks out of the grass.
+ const terrainCutHalfWidth=MM_RIVER_HALF_WIDTH3D+MM_RIVER_BEACH_WIDTH3D;
  for(let i=0;i<=steps;i++){
-  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)-MM_RIVER_HALF_WIDTH3D;
+  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)-terrainCutHalfWidth;
   if(i===0)channel.moveTo(x,-z);else channel.lineTo(x,-z);
  }
  for(let i=steps;i>=0;i--){
-  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)+MM_RIVER_HALF_WIDTH3D;
+  const x=-340+(680*i/steps),z=riverCenterZAt3D(x)+terrainCutHalfWidth;
   channel.lineTo(x,-z);
  }
  channel.closePath();
@@ -2344,20 +2346,24 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
    }
   }
  }
- // Clip every beach/shelf triangle against four non-overlapping regions around
- // the river rectangle. This creates clean continuous shore edges instead of
- // dropping whole triangles (which produced the checkerboard gaps).
- const z0=MM_RIVER_CENTER_Z3D-MM_RIVER_HALF_WIDTH3D;
- const z1=MM_RIVER_CENTER_Z3D+MM_RIVER_HALF_WIDTH3D;
+ // Clip beach/shelf triangles against the winding river banks, not a straight rectangle.
+ const bankHalfWidth=MM_RIVER_HALF_WIDTH3D;
  const vertexAt=index=>({x:sourcePositions[index*3],y:sourcePositions[index*3+1],z:sourcePositions[index*3+2],u:sourceUV[index*2],v:sourceUV[index*2+1]});
- const clip=(poly,axis,bound,keepLess)=>{
+ const clipBy=(poly,signedDistance,keepNegative)=>{
   const out=[];
   for(let i=0;i<poly.length;i++){
-   const a=poly[i],b=poly[(i+1)%poly.length],av=a[axis],bv=b[axis];
-   const ain=keepLess?av<=bound:av>=bound,bin=keepLess?bv<=bound:bv>=bound;
+   const a=poly[i],b=poly[(i+1)%poly.length],fa=signedDistance(a),fb=signedDistance(b);
+   const ain=keepNegative?fa<=0:fa>=0,bin=keepNegative?fb<=0:fb>=0;
    if(ain)out.push(a);
    if(ain!==bin){
-    const t=(bound-av)/(bv-av);
+    let lo=0,hi=1;
+    for(let k=0;k<18;k++){
+     const mid=(lo+hi)*.5;
+     const q={x:a.x+(b.x-a.x)*mid,y:a.y+(b.y-a.y)*mid,z:a.z+(b.z-a.z)*mid,u:a.u+(b.u-a.u)*mid,v:a.v+(b.v-a.v)*mid};
+     const fm=signedDistance(q);
+     if((keepNegative&&fm<=0)||(!keepNegative&&fm>=0))lo=mid;else hi=mid;
+    }
+    const t=(lo+hi)*.5;
     out.push({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t,z:a.z+(b.z-a.z)*t,u:a.u+(b.u-a.u)*t,v:a.v+(b.v-a.v)*t});
    }
   }
@@ -2372,11 +2378,12 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
  };
  for(let i=0;i<sourceIndices.length;i+=3){
   const tri=[vertexAt(sourceIndices[i]),vertexAt(sourceIndices[i+1]),vertexAt(sourceIndices[i+2])];
-  addPoly(clip(tri,"x",-340,true));
-  addPoly(clip(tri,"x",340,false));
-  const middle=clip(clip(tri,"x",-340,false),"x",340,true);
-  addPoly(clip(middle,"z",z0,true));
-  addPoly(clip(middle,"z",z1,false));
+  const left=clipBy(tri,p=>p.x+340,true);
+  const right=clipBy(tri,p=>p.x-340,false);
+  addPoly(left);addPoly(right);
+  const middle=clipBy(clipBy(tri,p=>p.x+340,false),p=>p.x-340,true);
+  addPoly(clipBy(middle,p=>p.z-riverCenterZAt3D(p.x)+bankHalfWidth,true));
+  addPoly(clipBy(middle,p=>p.z-riverCenterZAt3D(p.x)-bankHalfWidth,false));
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute("position",new THREE.Float32BufferAttribute(outputPositions,3));
@@ -2443,7 +2450,7 @@ groundMaterial3D.onBeforeCompile=shader=>{
  );
  shader.fragmentShader=shader.fragmentShader.replace(
   "void main() {",
-  "void main() {\n float mmRiverCenter=-58.0+4.2*sin(vMmRiverWorldPosition.x*0.012)+1.8*sin(vMmRiverWorldPosition.x*0.027+1.1);\n if(abs(vMmRiverWorldPosition.x)<330.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<11.0) discard;"
+  "void main() {\n float mmRiverCenter=-58.0+4.2*sin(vMmRiverWorldPosition.x*0.012)+1.8*sin(vMmRiverWorldPosition.x*0.027+1.1);\n if(abs(vMmRiverWorldPosition.x)<340.0 && abs(vMmRiverWorldPosition.z-mmRiverCenter)<41.0) discard;"
  );
 };
 groundMaterial3D.customProgramCacheKey=()=>"mm-river-ground-cut-v1";
@@ -2467,7 +2474,7 @@ for(let i=0;i<=riverWaterSegmentsX3D;i++){
  const x=-340+680*i/riverWaterSegmentsX3D,centerZ=riverCenterZAt3D(x);
  for(let j=0;j<=riverWaterSegmentsZ3D;j++){
   const t=j/riverWaterSegmentsZ3D;
-  riverWaterPositions3D.push(x,-1.25,centerZ+(t-.5)*MM_RIVER_HALF_WIDTH3D*2);
+  riverWaterPositions3D.push(x,centerZ+(t-.5)*MM_RIVER_HALF_WIDTH3D*2,0);
   riverWaterUvs3D.push(i/riverWaterSegmentsX3D,t);
   if(i<riverWaterSegmentsX3D&&j<riverWaterSegmentsZ3D){
    const a=i*(riverWaterSegmentsZ3D+1)+j,b=a+riverWaterSegmentsZ3D+1;
@@ -2480,7 +2487,8 @@ riverWaterGeometry3D.setAttribute("uv",new THREE.Float32BufferAttribute(riverWat
 riverWaterGeometry3D.setIndex(riverWaterIndices3D);
 riverWaterGeometry3D.computeVertexNormals();
 const riverWater3D=new THREE.Mesh(riverWaterGeometry3D,riverWaterMaterial3D);
-riverWater3D.position.y=0;
+riverWater3D.rotation.x=-Math.PI/2;
+riverWater3D.position.y=-1.25;
 riverWater3D.name="MM World gently meandering river using the animated sea shader";scene3D.add(riverWater3D);
 /* Low-poly pebble clusters based on the uploaded GLB's clustered-stone style.
    Instanced shared geometry keeps the mobile GPU cost low. */
@@ -4417,15 +4425,15 @@ function drawTree(x,y,r){const p=worldToScreen(x,y);ctx.fillStyle="#4b392b";ctx.
 function drawPerson(p,isSelf=false){const q=worldToScreen(p.x,p.y),color=skins[p.skin]||"#35c4b2";ctx.save();ctx.fillStyle="#10201d";ctx.beginPath();ctx.ellipse(q.x,q.y+10,13,6,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.beginPath();ctx.arc(q.x,q.y,11,0,Math.PI*2);ctx.fill();ctx.strokeStyle=isSelf?"#fff0b5":"#14252a";ctx.lineWidth=3;ctx.stroke();ctx.fillStyle="#f8f5e8";ctx.font="bold 13px Vazirmatn";ctx.textAlign="center";ctx.direction="rtl";ctx.lineWidth=3;ctx.strokeStyle="#071116";ctx.strokeText(p.name||"بازیکن",q.x,q.y-19);ctx.fillText(p.name||"بازیکن",q.x,q.y-19);if(isSelf){ctx.fillStyle="#fff1b6";ctx.font="10px Vazirmatn";ctx.fillText("شما",q.x,q.y+27);}ctx.restore();}
 
 function waterDepthAt3D(x,z){
- const riverDistance=Math.abs(z-MM_RIVER_CENTER_Z3D);
- if(Math.abs(x)<330&&riverDistance<MM_RIVER_HALF_WIDTH3D+MM_RIVER_BANK_WIDTH3D)return riverDistance<MM_RIVER_HALF_WIDTH3D?-.48:-.12;
+ const riverDistance=Math.abs(z-riverCenterZAt3D(x));
+ if(Math.abs(x)<340&&riverDistance<MM_RIVER_HALF_WIDTH3D+MM_RIVER_BANK_WIDTH3D)return riverDistance<MM_RIVER_HALF_WIDTH3D?-.48:-.12;
  const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
  const t=clamp((radius-edge)/34,0,1);
  return -(t*t*(3-2*t))*1.65;
 }
 function waterImmersionAt3D(x,z){
- const riverDistance=Math.abs(z-MM_RIVER_CENTER_Z3D);
- if(Math.abs(x)<330&&riverDistance<MM_RIVER_HALF_WIDTH3D)return .84;
+ const riverDistance=Math.abs(z-riverCenterZAt3D(x));
+ if(Math.abs(x)<340&&riverDistance<MM_RIVER_HALF_WIDTH3D)return .84;
  const radius=Math.hypot(x,z),edge=islandCoastRadiusAt3D(x,z);
  const entry=clamp((radius-edge)/5,0,1);
  const smoothEntry=entry*entry*(3-2*entry);
