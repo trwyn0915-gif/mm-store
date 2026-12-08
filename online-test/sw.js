@@ -1,19 +1,51 @@
-const CACHE="mm-world-shell-v617";
-const SHELL=["./assets/mm-eat-user-reference.png?v=532","./assets/food-icons-user-atlas.png?v=507","./","./index.html","./manifest.webmanifest","./click.wav","./assets/mm-dirt-road-test.png?v=370","./assets/mm-touch-hand.svg","./assets/mm-burger-hud.webp","./assets/mm-eat-user-reference.png?v=532","./assets/mm-heart-hud.webp","./assets/mm-punch-fist-v2.svg?v=492","./assets/kaykit-forest-models.glb.gz?v=547","./assets/grass-ground.webp?v=147","./assets/mm-beach-sand.jpg?v=1"];
-self.addEventListener("install",event=>event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
-self.addEventListener("activate",event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
+const CACHE="mm-world-shell-v620";
+const SHELL=[
+ "./assets/mm-eat-user-reference.png?v=532",
+ "./assets/food-icons-user-atlas.png?v=507",
+ "./","./index.html","./manifest.webmanifest","./click.wav",
+ "./assets/mm-dirt-road-test.png?v=370","./assets/mm-touch-hand.svg",
+ "./assets/mm-burger-hud.webp","./assets/mm-heart-hud.webp",
+ "./assets/mm-punch-fist-v2.svg?v=492",
+ "./assets/kaykit-forest-models.glb.gz?v=547",
+ "./assets/grass-ground.webp?v=147","./assets/mm-beach-sand.jpg?v=1"
+];
+// A single unavailable optional image must not prevent the entire offline shell installing.
+self.addEventListener("install",event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE);
+ await Promise.allSettled(SHELL.map(async url=>{
+  const response=await fetch(url,{cache:"reload"});
+  if(!response.ok)throw new Error("Precache failed: "+url+" ("+response.status+")");
+  await cache.put(url,response);
+ }));
+ await self.skipWaiting();
+})()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+ const keys=await caches.keys();
+ await Promise.all(keys.filter(key=>key.startsWith("mm-world-shell-")&&key!==CACHE).map(key=>caches.delete(key)));
+ await self.clients.claim();
+})()));
 self.addEventListener("fetch",event=>{
- const u=new URL(event.request.url);
- if(event.request.method!=="GET"||u.origin!==location.origin)return;
- if(event.request.mode==="navigate"||u.pathname.endsWith("/index.html")){
-  event.respondWith(fetch(new Request(event.request,{cache:"no-store"})).then(res=>{
-   if(res.ok)caches.open(CACHE).then(c=>c.put(event.request,res.clone()));
-   return res;
-  }).catch(()=>caches.match(event.request).then(hit=>hit||caches.match("./index.html"))));
-  return;
- }
- event.respondWith(caches.match(event.request).then(hit=>hit||fetch(event.request).then(res=>{
-  if(res.ok&&u.pathname.includes("/online-test/"))caches.open(CACHE).then(c=>c.put(event.request,res.clone()));
-  return res;
- })));
+ const request=event.request;
+ const url=new URL(request.url);
+ if(request.method!=="GET"||url.origin!==location.origin)return;
+ // Prefer a fresh network response; use the last known good copy only when offline.
+ event.respondWith((async()=>{
+  try{
+   const freshRequest=new Request(request,{cache:"no-cache"});
+   const response=await fetch(freshRequest);
+   if(response.ok&&response.status===200&&request.method==="GET"){
+    const cache=await caches.open(CACHE);
+    await cache.put(request,response.clone()).catch(error=>console.warn("MM WORLD cache write skipped:",error));
+   }
+   return response;
+  }catch(error){
+   const cached=await caches.match(request);
+   if(cached)return cached;
+   if(request.mode==="navigate"){
+    const shell=await caches.match("./index.html");
+    if(shell)return shell;
+   }
+   throw error;
+  }
+ })());
 });
