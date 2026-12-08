@@ -2959,11 +2959,21 @@ function launchSeagull3D(bird,dx,dz){
  bird.mode="takeoff";bird.modeTime=0;bird.landingTarget=null;
  setSeagullAnimation3D(bird,"fly");
 }
+function seagullCoastalCenter3D(x,z){
+ const angle=Math.atan2(z,x),coast=islandCoastRadiusAt3D(x,z);
+ const radius=Math.max(90,coast-58);
+ return {x:Math.cos(angle)*radius,z:Math.sin(angle)*radius};
+}
+function keepSeagullInsideIsland3D(bird,margin=24){
+ const x=bird.group.position.x,z=bird.group.position.z;
+ const radius=Math.hypot(x,z),limit=islandCoastRadiusAt3D(x,z)-margin;
+ if(radius>limit&&radius>0){const scale=limit/radius;bird.group.position.x=x*scale;bird.group.position.z=z*scale;}
+}
 function seagullOrbitPoint3D(bird){
  const t=bird.elapsed,phase=bird.phase;
  const theta=bird.baseAngle+bird.orbitDirection*bird.orbitSpeed*t+.12*(Math.sin(t*.19+phase)-Math.sin(phase));
- const radius=THREE.MathUtils.clamp(bird.baseRadius+7*(Math.sin(t*.075+phase)-Math.sin(phase))+3*(Math.sin(t*.16+phase*1.7)-Math.sin(phase*1.7)),22,46);
- const y=THREE.MathUtils.clamp(bird.baseAltitude+5.5*Math.sin(t*.22+phase)+2.5*Math.sin(t*.10+phase*1.7),16,38);
+ const radius=THREE.MathUtils.clamp(bird.baseRadius+6*(Math.sin(t*.075+phase)-Math.sin(phase))+2.5*(Math.sin(t*.16+phase*1.7)-Math.sin(phase*1.7)),22,38);
+ const y=THREE.MathUtils.clamp(bird.baseAltitude+3.8*Math.sin(t*.22+phase)+1.8*Math.sin(t*.10+phase*1.7),9,19);
  return {x:bird.orbitCenterX+Math.cos(theta)*radius,y,z:bird.orbitCenterZ+Math.sin(theta)*radius};
 }
 async function loadSeagulls3D(){
@@ -3074,14 +3084,19 @@ function updateSeagulls3D(dt,playerX,playerZ){
    bird.group.rotation.y+=Math.atan2(Math.sin(yaw-bird.group.rotation.y),Math.cos(yaw-bird.group.rotation.y))*(1-Math.exp(-4.5*step));
    bird.group.rotation.x=-.07;
    if(bird.modeTime>2.4){
-    bird.mode="orbit";bird.elapsed=0;bird.orbitCenterX=playerX;bird.orbitCenterZ=playerZ;bird.baseAngle=Math.atan2(bird.group.position.z-playerZ,bird.group.position.x-playerX);
-    bird.baseRadius=THREE.MathUtils.clamp(Math.hypot(bird.group.position.x-playerX,bird.group.position.z-playerZ),22,46);
-    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,18,32);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.021+Math.random()*.009;bird.nextLandingAt=65+Math.random()*65;bird.flapCycle=Math.random()*8;
+    bird.mode="orbit";bird.elapsed=0;
+    const coastalCenter=seagullCoastalCenter3D(bird.group.position.x,bird.group.position.z);
+    bird.orbitCenterX=coastalCenter.x;bird.orbitCenterZ=coastalCenter.z;
+    bird.baseAngle=Math.atan2(bird.group.position.z-coastalCenter.z,bird.group.position.x-coastalCenter.x);
+    bird.baseRadius=THREE.MathUtils.clamp(Math.hypot(bird.group.position.x-coastalCenter.x,bird.group.position.z-coastalCenter.z),22,38);
+    bird.baseAltitude=THREE.MathUtils.clamp(bird.group.position.y,10,18);bird.orbitDirection=Math.random()>.5?1:-1;bird.orbitSpeed=.021+Math.random()*.009;bird.nextLandingAt=65+Math.random()*65;bird.flapCycle=Math.random()*8;
    }
   }else if(bird.mode==="orbit"){
    bird.elapsed+=step;
-   bird.orbitCenterX=THREE.MathUtils.lerp(bird.orbitCenterX,playerX,1-Math.exp(-.32*step));
-   bird.orbitCenterZ=THREE.MathUtils.lerp(bird.orbitCenterZ,playerZ,1-Math.exp(-.32*step));
+   // Keep the flock anchored to its coastal patrol zone instead of following the player inland.
+   const coastalCenter=seagullCoastalCenter3D(bird.orbitCenterX,bird.orbitCenterZ);
+   bird.orbitCenterX=THREE.MathUtils.lerp(bird.orbitCenterX,coastalCenter.x,1-Math.exp(-.22*step));
+   bird.orbitCenterZ=THREE.MathUtils.lerp(bird.orbitCenterZ,coastalCenter.z,1-Math.exp(-.22*step));
    const target=seagullOrbitPoint3D(bird);
    // Keep flight within the island's coastal safety envelope before moving the bird.
    const radial=Math.hypot(target.x,target.z),coast=islandCoastRadiusAt3D(target.x,target.z);
@@ -3138,6 +3153,8 @@ function updateSeagulls3D(dt,playerX,playerZ){
     bird.landingTarget=null;bird.landingStart=null;setSeagullAnimation3D(bird,"idle");
    }
   }
+  // A final boundary guard covers takeoff, orbit, landing and any future movement state.
+  keepSeagullInsideIsland3D(bird,24);
   bird.group.visible=true;
   bird.mixer.update(step);
    const resting=bird.mode==="ground"||bird.mode==="perched"||bird.mode==="walking";
