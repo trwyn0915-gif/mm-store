@@ -719,15 +719,16 @@ button:focus-visible{outline:2px solid #dce5e3!important;outline-offset:2px}
  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
  background:linear-gradient(180deg,rgba(3,18,62,.12),rgba(3,15,52,.34))
 }
-.orientation-gate-card{position:relative;z-index:2;
+.orientation-gate-card{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;
  width:min(440px,92vw);padding:30px 22px;border:0;border-radius:0;
  background:transparent;box-shadow:none
 }
 .orientation-gate-mark{font-size:clamp(54px,14vw,76px);font-weight:1000;letter-spacing:-.08em;color:#dff7ff;text-shadow:0 0 24px #31bfff;margin-bottom:12px}
 .orientation-gate-card strong{display:block;font-size:clamp(20px,5vw,26px);font-weight:1000}
 .orientation-gate-card p{margin:12px 0 22px;font-size:15px;line-height:1.9;color:#d7eaff}
-#orientationGateStart{position:relative;display:block;width:clamp(132px,34vw,190px);height:clamp(132px,34vw,190px);min-height:0;margin:18px auto 8px;padding:0;border:0;border-radius:26%;background:transparent;box-shadow:none;cursor:pointer;overflow:visible;transition:transform .16s ease,filter .16s ease}
-#orientationGateStart img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 10px 15px #00102b99);pointer-events:none}
+#orientationGateStart{position:relative!important;display:grid!important;place-items:center!important;visibility:visible!important;opacity:1!important;flex:0 0 auto!important;width:clamp(150px,42vw,210px)!important;height:clamp(150px,42vw,210px)!important;min-width:150px!important;min-height:150px!important;margin:22px auto 18px!important;padding:0!important;border:0!important;border-radius:26%!important;background:transparent!important;box-shadow:none!important;cursor:pointer;overflow:visible!important;transition:transform .16s ease,filter .16s ease}
+#orientationGateStart img{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:contain!important;filter:drop-shadow(0 10px 15px #00102b99);pointer-events:none}
+#orientationGateStart .play-fallback{position:absolute;inset:0;display:grid;place-items:center;z-index:-1;border:8px solid #14233e;border-radius:26%;background:linear-gradient(145deg,#20f34f,#00b8c5);box-shadow:0 0 0 5px #18d9f4,0 12px 25px #00102b99;color:#ffdc00;font-size:clamp(72px,20vw,110px);line-height:1;text-shadow:4px 5px 0 #e65a00,-4px -4px 0 #111b30}
 #orientationGateStart:active{transform:scale(.94);filter:brightness(.94)}
 #orientationGateStart:focus-visible{outline:3px solid #fff;outline-offset:5px}
 #orientationGateStart:disabled{opacity:.72;cursor:wait}
@@ -2016,7 +2017,7 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.3
   <div class="orientation-gate-card">
    <strong>آماده ورود به دنیای MM هستی؟</strong>
    <p>برای نمایش درست بازی، ابتدا صفحه را افقی می‌کنیم.</p>
-   <button type="button" id="orientationGateStart" aria-label="شروع بازی" onclick="window.__mmHandleStartTap?.(this)"><img src="./assets/ui/mm-world-play.png" alt="" width="160" height="160" decoding="async" fetchpriority="high"></button>
+   <button type="button" id="orientationGateStart" aria-label="شروع بازی" onclick="window.__mmHandleStartTap?.(this)"><span class="play-fallback" aria-hidden="true">▶</span><img src="./assets/ui/mm-world-play.png" alt="" width="160" height="160" decoding="async" fetchpriority="high"></button>
    <div id="authChoice" role="dialog" aria-modal="true" aria-labelledby="authChoiceTitle">
     <section class="auth-choice-card">
      <h2 id="authChoiceTitle">روش ورود به MM WORLD</h2>
