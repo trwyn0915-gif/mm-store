@@ -3261,7 +3261,7 @@ async function ensureAvatar(id,characterId){
   const fitted=new THREE.Box3().setFromObject(model),center=fitted.getCenter(new THREE.Vector3());
   model.position.x-=center.x;model.position.y-=fitted.min.y+(chosen==="wizard"?.70:chosen==="astronaut"?.25:chosen==="princess"?.005:chosen==="zombie"?.01:0);model.position.z-=center.z;
   const hitMaterials=[];model.traverse(node=>{if(!node.isMesh||!node.material)return;const originals=Array.isArray(node.material)?node.material:[node.material];const clones=originals.map(material=>{const copy=material.clone();if(copy.emissive)hitMaterials.push({material:copy,base:copy.emissive.clone(),intensity:copy.emissiveIntensity||0});return copy;});node.material=Array.isArray(node.material)?clones:clones[0];});
-   const group=new THREE.Group();group.add(model);
+   const group=new THREE.Group();const flipPivot=new THREE.Group();const modelPivotY=Math.max(.65,fitted.getSize(new THREE.Vector3()).y*.48);flipPivot.position.y=modelPivotY;model.position.y-=modelPivotY;flipPivot.add(model);group.add(flipPivot);
   const mixer=gltf.animations.length?new THREE.AnimationMixer(model):null;
   const idleClip=gltf.animations.find(a=>/idle|stand/i.test(a.name))||gltf.animations[0]||null;
   const walkClip=gltf.animations.find(a=>/walk|run/i.test(a.name))||idleClip;
@@ -3270,7 +3270,7 @@ async function ensureAvatar(id,characterId){
   const walkAction=walkClip&&mixer?mixer.clipAction(walkClip):null;
   const swimAction=swimClip&&mixer?mixer.clipAction(swimClip):null;
   if(idleAction)idleAction.play();
-  const record={characterId:chosen,group,mixer,idleAction,walkAction,swimAction,activeAction:idleAction,model,hitMaterials,hitFlashUntil:0,swimPhase3D:Math.random()*Math.PI*2};
+  const record={characterId:chosen,group,flipPivot,flipProgress:0,flipDuration:.78,mixer,idleAction,walkAction,swimAction,activeAction:idleAction,model,hitMaterials,hitFlashUntil:0,swimPhase3D:Math.random()*Math.PI*2};
   updateAvatarNameTag(record,id==="self"?player.name:players[id]?.displayName);
   const old=avatarRecords.get(id);if(old)scene3D.remove(old.group);
   avatarRecords.set(id,record);scene3D.add(group);
@@ -4264,7 +4264,7 @@ function drawWorld(dt=0){
   bankInteractButton.setAttribute("aria-label",isNearGroceryShop3D?"تعامل با فروشگاه خوراکی":isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
  }
  const selfRecord=avatarRecords.get("self");
- if(selfRecord){const selfWaterDepth=-waterDepthAt3D(px,pz),selfSwimming=selfWaterDepth>.28;updateJump3D(dt);selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt)+jumpHeight3D,pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving,!!player.running,selfSwimming);selfRecord.isMoving=!!player.moving;selfRecord.isSwimming3D=selfSwimming;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
+ if(selfRecord){const selfWaterDepth=-waterDepthAt3D(px,pz),selfSwimming=selfWaterDepth>.28;updateFlip3D(selfRecord,dt);selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt),pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving,!!player.running,selfSwimming);selfRecord.isMoving=!!player.moving;selfRecord.isSwimming3D=selfSwimming;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
  const orbitPitch=clamp(.18+lookPitch*.7,.12,.8);
  const cameraDistance=mmCameraDistance;
  const orbitHorizontal=cameraDistance*Math.cos(orbitPitch);
@@ -4991,9 +4991,8 @@ function toggleChat(){if(chatPanel.classList.contains("chat-floating")){closeCha
 $("chatToggle").addEventListener("click",toggleChat);
 $("quickChat").addEventListener("click",toggleChat);
 const joy=$("joystick"),knob=$("joyKnob"),jumpButton=$("jumpButton");let joyPointer=null,joyAxisX=0,joyAxisY=0,joyRun=false;
-let jumpHeight3D=0,jumpVelocity3D=0;
-function jump3D(){if(!connected||jumpHeight3D>.025||jumpVelocity3D>0)return;jumpVelocity3D=9.2;}
-function updateJump3D(dt){if(jumpHeight3D<=0&&jumpVelocity3D<=0){jumpHeight3D=0;jumpVelocity3D=0;return;}jumpVelocity3D-=24*dt;jumpHeight3D=Math.max(0,jumpHeight3D+jumpVelocity3D*dt);if(jumpHeight3D===0)jumpVelocity3D=0;}
+function jump3D(){const record=avatarRecords.get("self");if(!connected||!record||record.flipProgress>0)return;record.flipProgress=.0001;record.flipPivot.rotation.set(0,0,0);}
+function updateFlip3D(record,dt){if(!record?.flipPivot||record.flipProgress<=0)return;record.flipProgress=Math.min(1,record.flipProgress+dt/record.flipDuration);const p=record.flipProgress;const eased=p<.12?.12*(p/.12)**.7:p>.9?.9+.1*((p-.9)/.1)**1.4:p;record.flipPivot.rotation.x=-Math.PI*2*eased;record.flipPivot.rotation.z=Math.sin(p*Math.PI)*.10;if(p>=1){record.flipProgress=0;record.flipPivot.rotation.set(0,0,0);}}
 jumpButton.addEventListener("pointerdown",e=>{e.preventDefault();e.stopPropagation();jump3D();});
 function resetJoy(){joyPointer=null;joyAxisX=0;joyAxisY=0;joyRun=false;smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;knob.style.transform="translate3d(0,0,0)";}
 // Ask the browser for landscape on every fresh joystick touch. This is intentionally
