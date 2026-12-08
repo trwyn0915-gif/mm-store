@@ -1,8 +1,8 @@
-const CACHE="mm-world-shell-v621";
+const CACHE="mm-world-shell-v622";
 const SHELL=[
  "./assets/mm-eat-user-reference.png?v=532",
  "./assets/food-icons-user-atlas.png?v=507",
- "./","./index.html","./manifest.webmanifest","./click.wav","./assets/ui/mm-world-play.png",
+ "./","./index.html","./manifest.webmanifest","./click.wav","./assets/ui/mm-world-play.webp?v=1","./assets/ui/mm-world-play.png",
  "./assets/mm-dirt-road-test.png?v=370","./assets/mm-touch-hand.svg",
  "./assets/mm-burger-hud.webp","./assets/mm-heart-hud.webp",
  "./assets/mm-punch-fist-v2.svg?v=492",
