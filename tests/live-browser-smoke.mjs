@@ -55,11 +55,16 @@ try {
   const renderer = await page.locator("#threeRoot canvas").evaluate(canvas => ({
     width: canvas.width,
     height: canvas.height,
+    attached: canvas.isConnected,
     cssWidth: Math.round(canvas.getBoundingClientRect().width),
-    cssHeight: Math.round(canvas.getBoundingClientRect().height)
+    cssHeight: Math.round(canvas.getBoundingClientRect().height),
+    hasWebGLContext: !!(canvas.getContext("webgl2") || canvas.getContext("webgl"))
   }));
+  assert.ok(renderer.attached, "Three.js renderer canvas is not attached to the game");
   assert.ok(renderer.width > 0 && renderer.height > 0, "Three.js renderer canvas has no drawing buffer");
-  assert.ok(renderer.cssWidth > 0 && renderer.cssHeight > 0, "Three.js renderer canvas is not visible");
+  assert.ok(renderer.hasWebGLContext, "Three.js renderer has no WebGL context");
+  // The game viewport is intentionally covered/hidden behind the sign-in gate,
+  // so CSS visibility is diagnostic only until a player enters the world.
 
   await page.screenshot({ path: `${artifacts}/mm-world-before-login.png`, fullPage: false });
   await page.locator("#orientationGateStart").click();
