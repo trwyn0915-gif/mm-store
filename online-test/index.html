@@ -2979,7 +2979,7 @@ async function loadSeagulls3D(){
    collectSeagullRoofPerches3D(scene3D.getObjectByName("MM World Medieval Town Bank"));
    collectSeagullRoofPerches3D(scene3D.getObjectByName("MM WORLD Ready-made Tailor and Weaver Shop (CC0)"));
    collectSeagullRoofPerches3D(scene3D.getObjectByName("MM WORLD Medieval General Grocery Shop"));
-   const total=30,flyingCount=18,groundCount=total-flyingCount;
+   const total=30,groundCount=12,flyingCount=total-groundCount;
    for(let i=0;i<total;i++){
     const model=cloneSkinned(gltf.scene);
     model.scale.setScalar(2.42);
@@ -2997,17 +2997,17 @@ async function loadSeagulls3D(){
      group,model,mixer,modelScale:model.scale.x,
      actions:{idle:idleAction,fly:flyAction},
      activeAction:null,
-     mode:i<flyingCount?"orbit":"ground",
+     mode:i<groundCount?"ground":"orbit",
      phase:Math.random()*Math.PI*2,
      elapsed:0,
      orbitDirection:Math.random()>.5?1:-1,
      orbitSpeed:.016,
      baseAngle:0,baseRadius:0,baseAltitude:0,
      modeTime:0,takeoffDelay:0,vx:0,vy:0,vz:0,restY:null,restYaw:null,
-     nextLandingAt:18+Math.random()*26,autoTakeoff:i>=flyingCount,autoTakeoffAt:22+Math.random()*24,landingTarget:null,landingStart:null,landingDuration:4,landingCruiseY:0
+     nextLandingAt:18+Math.random()*26,autoTakeoff:true,autoTakeoffAt:22+Math.random()*24,landingTarget:null,landingStart:null,landingDuration:4,landingCruiseY:0
     };
-    if(i<flyingCount){
-     bird.baseAngle=(i/flyingCount)*Math.PI*2+(Math.random()-.5)*.16;
+    if(i>=groundCount){
+     bird.baseAngle=((i-groundCount)/flyingCount)*Math.PI*2+(Math.random()-.5)*.16;
      bird.baseRadius=125+Math.random()*70;
      bird.baseAltitude=18+Math.random()*12;
      const start=seagullOrbitPoint3D(bird);
