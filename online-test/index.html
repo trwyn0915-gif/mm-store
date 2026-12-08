@@ -2985,6 +2985,7 @@ async function loadSeagulls3D(){
     model.scale.setScalar(2.42);
     model.updateMatrixWorld(true);
     const birdBounds=new THREE.Box3().setFromObject(model);
+    const birdHeight=Math.max(.01,birdBounds.getSize(new THREE.Vector3()).y);
     if(Number.isFinite(birdBounds.min.y))model.position.y-=birdBounds.min.y;
     model.updateMatrixWorld(true);
     model.traverse(node=>{if(node.isSkinnedMesh){node.frustumCulled=false;node.castShadow=false;node.receiveShadow=false;}});
@@ -2995,6 +2996,8 @@ async function loadSeagulls3D(){
     flyAction.setLoop(THREE.LoopRepeat,Infinity);
     const bird={
      group,model,mixer,modelScale:model.scale.x,
+     // Add 2 cm to the bird's visible height only while it is resting on the ground.
+     restScaleFactor:(birdHeight+.02)/birdHeight,restScaleMix:0,
      actions:{idle:idleAction,fly:flyAction},
      activeAction:null,
      mode:i<groundCount?"ground":"orbit",
@@ -3109,13 +3112,23 @@ function updateSeagulls3D(dt,playerX,playerZ){
    }
   }
   bird.mixer.update(step);
-   if((bird.mode==="ground"||bird.mode==="perched")&&bird.restY!==null){
-    bird.group.position.y=bird.restY+Math.sin(bird.modeTime*2.1+bird.phase)*.045;
-    bird.group.rotation.y=bird.restYaw+Math.sin(bird.modeTime*.72+bird.phase)*.018;
-    bird.group.rotation.z=Math.sin(bird.modeTime*1.35+bird.phase)*.012;
+   const resting=bird.mode==="ground"||bird.mode==="perched";
+   // Smoothly grow by 2 cm on the ground, then return to the flight scale when taking off.
+   const restTarget=resting?1:0;
+   bird.restScaleMix+=(restTarget-bird.restScaleMix)*(1-Math.exp(-4.5*step));
+   bird.model.scale.setScalar(bird.modelScale*(1+(bird.restScaleFactor-1)*bird.restScaleMix));
+   // Subtle procedural idle motion keeps resting gulls from looking frozen, even if the asset's idle clip is still.
+   const restMotion=resting?1:0;
+   const sway=Math.sin(bird.modeTime*1.65+bird.phase);
+   const settle=Math.sin(bird.modeTime*.83+bird.phase*1.4);
+   if(resting&&bird.restY!==null){
+    bird.group.position.y=bird.restY+Math.sin(bird.modeTime*2.1+bird.phase)*.055;
+    bird.group.rotation.y=bird.restYaw+Math.sin(bird.modeTime*.72+bird.phase)*.026;
+    bird.group.rotation.z=Math.sin(bird.modeTime*1.35+bird.phase)*.018;
     bird.group.rotation.x=0;
    }
-   bird.model.scale.setScalar(bird.modelScale);
+   bird.model.rotation.z+=(sway*.018*restMotion-bird.model.rotation.z)*(1-Math.exp(-2.8*step));
+   bird.model.rotation.x+=(settle*.012*restMotion-bird.model.rotation.x)*(1-Math.exp(-2.2*step));
  }
 }
 loadSeagulls3D();
