@@ -3057,7 +3057,7 @@ function updateSeagulls3D(dt,playerX,playerZ){
   bird.model.scale.setScalar(bird.modelScale);
  }
 }
-loadSeagulls3D();
+if(!(mmDiag3DEnabled&&new URLSearchParams(location.search).get("nobirds")==="1"))loadSeagulls3D();
 
 const pendingRemoteTyping=new Map();
 let clockWarningDismissed=false;
@@ -4907,7 +4907,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=612",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=613",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
