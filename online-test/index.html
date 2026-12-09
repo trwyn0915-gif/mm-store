@@ -2469,16 +2469,18 @@ const mainDirtRoadCurve3D=new THREE.CatmullRomCurve3([
  new THREE.Vector3(-20,0,-190)
 ],true,"catmullrom",.38);
 // Main road ribbons are created after their endpoints are snapped to the coastal loop.
+// The beach begins 30 units inside the shoreline. Keep the outside edge of the
+// road shoulder about 5 units farther inland, so the complete road stays off sand.
+const MM_COASTAL_ROAD_INSET3D=43;
 const coastalDirtRoadPoints3D=[];
-for(let i=0;i<96;i++){
- const a=i/96*Math.PI*2,edge=islandCoastRadiusAt3D(Math.cos(a),Math.sin(a));
- const radius=edge-72+Math.sin(a*7+.7)*1.8+Math.cos(a*11)*1.1;
+for(let i=0;i<128;i++){
+ const a=i/128*Math.PI*2,edge=islandCoastRadiusAt3D(Math.cos(a),Math.sin(a));
+ const radius=edge-MM_COASTAL_ROAD_INSET3D+Math.sin(a*7+.7)*.7+Math.cos(a*11)*.45;
  coastalDirtRoadPoints3D.push(new THREE.Vector3(Math.cos(a)*radius,0,Math.sin(a)*radius));
 }
 const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3(coastalDirtRoadPoints3D,true,"catmullrom",.22);
-makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,14.6,"MM World coastal dirt road shoulder",320,true);
-
-makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World winding coastal dirt road",320,false);
+makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,14.6,"MM World coastal dirt road shoulder",420,true);
+makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World winding coastal dirt road",420,false);
 // A closed village access loop sits fully on the north meadow; it has no loose ends.
 mainDirtRoadCurve3D.updateArcLengths();
 makeDirtRoadRibbon3D(mainDirtRoadCurve3D,12.8,"MM World village loop road shoulder",260,true);
@@ -2522,6 +2524,34 @@ function addDirtRoadJunction3D(point,name){
 }
 addDirtRoadJunction3D(villageJoinPoint3D,"MM World village road shared junction");
 addDirtRoadJunction3D(coastalJoinPoint3D,"MM World coastal road shared junction");
+
+// Three broad central routes branch from a shared town-center junction and
+// meet the coastal loop at exact points, leaving the original village loop intact.
+const centralDirtRoadCurves3D=[];
+const centralRoadAngles3D=[0,Math.PI/2,Math.PI];
+for(let i=0;i<centralRoadAngles3D.length;i++){
+ const angle=centralRoadAngles3D[i];
+ const edge=islandCoastRadiusAt3D(Math.cos(angle),Math.sin(angle));
+ const endRadius=edge-MM_COASTAL_ROAD_INSET3D+Math.sin(angle*7+.7)*.7+Math.cos(angle*11)*.45;
+ const bend=angle+(i===0?.10:i===1?-.09:.08);
+ const points=[
+  new THREE.Vector3(0,0,0),
+  new THREE.Vector3(Math.cos(bend)*82,0,Math.sin(bend)*82),
+  new THREE.Vector3(Math.cos(angle-.035)*164,0,Math.sin(angle-.035)*164),
+  new THREE.Vector3(Math.cos(angle)*224,0,Math.sin(angle)*224),
+  new THREE.Vector3(Math.cos(angle)*endRadius,0,Math.sin(angle)*endRadius)
+ ];
+ const curve=new THREE.CatmullRomCurve3(points,false,"catmullrom",.28);
+ curve.updateArcLengths();
+ centralDirtRoadCurves3D.push(curve);
+ makeDirtRoadRibbon3D(curve,12.8,"MM World central road shoulder "+(i+1),180,true);
+ makeDirtRoadRibbon3D(curve,8.8,"MM World central connecting road "+(i+1),180,false);
+}
+const centralRoadHub3D=new THREE.Mesh(new THREE.CircleGeometry(10.5,48),dirtRoadSurfaceMaterial3D);
+centralRoadHub3D.geometry.rotateX(-Math.PI/2);
+centralRoadHub3D.position.set(0,beachSurfaceYAt3D(0,0)+.02,0);
+centralRoadHub3D.name="MM World central road hub";
+centralRoadHub3D.receiveShadow=true;centralRoadHub3D.renderOrder=3;scene3D.add(centralRoadHub3D);
 
 
 let skyDome3D=null;
@@ -4242,7 +4272,7 @@ function makeDustRoadSegments3D(curve,steps){
  const points=Array.from({length:steps+1},(_,i)=>curve.getPointAt(i/steps));
  return Array.from({length:steps},(_,i)=>({a:points[i],b:points[i+1]}));
 }
-const dustRoadSegments3D=[...makeDustRoadSegments3D(mainDirtRoadCurve3D,260),...makeDustRoadSegments3D(coastalDirtRoadCurve3D,320)];
+const dustRoadSegments3D=[...makeDustRoadSegments3D(mainDirtRoadCurve3D,260),...makeDustRoadSegments3D(coastalDirtRoadCurve3D,420),...centralDirtRoadCurves3D.flatMap(curve=>makeDustRoadSegments3D(curve,180)),...makeDustRoadSegments3D(roadConnectorCurve3D,96)];
 function isNearDustRoad3D(x,z){
  const limitSq=6.75*6.75;
  for(const segment of dustRoadSegments3D){
