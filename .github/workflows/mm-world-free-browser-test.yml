@@ -1,6 +1,8 @@
 name: MM WORLD free browser test
 
 on:
+  push:
+    branches: [main]
   workflow_run:
     workflows: ["Deploy Lost Island to GitHub Pages", "pages build and deployment"]
     types: [completed]
@@ -27,6 +29,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Wait for GitHub Pages deployment after a push
+        if: github.event_name == 'push'
+        run: sleep 75
       - name: Install Playwright
         run: npm install --no-save playwright@1.58.2
       - name: Install Chromium
