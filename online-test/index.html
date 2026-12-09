@@ -2472,18 +2472,7 @@ function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
  const mesh=new THREE.Mesh(geometry,shoulder?dirtRoadShoulderMaterial3D:dirtRoadSurfaceMaterial3D);
  mesh.name=name;mesh.receiveShadow=true;mesh.castShadow=false;mesh.renderOrder=2;scene3D.add(mesh);return mesh;
 }
-// A short, irregular village road now runs in front of the relocated buildings,
-// original village building placement.
-const mainDirtRoadCurve3D=new THREE.CatmullRomCurve3([
- new THREE.Vector3(22,0,-196),new THREE.Vector3(62,0,-188),new THREE.Vector3(100,0,-163),
- new THREE.Vector3(108,0,-137),new THREE.Vector3(76,0,-119),new THREE.Vector3(22,0,-113),
- new THREE.Vector3(-34,0,-119),new THREE.Vector3(-70,0,-140),new THREE.Vector3(-58,0,-169),
- new THREE.Vector3(-20,0,-190)
-],true,"catmullrom",.38);
-// The village loop stays beside the buildings.
-mainDirtRoadCurve3D.updateArcLengths();
-makeDirtRoadRibbon3D(mainDirtRoadCurve3D,12.8,"MM World village loop road shoulder",260,true);
-makeDirtRoadRibbon3D(mainDirtRoadCurve3D,8.8,"MM World connected village loop road",260,false);
+// No separate village ring road: only the central roads and coastal perimeter road remain.
 
 // Restore the island perimeter road. Its centerline follows the natural shoreline
 // but is inset 50 units from the coast edge; with a 14.6-wide shoulder this leaves
@@ -2613,7 +2602,7 @@ async function loadKayKitForest3D(){
   // Pre-sample every road centerline so tree placement respects the actual
   // coastal loop, central branches, village loop and connecting lanes.
   const treeRoadSegments3D=[];
-  const treeRoadCurves3D=[coastalDirtRoadCurve3D,mainDirtRoadCurve3D,...centralDirtRoadCurves3D];
+  const treeRoadCurves3D=[coastalDirtRoadCurve3D,...centralDirtRoadCurves3D];
   for(const curve of treeRoadCurves3D){
    const sampleCount=Math.max(24,Math.ceil(curve.getLength()/5));
    let previous=curve.getPointAt(0);
@@ -3487,9 +3476,10 @@ const stored=JSON.parse(localStorage.getItem("mmworld-profile")||"{}");
 const ownedCharacters=new Set(["robot","hero"]);
 const savedSkin=CHARACTER_IDS.includes(stored.skin)&&ownedCharacters.has(stored.skin)?stored.skin:"hero";
 $("playerName").value=stored.name||"بازیکن MM";$("skin").value=savedSkin;
-// Ten spawn points follow the new curved central dirt road rather than the removed straight strip.
+// Distribute spawn points along the central road branches; no extra village loop.
 const spawnPoints=Array.from({length:10},(_,i)=>{
- const point=mainDirtRoadCurve3D.getPointAt(.06+i*.88/9);
+ const road=centralDirtRoadCurves3D[i%3];
+ const point=road.getPointAt(.22+Math.floor(i/3)*.18);
  return {x:W/2+point.x*8,y:H/2+point.z*8};
 });
 function chooseSpawnPoint(occupiedRows=[]){
@@ -4285,7 +4275,7 @@ function makeDustRoadSegments3D(curve,steps){
  const points=Array.from({length:steps+1},(_,i)=>curve.getPointAt(i/steps));
  return Array.from({length:steps},(_,i)=>({a:points[i],b:points[i+1]}));
 }
-const dustRoadSegments3D=[...makeDustRoadSegments3D(mainDirtRoadCurve3D,260),...centralDirtRoadCurves3D.flatMap(curve=>makeDustRoadSegments3D(curve,180))];
+const dustRoadSegments3D=centralDirtRoadCurves3D.flatMap(curve=>makeDustRoadSegments3D(curve,180));
 function isNearDustRoad3D(x,z){
  const limitSq=6.75*6.75;
  for(const segment of dustRoadSegments3D){
