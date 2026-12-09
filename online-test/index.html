@@ -2026,7 +2026,7 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.3
   <div class="orientation-gate-card">
    <strong>آماده ورود به دنیای MM هستی؟</strong>
    <p>برای نمایش درست بازی، ابتدا صفحه را افقی می‌کنیم.</p>
-   <button type="button" id="orientationGateStart" aria-label="شروع بازی" onclick="window.__mmHandleStartTap?.(this)"><img src="./assets/ui/mm-world-play.webp?v=2" alt="شروع بازی" width="160" height="160" decoding="async" fetchpriority="high"></button>
+   <button type="button" id="orientationGateStart" aria-label="شروع بازی" onclick="if(typeof window.__mmHandleStartTap===\u0022function\u0022){window.__mmHandleStartTap(this)}else{window.__mmStartRequested=true;this.dataset.loading=\u0022true\u0022;this.setAttribute(\u0022aria-label\u0022,\u0022در حال آماده‌سازی بازی\u0022)}"><img src="./assets/ui/mm-world-play.webp?v=2" alt="شروع بازی" width="160" height="160" decoding="async" fetchpriority="high"></button>
    <div id="authChoice" role="dialog" aria-modal="true" aria-labelledby="authChoiceTitle">
     <section class="auth-choice-card">
      <h2 id="authChoiceTitle">روش ورود به MM WORLD</h2>
