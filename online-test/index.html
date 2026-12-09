@@ -2538,7 +2538,7 @@ townAccessRoadCurve3D.updateArcLengths();
 centralDirtRoadCurves3D.push(townAccessRoadCurve3D);
 makeDirtRoadRibbon3D(townAccessRoadCurve3D,12.8,"MM World town access road shoulder",96,true);
 makeDirtRoadRibbon3D(townAccessRoadCurve3D,8.8,"MM World central road to houses",96,false);
-addDirtRoadJunction3D(new THREE.Vector3(18,0,-34),"MM World house entrance road junction");
+// The access road ends at the house entrance; no separate junction helper is needed.
 
 
 let skyDome3D=null;
