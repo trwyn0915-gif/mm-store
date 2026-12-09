@@ -2360,7 +2360,6 @@ function placePebble3D(x,z,groundY,size){
 }
 // Natural stone populations: deliberately irregular clusters with clear empty zones.
 const pebbleNoPlantZones3D=[
- {minX:-260,maxX:260,minZ:-55,maxZ:3},
  {minX:-55,maxX:80,minZ:-122,maxZ:-30}
 ];
 function pebbleInNoPlantZone3D(x,z){
@@ -2398,6 +2397,10 @@ for(let cluster=0;cluster<10;cluster++){
  const r=edge-(8+pebbleRand3D()*16),cx=Math.cos(a)*r,cz=Math.sin(a)*r;
  placePebbleCluster3D(cx,cz,3+Math.floor(pebbleRand3D()*6),1.1+pebbleRand3D()*2.8,.15,.4,"beach");
 }
+// Restore natural stone clusters in the former river corridor, away from the roads.
+placePebbleCluster3D(-164,-34,8,6.5,.28,.68,"meadow");
+placePebbleCluster3D(196,-34,8,6.5,.25,.64,"meadow");
+placePebbleCluster3D(-92,-42,5,4.2,.22,.52,"meadow");
 // Only a few isolated pebbles remain, as natural outliers rather than a uniform scatter.
 for(let i=0;i<4&&pebbleIndex3D<pebbleMesh3D.count;i++){
  const a=pebbleRand3D()*Math.PI*2,r=65+pebbleRand3D()*175;
@@ -2552,6 +2555,19 @@ centralRoadHub3D.geometry.rotateX(-Math.PI/2);
 centralRoadHub3D.position.set(0,beachSurfaceYAt3D(0,0)+.02,0);
 centralRoadHub3D.name="MM World central road hub";
 centralRoadHub3D.receiveShadow=true;centralRoadHub3D.renderOrder=3;scene3D.add(centralRoadHub3D);
+// A central access lane now leads directly to the relocated village buildings.
+// Its endpoint meets the bank entrance, keeping the whole house cluster beside the middle road.
+const townAccessRoadCurve3D=new THREE.CatmullRomCurve3([
+ new THREE.Vector3(0,0,0),
+ new THREE.Vector3(6,0,-11),
+ new THREE.Vector3(13,0,-22),
+ new THREE.Vector3(18,0,-34)
+],false,"catmullrom",.25);
+townAccessRoadCurve3D.updateArcLengths();
+centralDirtRoadCurves3D.push(townAccessRoadCurve3D);
+makeDirtRoadRibbon3D(townAccessRoadCurve3D,12.8,"MM World town access road shoulder",96,true);
+makeDirtRoadRibbon3D(townAccessRoadCurve3D,8.8,"MM World central road to houses",96,false);
+addDirtRoadJunction3D(new THREE.Vector3(18,0,-34),"MM World house entrance road junction");
 
 
 let skyDome3D=null;
@@ -2715,7 +2731,9 @@ async function loadKayKitForest3D(){
    if(meadowTreeSpots3D.some(p=>Math.hypot(p.x-x,p.z-z)<32))continue;
    meadowTreeSpots3D.push({x,z,scale:2.65+random()*.55});
   }
-  const treeSpots3D=[...groveSpots3D,...transitionTreeSpots3D,...meadowTreeSpots3D];
+  // Restore the single woodland-edge tree that was lost when the former river corridor was cleared.
+const restoredFormerRiverEdgeTree3D={x:146,z:-18,scale:3.15};
+const treeSpots3D=[...groveSpots3D,...transitionTreeSpots3D,...meadowTreeSpots3D,restoredFormerRiverEdgeTree3D];
   // Preserve the original size gradient inside the grove exactly as it was.
   const smoothStep3D=t=>t*t*(3-2*t);
   groveSpots3D.forEach(spot=>{
@@ -2754,7 +2772,7 @@ async function loadTownBank3D(){
   bank.name="MM World Medieval Town Bank";
   bank.scale.setScalar(2.5); // Slightly larger than the previous 2x scale.
   // The model's +Z entrance faces the dirt road at z=-22.
-  bank.position.set(22,-0.04,-49);
+  bank.position.set(18,-0.04,-49);
   bank.updateMatrixWorld(true);
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
   const roadNearEdgeZ3D=-22-(9.3*3)/2+2.9; // Move the bank 1.5 additional world units toward the road.
