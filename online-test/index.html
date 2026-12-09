@@ -2146,7 +2146,7 @@ scene3D.fog=null;
 const camera3D=new THREE.PerspectiveCamera(75,1,0.1,4000);
 camera3D.position.set(0,1.7,0);
 const renderer3D=new THREE.WebGLRenderer({antialias:true,alpha:false});
-renderer3D.setPixelRatio(Math.min(devicePixelRatio||1,1.25));renderer3D.outputColorSpace=THREE.SRGBColorSpace;
+renderer3D.setPixelRatio(Math.min(devicePixelRatio||1,1.75));renderer3D.outputColorSpace=THREE.SRGBColorSpace;
 const mmDiag3DEnabled=new URLSearchParams(location.search).get("debug3d")==="1";
 let mmDiag3DPanel=null,mmDiag3DError="";
 function mmWrite3DDiagnostic(extra=""){
@@ -3360,11 +3360,11 @@ function updateAvatarNameTag(record,name){
  if(!record?.group)return;
  const label=String(name||"بازیکن").trim().replace(/#[0-9a-f]{8}$/i,"").slice(0,20)||"بازیکن";
  if(record.nameTagText===label&&record.nameTag)return;
- const canvas=document.createElement("canvas");canvas.width=768;canvas.height=192;
- const c=canvas.getContext("2d");c.clearRect(0,0,768,192);
- c.font="800 112px Vazirmatn, Tahoma, sans-serif";c.textAlign="center";c.textBaseline="middle";c.direction="rtl";
- c.lineJoin="round";c.lineWidth=22;c.strokeStyle="#080808";c.strokeText(label,384,96,720);
- c.fillStyle="#fff";c.fillText(label,384,96,720);
+ const canvas=document.createElement("canvas");canvas.width=1536;canvas.height=384;
+ const c=canvas.getContext("2d");c.clearRect(0,0,1536,384);
+ c.font="800 224px Vazirmatn, Tahoma, sans-serif";c.textAlign="center";c.textBaseline="middle";c.direction="rtl";
+ c.lineJoin="round";c.lineWidth=44;c.strokeStyle="#080808";c.strokeText(label,768,192,1440);
+ c.fillStyle="#fff";c.fillText(label,768,192,1440);
  const texture=new THREE.CanvasTexture(canvas);texture.colorSpace=THREE.SRGBColorSpace;texture.minFilter=THREE.LinearFilter;texture.magFilter=THREE.LinearFilter;
  if(record.nameTag){record.group.remove(record.nameTag);record.nameTag.material.map?.dispose();record.nameTag.material.dispose();}
  const material=new THREE.SpriteMaterial({map:texture,transparent:true,depthTest:true,depthWrite:false});
