@@ -2377,7 +2377,8 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
   if(poly.length<3)return;
   const base=outputPositions.length/3;
   for(const p of poly){outputPositions.push(p.x,p.y,p.z);outputUV.push(p.u,p.v);}
-  for(let k=1;k<poly.length-1;k++)outputIndices.push(base,base+k,base+k+1);
+  const triangles=THREE.ShapeUtils.triangulateShape(poly.map(p=>new THREE.Vector2(p.x,p.z)),[]);
+  for(const tri of triangles)outputIndices.push(base+tri[0],base+tri[1],base+tri[2]);
  };
  for(let i=0;i<sourceIndices.length;i+=3){
   const tri=[vertexAt(sourceIndices[i]),vertexAt(sourceIndices[i+1]),vertexAt(sourceIndices[i+2])];
@@ -2433,7 +2434,8 @@ function makeRiverBeachBank3D(isNorth){
   if(poly.length<3)return;
   const base=positions.length/3;
   for(const p of poly){positions.push(p.x,p.y,p.z);uvs.push(p.u,p.v);}
-  for(let k=1;k<poly.length-1;k++)indices.push(base,base+k,base+k+1);
+  const triangles=THREE.ShapeUtils.triangulateShape(poly.map(p=>new THREE.Vector2(p.x,p.z)),[]);
+  for(const tri of triangles)indices.push(base+tri[0],base+tri[1],base+tri[2]);
  };
  // Build the full-width river beach first, then trim its outside edge to the
  // exact same irregular polar coastline used by the island's ocean-facing beach.
@@ -2643,7 +2645,7 @@ function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
   const y=beachSurfaceYAt3D(point.x,point.z)+.004;
   positions.push(point.x+side.x*half,y,point.z+side.z*half,point.x-side.x*half,y,point.z-side.z*half);
   uvs.push(0,t*length/13,1,t*length/13);
-  riverSafe.push(!isRiverOrBankZone3D(point.x,point.z,half+2));
+  riverSafe.push(Math.abs(point.z-riverCenterZAt3D(point.x))>riverWaterHalfWidthAtX3D(point.x)+half+2);
   if(i<segments&&riverSafe[i]&&riverSafe[i+1]){const a=i*2;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
  }
  const geometry=new THREE.BufferGeometry();
