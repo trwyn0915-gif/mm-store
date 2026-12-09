@@ -2480,14 +2480,28 @@ const mainDirtRoadCurve3D=new THREE.CatmullRomCurve3([
  new THREE.Vector3(-34,0,-119),new THREE.Vector3(-70,0,-140),new THREE.Vector3(-58,0,-169),
  new THREE.Vector3(-20,0,-190)
 ],true,"catmullrom",.38);
-// Keep the smaller village loop beside the buildings; the oversized circular
-// coastal road and its village-to-coast connector have been removed.
+// The village loop stays beside the buildings.
 mainDirtRoadCurve3D.updateArcLengths();
 makeDirtRoadRibbon3D(mainDirtRoadCurve3D,12.8,"MM World village loop road shoulder",260,true);
 makeDirtRoadRibbon3D(mainDirtRoadCurve3D,8.8,"MM World connected village loop road",260,false);
 
+// Restore the island perimeter road. Its centerline follows the natural shoreline
+// but is inset 50 units from the coast edge; with a 14.6-wide shoulder this leaves
+// about 12 units of clear space between the beach's inner edge and the road edge.
+const MM_COASTAL_ROAD_INSET3D=50;
+const coastalRoadPoints3D=[];
+for(let i=0;i<160;i++){
+ const angle=i/160*Math.PI*2;
+ const radius=islandCoastRadiusAt3D(Math.cos(angle),Math.sin(angle))-MM_COASTAL_ROAD_INSET3D;
+ coastalRoadPoints3D.push(new THREE.Vector3(Math.cos(angle)*radius,0,Math.sin(angle)*radius));
+}
+const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3D(coastalRoadPoints3D,true,"catmullrom",.22);
+coastalDirtRoadCurve3D.updateArcLengths();
+makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,14.6,"MM World coastal perimeter road shoulder",640,true);
+makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World coastal perimeter road",640,false);
+
 // Three broad central routes branch from a shared town-center junction and
-// meet the coastal loop at exact points, leaving the original village loop intact.
+// stop in the island interior; the perimeter road remains separate.
 const centralDirtRoadCurves3D=[];
 const centralRoadAngles3D=[0,Math.PI/2,Math.PI];
 for(let i=0;i<centralRoadAngles3D.length;i++){
@@ -2599,7 +2613,7 @@ async function loadKayKitForest3D(){
   // Pre-sample every road centerline so tree placement respects the actual
   // coastal loop, central branches, village loop and connecting lanes.
   const treeRoadSegments3D=[];
-  const treeRoadCurves3D=[mainDirtRoadCurve3D,...centralDirtRoadCurves3D];
+  const treeRoadCurves3D=[coastalDirtRoadCurve3D,mainDirtRoadCurve3D,...centralDirtRoadCurves3D];
   for(const curve of treeRoadCurves3D){
    const sampleCount=Math.max(24,Math.ceil(curve.getLength()/5));
    let previous=curve.getPointAt(0);
