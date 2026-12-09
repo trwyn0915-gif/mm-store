@@ -2333,6 +2333,15 @@ function makeIslandRingGeometry3D(innerInset,outerInset,innerY,outerY,segments=C
 // The sand ramp meets the grass at radius 270 and the calm-water datum at radius 300.
 const shore3D=new THREE.Mesh(makeIslandRingGeometry3D(30,0,-.035,-1.25),shoreMaterial3D);
 shore3D.name="MM World sloped sandy beach";scene3D.add(shore3D);
+// Load the island grass texture explicitly before creating the terrain material.
+const groundTexture3D=new THREE.TextureLoader().load("./assets/grass-ground.webp?v=1");
+groundTexture3D.colorSpace=THREE.SRGBColorSpace;
+groundTexture3D.wrapS=groundTexture3D.wrapT=THREE.RepeatWrapping;
+groundTexture3D.repeat.set(1,1);
+groundTexture3D.generateMipmaps=true;
+groundTexture3D.minFilter=THREE.LinearMipmapLinearFilter;
+groundTexture3D.magFilter=THREE.LinearFilter;
+groundTexture3D.anisotropy=renderer3D.capabilities.getMaxAnisotropy();
 const groundMaterial3D=new THREE.MeshStandardMaterial({map:groundTexture3D,color:0xffffff,roughness:1,side:THREE.DoubleSide});
 const groundGeometry3D=new THREE.ShapeGeometry(makeIslandCoastShape3D(30),2);
 const groundUV3D=groundGeometry3D.attributes.uv;for(let i=0;i<groundUV3D.count;i++)groundUV3D.setXY(i,groundUV3D.getX(i)/6,groundUV3D.getY(i)/6);groundUV3D.needsUpdate=true;
@@ -2639,10 +2648,34 @@ async function loadKayKitForest3D(){
    {minX:-48,maxX:72,minZ:-116,maxZ:-34} // medieval town building cluster
   ];
   const buildingBounds=()=>[townBankWorldBounds3D,tailorShopWorldBounds3D,groceryShopWorldBounds3D].filter(Boolean);
+  // Pre-sample every road centerline so tree placement respects the actual
+  // coastal loop, central branches, village loop and connecting lanes.
+  const treeRoadSegments3D=[];
+  const treeRoadCurves3D=[coastalDirtRoadCurve3D,mainDirtRoadCurve3D,roadConnectorCurve3D,...centralDirtRoadCurves3D];
+  for(const curve of treeRoadCurves3D){
+   const sampleCount=Math.max(24,Math.ceil(curve.getLength()/5));
+   let previous=curve.getPointAt(0);
+   for(let i=1;i<=sampleCount;i++){
+    const current=curve.getPointAt(i/sampleCount);
+    treeRoadSegments3D.push({ax:previous.x,az:previous.z,bx:current.x,bz:current.z});
+    previous=current;
+   }
+  }
+  function isNearTreeRoad3D(x,z,clearance){
+   const limit=clearance+8,limitSq=limit*limit;
+   for(const segment of treeRoadSegments3D){
+    const dx=segment.bx-segment.ax,dz=segment.bz-segment.az;
+    const lengthSq=dx*dx+dz*dz;
+    const t=lengthSq>0?Math.max(0,Math.min(1,((x-segment.ax)*dx+(z-segment.az)*dz)/lengthSq)):0;
+    const px=segment.ax+t*dx,pz=segment.az+t*dz;
+    const ox=x-px,oz=z-pz;
+    if(ox*ox+oz*oz<limitSq)return true;
+   }
+   return false;
+  }
   function isSafePlantSpot(x,z,clearance=2){
    if(Math.hypot(x,z)>276)return false;
-   // Keep trees and tall grass off the new coastal road corridor.
-   if(Math.abs(Math.hypot(x,z)-228)<12+clearance)return false;
+   if(isNearTreeRoad3D(x,z,clearance))return false;
    if(staticNoPlantZones.some(b=>x>b.minX-clearance&&x<b.maxX+clearance&&z>b.minZ-clearance&&z<b.maxZ+clearance))return false;
    if(buildingBounds().some(b=>x>b.min.x-clearance&&x<b.max.x+clearance&&z>b.min.z-clearance&&z<b.max.z+clearance))return false;
    return true;
