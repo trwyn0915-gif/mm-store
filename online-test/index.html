@@ -2495,7 +2495,7 @@ for(let i=0;i<160;i++){
  const radius=islandCoastRadiusAt3D(Math.cos(angle),Math.sin(angle))-MM_COASTAL_ROAD_INSET3D;
  coastalRoadPoints3D.push(new THREE.Vector3(Math.cos(angle)*radius,0,Math.sin(angle)*radius));
 }
-const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3D(coastalRoadPoints3D,true,"catmullrom",.22);
+const coastalDirtRoadCurve3D=new THREE.CatmullRomCurve3(coastalRoadPoints3D,true,"catmullrom",.22);
 coastalDirtRoadCurve3D.updateArcLengths();
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,14.6,"MM World coastal perimeter road shoulder",640,true);
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World coastal perimeter road",640,false);
