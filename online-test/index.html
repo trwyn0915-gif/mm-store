@@ -3476,10 +3476,9 @@ const stored=JSON.parse(localStorage.getItem("mmworld-profile")||"{}");
 const ownedCharacters=new Set(["robot","hero"]);
 const savedSkin=CHARACTER_IDS.includes(stored.skin)&&ownedCharacters.has(stored.skin)?stored.skin:"hero";
 $("playerName").value=stored.name||"بازیکن MM";$("skin").value=savedSkin;
-// Distribute spawn points along the central road branches; no extra village loop.
+// Place every player spawn directly on the central access road in front of the houses.
 const spawnPoints=Array.from({length:10},(_,i)=>{
- const road=centralDirtRoadCurves3D[i%3];
- const point=road.getPointAt(.22+Math.floor(i/3)*.18);
+ const point=townAccessRoadCurve3D.getPointAt(.25+i*.075);
  return {x:W/2+point.x*8,y:H/2+point.z*8};
 });
 function chooseSpawnPoint(occupiedRows=[]){
