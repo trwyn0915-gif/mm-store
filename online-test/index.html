@@ -3467,7 +3467,7 @@ $("playerName").value=stored.name||"بازیکن MM";$("skin").value=savedSkin;
 // Distribute player spawns on the central roads, away from the removed house-front spur.
 const spawnPoints=Array.from({length:10},(_,i)=>{
  const road=centralDirtRoadCurves3D[i%3];
- const point=road.getPointAt(.10+Math.floor(i/3)*.075);
+ const point=road.getPointAt(.02+Math.min(Math.floor(i/3),2)*.008);
  return {x:W/2+point.x*8,y:H/2+point.z*8};
 });
 function chooseSpawnPoint(occupiedRows=[]){
