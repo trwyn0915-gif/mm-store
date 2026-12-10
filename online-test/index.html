@@ -1855,7 +1855,26 @@ body.playing #foodEatSelected img{width:48px!important;height:48px!important;obj
 body.playing #foodEatSelected[hidden]{display:none!important;}
 body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.35)!important;}
 @media(max-width:560px){body.playing #foodEatSelected.food-eat-selected{width:64px!important;height:64px!important;}body.playing #foodEatSelected img{width:43px!important;height:43px!important;}}
-</style></head>
+</style>
+<style id="mm-hud-control-position-and-jump-size-v1">
+/* Fine-tune mobile HUD control placement and enlarge jump control. */
+body.playing .bank-interact{
+ right:calc(clamp(22px,7vw,110px) + 10px)!important;
+}
+body.playing #foodEatSelected.food-eat-selected{
+ right:calc(max(18px,env(safe-area-inset-right)) + 10px)!important;
+}
+body.playing #jumpButton{
+ width:101px!important;height:101px!important;
+}
+@media(max-width:560px){
+ body.playing #jumpButton{
+  width:95px!important;height:95px!important;
+ }
+}
+</style>
+
+</head>
 <body>
 
 <audio id="backgroundMusic" src="./assets/music/Purrple%20Cat%20-%20Butterfly-1.mp3" preload="auto" loop></audio>
