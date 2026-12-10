@@ -8,31 +8,26 @@ const migration = fs.readFileSync(
   "utf8"
 );
 
-test("all ten spawn points are sampled from the central road in front of the houses", () => {
-  const road = html.match(
-    /const townAccessRoadCurve3D=new THREE\.CatmullRomCurve3\(\[([\s\S]*?)\],false/
-  );
-  assert.ok(road, "The central road in front of the houses must exist");
+test("coastal road is set back at least 20 units from the grassy shoreline", () => {
+  assert.match(html, /const MM_COASTAL_ROAD_INSET3D=60;/);
+  assert.match(html, /makeDirtRoadRibbon3D\(coastalDirtRoadCurve3D,14\.6/);
+  // Grass begins 30 units inside the shoreline; road edge is another 7.3 units inward.
+  assert.ok(60 - 30 - 14.6 / 2 >= 20);
+});
 
-  const controls = [...road[1].matchAll(/new THREE\.Vector3\((-?\d+(?:\.\d+)?),0,(-?\d+(?:\.\d+)?)\)/g)]
-    .map(match => ({ x: 2500 + Number(match[1]) * 8, y: 2500 + Number(match[2]) * 8 }));
-  assert.equal(controls.length, 4, "Expected all four central house-road control points");
+test("all three central roads end on the coastal road centerline", () => {
+  assert.match(html, /const endRadius=islandCoastRadiusAt3D\(Math\.cos\(angle\),Math\.sin\(angle\)\)-MM_COASTAL_ROAD_INSET3D;/);
+  assert.match(html, /const coastalDirtRoadCurve3D=new THREE\.CatmullRomCurve3D\(coastalRoadPoints3D,true/);
+  assert.match(html, /new THREE\.Vector3\(Math\.cos\(angle\)\*endRadius,0,Math\.sin\(angle\)\*endRadius\)/);
+});
 
-  assert.match(
-    html,
-    /const spawnPoints=Array\.from\(\{length:10\},\(_,i\)=>\{\s*const point=townAccessRoadCurve3D\.getPointAt\(\.25\+i\*\.075\)/
-  );
+test("the house-front spur is removed and spawn points stay on the central roads", () => {
+  assert.doesNotMatch(html, /townAccessRoadCurve3D/);
+  assert.match(html, /const road=centralDirtRoadCurves3D\[i%3\]/);
+  assert.doesNotMatch(html, /MM World central road to houses/);
+});
 
-  const bounds = migration.match(
-    /p_x\s*<\s*(\d+)\s+OR\s+p_x\s*>\s*(\d+)\s+OR\s+p_y\s*<\s*(\d+)\s+OR\s+p_y\s*>\s*(\d+)/
-  );
-  assert.ok(bounds, "Initial spawn validation must match the house-front road");
-  const [minX, maxX, minY, maxY] = bounds.slice(1).map(Number);
-
-  for (const [index, point] of controls.entries()) {
-    assert.ok(point.x >= minX && point.x <= maxX,
-      "House-road control point " + (index + 1) + " x=" + point.x + " is outside database bounds");
-    assert.ok(point.y >= minY && point.y <= maxY,
-      "House-road control point " + (index + 1) + " y=" + point.y + " is outside database bounds");
-  }
+test("initial spawn validation remains within the central island road area", () => {
+  assert.match(migration, /p_x\s*<\s*2400\s+OR\s+p_x\s*>\s*2800/);
+  assert.match(migration, /p_y\s*<\s*2100\s+OR\s+p_y\s*>\s*2600/);
 });

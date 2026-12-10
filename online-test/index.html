@@ -2474,10 +2474,10 @@ function makeDirtRoadRibbon3D(curve,width,name,segments=220,shoulder=false){
 }
 // No separate village ring road: only the central roads and coastal perimeter road remain.
 
-// Restore the island perimeter road. Its centerline follows the natural shoreline
-// but is inset 50 units from the coast edge; with a 14.6-wide shoulder this leaves
-// about 12 units of clear space between the beach's inner edge and the road edge.
-const MM_COASTAL_ROAD_INSET3D=50;
+// Keep the coastal road at least 20 world units beyond the inner edge of the beach.
+// The road centerline is inset 60 units from the shoreline; its outer edge remains
+// about 22.7 units inland from the grass/beach boundary.
+const MM_COASTAL_ROAD_INSET3D=60;
 const coastalRoadPoints3D=[];
 for(let i=0;i<160;i++){
  const angle=i/160*Math.PI*2;
@@ -2489,45 +2489,33 @@ coastalDirtRoadCurve3D.updateArcLengths();
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,14.6,"MM World coastal perimeter road shoulder",640,true);
 makeDirtRoadRibbon3D(coastalDirtRoadCurve3D,10.5,"MM World coastal perimeter road",640,false);
 
-// Three broad central routes branch from a shared town-center junction and
-// stop in the island interior; the perimeter road remains separate.
+// Three central roads branch from the town-center junction and each joins
+// the coastal perimeter road directly. Their endpoints share the perimeter
+// road centerline, so the asphalt/shoulder ribbons overlap without a gap.
 const centralDirtRoadCurves3D=[];
 const centralRoadAngles3D=[0,Math.PI/2,Math.PI];
 for(let i=0;i<centralRoadAngles3D.length;i++){
  const angle=centralRoadAngles3D[i];
- const endRadius=190; // End each central road before the shoreline; no circular road.
+ const endRadius=islandCoastRadiusAt3D(Math.cos(angle),Math.sin(angle))-MM_COASTAL_ROAD_INSET3D;
  const bend=angle+(i===0?.10:i===1?-.09:.08);
  const points=[
   new THREE.Vector3(0,0,0),
   new THREE.Vector3(Math.cos(bend)*82,0,Math.sin(bend)*82),
   new THREE.Vector3(Math.cos(angle-.035)*164,0,Math.sin(angle-.035)*164),
-  new THREE.Vector3(Math.cos(angle)*224,0,Math.sin(angle)*224),
   new THREE.Vector3(Math.cos(angle)*endRadius,0,Math.sin(angle)*endRadius)
  ];
  const curve=new THREE.CatmullRomCurve3(points,false,"catmullrom",.28);
  curve.updateArcLengths();
  centralDirtRoadCurves3D.push(curve);
- makeDirtRoadRibbon3D(curve,12.8,"MM World central road shoulder "+(i+1),180,true);
- makeDirtRoadRibbon3D(curve,8.8,"MM World central connecting road "+(i+1),180,false);
+ makeDirtRoadRibbon3D(curve,12.8,"MM World central road shoulder "+(i+1),220,true);
+ makeDirtRoadRibbon3D(curve,8.8,"MM World central connecting road "+(i+1),220,false);
 }
 const centralRoadHub3D=new THREE.Mesh(new THREE.CircleGeometry(10.5,48),dirtRoadSurfaceMaterial3D);
 centralRoadHub3D.geometry.rotateX(-Math.PI/2);
 centralRoadHub3D.position.set(0,beachSurfaceYAt3D(0,0)+.02,0);
 centralRoadHub3D.name="MM World central road hub";
 centralRoadHub3D.receiveShadow=true;centralRoadHub3D.renderOrder=3;scene3D.add(centralRoadHub3D);
-// A central access lane now leads directly to the relocated village buildings.
-// Its endpoint meets the bank entrance, keeping the whole house cluster beside the middle road.
-const townAccessRoadCurve3D=new THREE.CatmullRomCurve3([
- new THREE.Vector3(0,0,0),
- new THREE.Vector3(6,0,-11),
- new THREE.Vector3(13,0,-22),
- new THREE.Vector3(18,0,-34)
-],false,"catmullrom",.25);
-townAccessRoadCurve3D.updateArcLengths();
-centralDirtRoadCurves3D.push(townAccessRoadCurve3D);
-makeDirtRoadRibbon3D(townAccessRoadCurve3D,12.8,"MM World town access road shoulder",96,true);
-makeDirtRoadRibbon3D(townAccessRoadCurve3D,8.8,"MM World central road to houses",96,false);
-// The access road ends at the house entrance; no separate junction helper is needed.
+// The separate road that ran directly in front of the house is intentionally removed.
 
 
 let skyDome3D=null;
@@ -3476,9 +3464,10 @@ const stored=JSON.parse(localStorage.getItem("mmworld-profile")||"{}");
 const ownedCharacters=new Set(["robot","hero"]);
 const savedSkin=CHARACTER_IDS.includes(stored.skin)&&ownedCharacters.has(stored.skin)?stored.skin:"hero";
 $("playerName").value=stored.name||"بازیکن MM";$("skin").value=savedSkin;
-// Place every player spawn directly on the central access road in front of the houses.
+// Distribute player spawns on the central roads, away from the removed house-front spur.
 const spawnPoints=Array.from({length:10},(_,i)=>{
- const point=townAccessRoadCurve3D.getPointAt(.25+i*.075);
+ const road=centralDirtRoadCurves3D[i%3];
+ const point=road.getPointAt(.10+Math.floor(i/3)*.075);
  return {x:W/2+point.x*8,y:H/2+point.z*8};
 });
 function chooseSpawnPoint(occupiedRows=[]){
