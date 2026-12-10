@@ -17,7 +17,7 @@ test("coastal road is set back at least 20 units from the grassy shoreline", () 
 
 test("all three central roads end on the coastal road centerline", () => {
   assert.match(html, /const endRadius=islandCoastRadiusAt3D\(Math\.cos\(angle\),Math\.sin\(angle\)\)-MM_COASTAL_ROAD_INSET3D;/);
-  assert.match(html, /const coastalDirtRoadCurve3D=new THREE\.CatmullRomCurve3D\(coastalRoadPoints3D,true/);
+  assert.match(html, /const coastalDirtRoadCurve3D=new THREE\.CatmullRomCurve3\(coastalRoadPoints3D,true/);
   assert.match(html, /new THREE\.Vector3\(Math\.cos\(angle\)\*endRadius,0,Math\.sin\(angle\)\*endRadius\)/);
 });
 
