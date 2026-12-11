@@ -1874,7 +1874,22 @@ body.playing #jumpButton{
 }
 </style>
 
-</head>
+<style id="mm-world-horse-system">
+.horse-dialog{width:min(920px,96vw);max-height:90dvh;overflow:auto;padding:18px;border:1px solid #bba8ef66;border-radius:20px;background:linear-gradient(155deg,#172b31,#1d3b3d 58%,#102326);color:#f5f0dc}
+.horse-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.horse-head h2{margin:0;color:#f3d58b;font-size:clamp(20px,3vw,27px)}
+.horse-head strong{color:#f7d96b}
+.horse-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.horse-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:14px;border:1px solid #b6a36a66;border-radius:14px;background:linear-gradient(145deg,#253b3c,#15292d)}
+.horse-card strong{font-size:17px;color:#fff0c8}
+.horse-card small{color:#d0d8cc;line-height:1.6}
+.horse-card button{min-height:44px;border:1px solid #d6bd77;border-radius:10px;background:#344d42;color:#fff;font-weight:900;font-size:15px}
+.horse-card button.primary{background:linear-gradient(135deg,#d9aa48,#92611f);color:#241706}
+.horse-card button:disabled{opacity:.55}
+.horse-note{margin:14px 0 0;color:#d4dfd4;font-size:12px;line-height:1.8}
+.horse-note a{color:#f3d58b}
+@media(max-width:560px){.horse-dialog{padding:12px}.horse-grid{grid-template-columns:1fr}.horse-card{padding:12px}}
+</style></head>
 <body>
 
 <audio id="backgroundMusic" src="./assets/music/Purrple%20Cat%20-%20Butterfly-1.mp3" preload="auto" loop></audio>
@@ -1962,6 +1977,7 @@ body.playing #jumpButton{
 </main>
 <div id="mm-hit-vignette"></div><div id="mm-death-overlay"></div><div id="mm-coin-loss" aria-live="polite"></div>
 <div id="characterShop" class="shop-overlay" aria-hidden="true"><section class="shop-dialog" role="dialog" aria-modal="true" aria-labelledby="shopTitle"><div class="shop-head"><h2 id="shopTitle">فروشگاه کاراکترها</h2><strong class="shop-balance">سکه: <span id="shopCoins">۰</span></strong><button type="button" class="shop-close" id="closeShop">بستن</button></div><div class="shop-grid" id="shopItems"></div><p class="shop-note">ربات کاراکتر رایگان و پیش‌فرض است. برای خرید کاراکترهای دیگر از سکه‌های بازی استفاده کن.</p></section></div>
+<div id="horseShop" class="shop-overlay" aria-hidden="true"><section class="shop-dialog horse-dialog" role="dialog" aria-modal="true" aria-labelledby="horseShopTitle"><header class="horse-head"><h2 id="horseShopTitle">طویله و فروشگاه اسب‌ها</h2><strong>سکه: <span id="horseShopCoins">۰</span></strong><button type="button" class="shop-close" id="horseShopClose">بستن</button></header><div id="horseShopItems" class="horse-grid"></div><p class="horse-note">هر اسب را فقط یک بار می‌خری. اسب انتخاب‌شده جلوی طویله ظاهر می‌شود؛ با پارک‌کردن از محیط خارج می‌شود. اعتبار مدل‌ها: <a href="https://vinish.dev/free-3d-models/horses" target="_blank" rel="noopener">vinish.dev</a> (CC BY 4.0). مدل طویله CC0 است.</p></section></div>
 
 <div id="bankTransfer" class="bank-overlay" aria-hidden="true">
  <section class="bank-dialog" role="dialog" aria-modal="true" aria-labelledby="bankTitle">
@@ -2941,6 +2957,167 @@ async function loadGroceryShop3D(){
 const groceryShopLoadPromise3D=loadGroceryShop3D();
 loadKayKitForest3D();
 
+const HORSE_ASSETS3D={
+ paint:"https://vinish-models.pages.dev/horses/paint-horse.glb",
+ shetland:"https://vinish-models.pages.dev/horses/shetland-pony.glb",
+ appaloosa:"https://vinish-models.pages.dev/horses/appaloosa-horse.glb",
+ western:"https://vinish-models.pages.dev/horses/western-horse.glb",
+ race:"https://vinish-models.pages.dev/horses/race-horse.glb"
+};
+const HORSE_CATALOG3D=[
+ {id:"paint",name:"اسب پینت",price:1000},
+ {id:"shetland",name:"پونی شتلند",price:1800},
+ {id:"appaloosa",name:"اسب آپالوسا",price:2500},
+ {id:"western",name:"اسب وسترن",price:3200},
+ {id:"race",name:"اسب مسابقه‌ای",price:4000}
+];
+const HORSE_STABLE_MODEL_URL3D="https://cdn.mint.gg/owned-artifacts/6127436a6fc3007ec0b0ead1c21231b635442ade7ae5802c27de929b67217df0";
+let horseStableBounds3D=null,horseStableInteractionPoint3D=null,horseStableCollider3D=null,horseStableSpawn3D=null;
+let isNearHorseStable3D=false,isNearActiveHorse3D=false;
+let horseState3D={owned:[],active:[],riders:[]},horseRecords3D=new Map(),horseLoads3D=new Map();
+let horseMountedOwnerId3D=null,horseMountedSeat3D=null,horsePollTimer3D=null,horseSyncBusy3D=false;
+let lastHorsePositionWrite3D=0,lastHorseWrittenPosition3D=null;
+async function loadHorseStable3D(){
+ try{
+  await townBankLoadPromise3D;
+  const gltf=await gltfLoader.loadAsync(HORSE_STABLE_MODEL_URL3D),stable=gltf.scene;
+  stable.name="MM WORLD Horse Stable";stable.scale.setScalar(1);stable.position.set(0,0,0);stable.updateMatrixWorld(true);
+  const sourceBounds=new THREE.Box3().setFromObject(stable),sourceSize=sourceBounds.getSize(new THREE.Vector3()),bankBounds=townBankWorldBounds3D;
+  const targetWidth=bankBounds?bankBounds.getSize(new THREE.Vector3()).x*.92:12;
+  stable.scale.setScalar(targetWidth/Math.max(.001,sourceSize.x,sourceSize.z));stable.updateMatrixWorld(true);
+  let bounds=new THREE.Box3().setFromObject(stable);stable.position.y-=bounds.min.y;stable.updateMatrixWorld(true);bounds=new THREE.Box3().setFromObject(stable);
+  const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
+  if(bankBounds){const bankCenter=bankBounds.getCenter(new THREE.Vector3());stable.position.x+=bankBounds.min.x-size.x/2-7.5-center.x;stable.position.z+=bankCenter.z-center.z+1.5;}
+  else stable.position.set(-20,0,-34);
+  stable.updateMatrixWorld(true);bounds=new THREE.Box3().setFromObject(stable);
+  horseStableBounds3D=bounds.clone();
+  horseStableInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
+  horseStableCollider3D={minX:bounds.min.x+.22,maxX:bounds.max.x-.22,minZ:bounds.min.z+.22,maxZ:bounds.max.z-.22};
+  const centerFinal=bounds.getCenter(new THREE.Vector3());horseStableSpawn3D={x:centerFinal.x,z:bounds.max.z+3.5,heading:0};
+  stable.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});scene3D.add(stable);
+  console.info("MM WORLD horse stable loaded.");
+ }catch(error){console.error("MM WORLD horse stable failed to load:",error);}
+}
+loadHorseStable3D();
+function horseOwnedIds3D(){return new Set((horseState3D.owned||[]).map(h=>typeof h==="string"?h:h.horse_id).filter(Boolean));}
+function renderHorseShop3D(){
+ const list=$("horseShopItems");if(!list)return;
+ $("horseShopCoins").textContent=new Intl.NumberFormat("fa-IR").format(coins);list.replaceChildren();
+ const owned=horseOwnedIds3D(),active=(horseState3D.active||[]).find(h=>h.owner_user_id===userId);
+ for(const horse of HORSE_CATALOG3D){
+  const has=owned.has(horse.id),selected=active?.horse_id===horse.id;
+  const card=document.createElement("article");card.className="horse-card";
+  const name=document.createElement("strong");name.textContent=horse.name;
+  const detail=document.createElement("small");detail.textContent=has?(selected?"اسب فعال توست":"خریداری‌شده · مالکیت دائمی"):new Intl.NumberFormat("fa-IR").format(horse.price)+" سکه";
+  const button=document.createElement("button");button.type="button";button.dataset.horseId=horse.id;button.dataset.horseAction=!has?"buy":selected?"park":"select";button.className=!has?"primary":"";
+  button.textContent=!has?"خرید":selected?"پارک اسب":"انتخاب اسب";card.append(name,detail,button);list.append(card);
+ }
+}
+async function ensureHorseModel3D(ownerId,horseId){
+ const existing=horseRecords3D.get(ownerId);if(existing?.horseId===horseId)return existing;
+ if(horseLoads3D.has(ownerId))return horseLoads3D.get(ownerId);
+ const task=(async()=>{
+  const gltf=await gltfLoader.loadAsync(HORSE_ASSETS3D[horseId]),root=gltf.scene;
+  root.name="MM WORLD Horse "+horseId;root.updateMatrixWorld(true);
+  const bounds=new THREE.Box3().setFromObject(root),size=bounds.getSize(new THREE.Vector3()),height=horseId==="shetland"?1.05:1.55;
+  root.scale.setScalar(height/Math.max(.01,size.y));root.updateMatrixWorld(true);
+  const scaled=new THREE.Box3().setFromObject(root);root.position.y-=scaled.min.y;
+  root.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});
+  const mixer=new THREE.AnimationMixer(root),actions={};
+  for(const clip of gltf.animations||[]){const key=/idle/i.test(clip.name)?"idle":/gallop/i.test(clip.name)?"gallop":/trot/i.test(clip.name)?"trot":/walk/i.test(clip.name)?"walk":"other";actions[key]=mixer.clipAction(clip);}
+  const idle=actions.idle||Object.values(actions)[0];if(idle)idle.play();
+  const row=(horseState3D.active||[]).find(h=>h.owner_user_id===ownerId);
+  const rec={ownerId,horseId,root,mixer,actions,currentAction:idle,target:{x:Number(row?.x)||0,z:Number(row?.z)||0,heading:Number(row?.heading)||0},lastTarget:{x:Number(row?.x)||0,z:Number(row?.z)||0},terrainRecord:{terrainStepY3D:0,swimPhase3D:1},moving:false};
+  root.position.set(rec.target.x,0,rec.target.z);root.rotation.y=rec.target.heading;scene3D.add(root);horseRecords3D.set(ownerId,rec);return rec;
+ })().catch(error=>{console.warn("Horse model failed to load:",horseId,error);return null;}).finally(()=>horseLoads3D.delete(ownerId));
+ horseLoads3D.set(ownerId,task);return task;
+}
+function setHorseAnimation3D(rec,key){
+ const next=rec.actions[key]||rec.actions.idle||rec.currentAction;if(!next||next===rec.currentAction)return;
+ next.reset().play();if(rec.currentAction)rec.currentAction.crossFadeTo(next,.2,false);rec.currentAction=next;
+}
+async function refreshHorseState3D(){
+ if(!connected||!online||horseSyncBusy3D)return;horseSyncBusy3D=true;
+ try{
+  horseState3D=await online.loadHorses();
+  const rows=horseState3D.active||[],ids=new Set(rows.map(h=>h.owner_user_id));
+  await Promise.all(rows.map(h=>ensureHorseModel3D(h.owner_user_id,h.horse_id)));
+  for(const [id,rec] of horseRecords3D)if(!ids.has(id)){scene3D.remove(rec.root);rec.mixer.stopAllAction();horseRecords3D.delete(id);}
+  if(horseMountedOwnerId3D===userId&&!ids.has(userId)){horseMountedOwnerId3D=null;horseMountedSeat3D=null;}
+  renderHorseShop3D();
+ }catch(error){console.warn("Horse state refresh failed:",error);}
+ finally{horseSyncBusy3D=false;}
+}
+function updateHorses3D(dt,px,pz,selfRecord){
+ const rows=horseState3D.active||[],riders=horseState3D.riders||[];let nearest=Infinity;
+ for(const row of rows){
+  const rec=horseRecords3D.get(row.owner_user_id);if(!rec)continue;
+  if(row.owner_user_id===userId&&horseMountedOwnerId3D===userId&&horseMountedSeat3D==="driver"){
+   const x=(player.x-W/2)/8,z=(player.y-H/2)/8,heading=Number(player.avatarYaw)||lookYaw;
+   row.x=x;row.z=z;row.heading=heading;rec.root.position.x=x;rec.root.position.z=z;rec.root.rotation.y=heading;rec.moving=!!player.moving;
+   setHorseAnimation3D(rec,player.running?"gallop":player.moving?"walk":"idle");
+   const now=performance.now(),moved=!lastHorseWrittenPosition3D||Math.hypot(x-lastHorseWrittenPosition3D.x,z-lastHorseWrittenPosition3D.z)>.22||Math.abs(heading-lastHorseWrittenPosition3D.heading)>.12;
+   if(moved&&now-lastHorsePositionWrite3D>650){lastHorsePositionWrite3D=now;lastHorseWrittenPosition3D={x,z,heading};online?.updateActiveHorsePosition({x,z,heading}).catch(e=>console.warn("Horse position update rejected:",e));}
+  }else{
+   const x=Number(row.x)||0,z=Number(row.z)||0,heading=Number(row.heading)||0,blend=1-Math.exp(-8*Math.max(0,dt));
+   rec.moving=Math.hypot(x-rec.lastTarget.x,z-rec.lastTarget.z)>.035;
+   rec.root.position.x+=(x-rec.root.position.x)*blend;rec.root.position.z+=(z-rec.root.position.z)*blend;
+   const delta=Math.atan2(Math.sin(heading-rec.root.rotation.y),Math.cos(heading-rec.root.rotation.y));rec.root.rotation.y+=delta*blend;
+   setHorseAnimation3D(rec,rec.moving?"trot":"idle");rec.lastTarget={x,z};
+  }
+  rec.root.position.y=avatarTerrainY3D(rec.terrainRecord,rec.root.position.x,rec.root.position.z,dt);rec.mixer.update(dt);
+  nearest=Math.min(nearest,Math.hypot(px-rec.root.position.x,pz-rec.root.position.z));
+ }
+ isNearActiveHorse3D=nearest<=4.2;
+ for(const rider of riders){
+  const horse=horseRecords3D.get(rider.owner_user_id),avatar=avatarRecords.get(rider.rider_user_id);if(!horse||!avatar)continue;
+  const offset=new THREE.Vector3(0,0,rider.seat==="driver"?-.16:.34).applyAxisAngle(new THREE.Vector3(0,1,0),horse.root.rotation.y);
+  avatar.group.position.set(horse.root.position.x+offset.x,horse.root.position.y+(rider.seat==="driver"?1.08:1.02),horse.root.position.z+offset.z);avatar.group.rotation.y=horse.root.rotation.y;
+ }
+ if(horseMountedOwnerId3D&&selfRecord){
+  const horse=horseRecords3D.get(horseMountedOwnerId3D);
+  if(horse){const off=new THREE.Vector3(0,0,horseMountedSeat3D==="driver"?-.16:.34).applyAxisAngle(new THREE.Vector3(0,1,0),horse.root.rotation.y);
+   selfRecord.group.position.set(horse.root.position.x+off.x,horse.root.position.y+(horseMountedSeat3D==="driver"?1.08:1.02),horse.root.position.z+off.z);selfRecord.group.rotation.y=horse.root.rotation.y;}
+ }
+}
+async function openHorseShop3D(){if(!connected||!online){sayToast("ابتدا وارد بازی شو");return;}$("horseShop").classList.add("open");$("horseShop").setAttribute("aria-hidden","false");renderHorseShop3D();await refreshHorseState3D();}
+function closeHorseShop3D(){$("horseShop").classList.remove("open");$("horseShop").setAttribute("aria-hidden","true");}
+async function interactWithHorse3D(){
+ if(!connected||!online)return;
+ if(horseMountedOwnerId3D){
+  const rec=horseRecords3D.get(horseMountedOwnerId3D);if(rec){player.x=W/2+rec.root.position.x*8;player.y=H/2+rec.root.position.z*8;}
+  try{await online.leaveHorse();horseMountedOwnerId3D=null;horseMountedSeat3D=null;await refreshHorseState3D();sayToast("کنار اسب پیاده شدی");}catch(e){sayToast("پیاده‌شدن تأیید نشد");}return;
+ }
+ let best=null,d=Infinity;
+ for(const row of horseState3D.active||[]){const rec=horseRecords3D.get(row.owner_user_id);if(!rec)continue;const n=Math.hypot((player.x-W/2)/8-rec.root.position.x,(player.y-H/2)/8-rec.root.position.z);if(n<d){best=row;d=n;}}
+ if(!best||d>4.2){sayToast("اسب فعالی نزدیکت نیست");return;}
+ const seat=best.owner_user_id===userId?"driver":"passenger";
+ try{await online.claimHorseSeat(best.owner_user_id,seat);horseMountedOwnerId3D=best.owner_user_id;horseMountedSeat3D=seat;if(seat==="driver")lastHorseWrittenPosition3D=null;await refreshHorseState3D();sayToast(seat==="driver"?"سوار اسب شدی":"به‌عنوان مسافر سوار شدی");}
+ catch(e){sayToast("جایگاه اسب در دسترس نیست یا ظرفیت آن تکمیل شده است");}
+}
+async function handleWorldInteraction3D(){
+ if($("horseShop")?.classList.contains("open"))return;
+ if(isNearHorseStable3D){await openHorseShop3D();return;}
+ if(horseMountedOwnerId3D||isNearActiveHorse3D){await interactWithHorse3D();return;}
+ if(isNearGroceryShop3D){await openFoodShop();return;}
+ if(isNearTailorShop3D){openCharacterShop();return;}
+ if(isNearTownBank3D){openBankTransfer();return;}
+}
+$("horseShopClose").addEventListener("click",closeHorseShop3D);
+$("horseShop").addEventListener("click",e=>{if(e.target===$("horseShop"))closeHorseShop3D();});
+$("horseShopItems").addEventListener("click",async e=>{
+ const button=e.target.closest("button[data-horse-id]");if(!button||button.disabled||!connected||!online)return;
+ button.disabled=true;const id=button.dataset.horseId,action=button.dataset.horseAction;
+ try{
+  if(action==="buy"){const result=await online.buyHorse(id);coins=Math.max(0,Number(result.balance)||coins);horseState3D.owned=(result.owned_horses||[]).map(h=>({horse_id:h}));updateCoinDisplays();sayToast("اسب خریداری شد و مالکیت آن دائمی است");}
+  if(action==="select"){await online.setActiveHorse(id);const spawn=horseStableSpawn3D||{x:-18,z:-28,heading:0};await online.updateActiveHorsePosition(spawn);player.x=W/2+spawn.x*8;player.y=H/2+spawn.z*8;player.avatarYaw=spawn.heading||0;horseMountedOwnerId3D=userId;horseMountedSeat3D="driver";lastHorseWrittenPosition3D={x:spawn.x,z:spawn.z,heading:spawn.heading||0};lastHorsePositionWrite3D=performance.now();sayToast("اسب جلوی طویله ظاهر شد");}
+  if(action==="park"){await online.parkHorse();horseMountedOwnerId3D=null;horseMountedSeat3D=null;lastHorseWrittenPosition3D=null;sayToast("اسب پارک شد");}
+  await refreshHorseState3D();renderHorseShop3D();stats();
+ }catch(error){console.error("Horse shop action failed:",error);sayToast(/Not enough coins/i.test(String(error?.message||""))?"سکه کافی نداری":"درخواست اسب تأیید نشد");}
+ finally{button.disabled=false;}
+});
+
+
 /* MM WORLD SEAGULLS
    Herring gull by Polyfork. The model is loaded from Polyfork's public GLB CDN
    under its no-redistribution Polyfork licence; the asset itself is not copied into this repository. */
@@ -3683,11 +3860,7 @@ function closeBankTransfer(){
  $("bankTransfer").classList.remove("open");$("bankTransfer").setAttribute("aria-hidden","true");
  bankSelectedRecipient=null;
 }
-$("bankInteract").addEventListener("click",()=>{
- if(isNearGroceryShop3D){openFoodShop();return;}
- if(isNearTailorShop3D){openCharacterShop();return;}
- if(isNearTownBank3D)openBankTransfer();
-});
+$("bankInteract").addEventListener("click",()=>{handleWorldInteraction3D();});
 $("bankClose").addEventListener("click",closeBankTransfer);
 $("foodShopClose").addEventListener("click",closeFoodShop);
 $("foodShop").addEventListener("click",event=>{if(event.target===$("foodShop"))closeFoodShop();});
@@ -4379,11 +4552,13 @@ function drawWorld(dt=0){
   const groceryDz=Math.max(groceryShopInteractionPoint3D.minZ-pz,0,pz-groceryShopInteractionPoint3D.maxZ);
   isNearGroceryShop3D=Math.hypot(groceryDx,groceryDz)<=3.6;
  }else isNearGroceryShop3D=false;
+ if(horseStableInteractionPoint3D){const dx=Math.max(horseStableInteractionPoint3D.minX-px,0,px-horseStableInteractionPoint3D.maxX),dz=Math.max(horseStableInteractionPoint3D.minZ-pz,0,pz-horseStableInteractionPoint3D.maxZ);isNearHorseStable3D=Math.hypot(dx,dz)<=4.2;}else isNearHorseStable3D=false;
+ let nearestHorse=Infinity;for(const h of horseState3D.active||[]){const r=horseRecords3D.get(h.owner_user_id);if(r)nearestHorse=Math.min(nearestHorse,Math.hypot(px-r.root.position.x,pz-r.root.position.z));}isNearActiveHorse3D=nearestHorse<=4.2;
  const bankInteractButton=$("bankInteract");
- const interactionOverlayOpen=$("bankTransfer").classList.contains("open")||$("characterShop").classList.contains("open")||$("foodShop").classList.contains("open");
+ const interactionOverlayOpen=$("bankTransfer").classList.contains("open")||$("characterShop").classList.contains("open")||$("foodShop").classList.contains("open")||$("horseShop").classList.contains("open");
  if(bankInteractButton){
-  bankInteractButton.hidden=!(connected&&(isNearGroceryShop3D||isNearTailorShop3D||isNearTownBank3D)&&!interactionOverlayOpen);
-  bankInteractButton.setAttribute("aria-label",isNearGroceryShop3D?"تعامل با فروشگاه خوراکی":isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
+  bankInteractButton.hidden=!(connected&&(isNearGroceryShop3D||isNearTailorShop3D||isNearTownBank3D||isNearHorseStable3D||isNearActiveHorse3D||!!horseMountedOwnerId3D)&&!interactionOverlayOpen);
+  bankInteractButton.setAttribute("aria-label",isNearHorseStable3D?"تعامل با طویله":horseMountedOwnerId3D?"پیاده‌شدن از اسب":isNearActiveHorse3D?"سوارشدن به اسب":isNearGroceryShop3D?"تعامل با فروشگاه خوراکی":isNearTailorShop3D?"تعامل با فروشنده لباس":"تعامل با بانک");
  }
  const selfRecord=avatarRecords.get("self");
  if(selfRecord){const selfWaterDepth=-waterDepthAt3D(px,pz),selfSwimming=selfWaterDepth>.28;const jumpOffset=updateJump3D(selfRecord,dt);selfRecord.group.position.set(px,avatarTerrainY3D(selfRecord,px,pz,dt)+jumpOffset,pz);selfRecord.group.rotation.y=player.avatarYaw;setAvatarMoving(selfRecord,!!player.moving,!!player.running,selfSwimming);selfRecord.isMoving=!!player.moving;selfRecord.isSwimming3D=selfSwimming;selfRecord.mixer?.update(dt);const selfHitActive=performance.now()<(selfRecord.hitFlashUntil||0);for(const item of selfRecord.hitMaterials||[]){if(item.material.emissive){item.material.emissive.set(selfHitActive?0xff1010:item.base);item.material.emissiveIntensity=selfHitActive?1.35:item.intensity;}}}
@@ -4396,7 +4571,7 @@ function drawWorld(dt=0){
  // Clip the player-to-camera line against bank and tailor-shop invisible walls.
  let cameraX=desiredCameraX,cameraZ=desiredCameraZ,firstBankWallHit=1;
  const rayX=desiredCameraX-px,rayZ=desiredCameraZ-pz,rayLength=Math.hypot(rayX,rayZ),cameraClearance=.62;
- if(rayLength>.001)for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D,groceryShopMeshColliders3D)){
+ if(rayLength>.001)for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D,groceryShopMeshColliders3D,horseStableCollider3D?[horseStableCollider3D]:[])){
   const minX=part.minX-cameraClearance,maxX=part.maxX+cameraClearance,minZ=part.minZ-cameraClearance,maxZ=part.maxZ+cameraClearance;let enter=0,exit=1;
   for(const [origin,direction,min,max] of [[px,rayX,minX,maxX],[pz,rayZ,minZ,maxZ]]){
    if(Math.abs(direction)<1e-8){if(origin<min||origin>max){enter=2;break;}}
@@ -4457,6 +4632,11 @@ function blocked(x,y){
 }
 let smoothForward=0,smoothStrafe=0;
 function move(dt){
+ if(horseMountedOwnerId3D&&horseMountedSeat3D==="passenger"){
+  const h=horseState3D.active?.find(row=>row.owner_user_id===horseMountedOwnerId3D);
+  if(h){player.x=W/2+(Number(h.x)||0)*8;player.y=H/2+(Number(h.z)||0)*8;}
+  player.moving=false;player.running=false;smoothForward=0;smoothStrafe=0;return;
+ }
  if(lookPointer!==null){smoothForward=0;smoothStrafe=0;player.moving=false;player.running=false;return;}
  let targetForward=clamp((keys.up?1:0)-(keys.down?1:0)-joyAxisY,-1,1);
  let targetStrafe=clamp((keys.right?1:0)-(keys.left?1:0)+joyAxisX,-1,1);
@@ -4501,7 +4681,7 @@ function move(dt){
   };
   // Each collider follows an individual visible bank mesh; no full-building box.
   // Tree trunks are solid obstacles; the crown remains visual only.
-  for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D,groceryShopMeshColliders3D,forestTreeColliders3D)){
+  for(const part of townBankMeshColliders3D.concat(tailorShopMeshColliders3D,groceryShopMeshColliders3D,horseStableCollider3D?[horseStableCollider3D]:[],forestTreeColliders3D)){
    const nextInside=overlaps(worldX,worldZ,part);
    if(!nextInside)continue;
    const currentInside=overlaps(currentWorldX,currentWorldZ,part);
@@ -4543,7 +4723,8 @@ function move(dt){
 
 function nearest(){const candidates=[{...npc,type:"npc"},...herbsSpots.filter(h=>!h.taken).map(h=>({...h,type:"herb"}))];let best=null,d=65;for(const o of candidates){let n=Math.hypot(player.x-o.x,player.y-o.y);if(n<d){d=n;best=o;}}return best;}
 async function interact(){
- if($("bankTransfer")?.classList.contains("open"))return;
+ if($("bankTransfer")?.classList.contains("open")||$("horseShop")?.classList.contains("open"))return;
+ if(isNearHorseStable3D||isNearActiveHorse3D||horseMountedOwnerId3D){await handleWorldInteraction3D();return;}
  if(isNearTownBank3D){openBankTransfer();return;}
  const o=nearest();if(!o){sayToast("چیزی در نزدیکی تو نیست");return;}
  if(!connected||!online){sayToast("ابتدا وارد دنیای آنلاین شو");return;}
@@ -4609,6 +4790,7 @@ async function connect(){
  try{
   online=online||createRipOnline();
   const auth=await online.connect();if(attemptId!==connectionAttempt)return;userId=auth.userId;if(Math.abs(auth.offsetMs)>120000)showClockWarning();setLoadingProgress(34,"اتصال برقرار شد؛ در حال دریافت اطلاعات بازیکن...");
+  try{await online.endHorseSession();}catch(e){console.warn("Horse session cleanup was not confirmed:",e);}
   const requiredStartup=async(label,task,timeoutMs=20000)=>{
    let timer=null;
    try{
@@ -4689,7 +4871,7 @@ async function connect(){
    if(row.user_id&&row.user_id!==userId&&remotePresenceIds.has(row.user_id))applyRemotePlayer(row);
   }
   clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;stage="finish";
-  connected=true;for(const p of Object.values(players))if(p?.userId)ensureAvatar(p.userId,p.skin).catch(console.error);refreshSurvival(true);refreshFoodInventory();renderFoodInventory();if(walletPollTimer)clearInterval(walletPollTimer);walletPollTimer=setInterval(async()=>{if(!connected||!online||walletPollBusy)return;walletPollBusy=true;try{const wallet=await online.loadEconomy();applyEconomy(wallet);}catch(error){console.warn("Wallet refresh failed:",error);}finally{walletPollBusy=false;}},8000);setLoadingProgress(90,"دنیای بازی آماده شد...");
+  connected=true;for(const p of Object.values(players))if(p?.userId)ensureAvatar(p.userId,p.skin).catch(console.error);refreshSurvival(true);refreshFoodInventory();renderFoodInventory();if(horsePollTimer3D)clearInterval(horsePollTimer3D);refreshHorseState3D();horsePollTimer3D=setInterval(()=>refreshHorseState3D(),1800);if(walletPollTimer)clearInterval(walletPollTimer);walletPollTimer=setInterval(async()=>{if(!connected||!online||walletPollBusy)return;walletPollBusy=true;try{const wallet=await online.loadEconomy();applyEconomy(wallet);}catch(error){console.warn("Wallet refresh failed:",error);}finally{walletPollBusy=false;}},8000);setLoadingProgress(90,"دنیای بازی آماده شد...");
   document.body.classList.remove("exit-to-page");
   const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
   document.body.classList.add("playing");
@@ -5207,7 +5389,7 @@ async function enterImmersive(){const root=document.documentElement;if(!document
 $("full").addEventListener("click",()=>{if(!document.fullscreenElement)enterImmersive();});
 window.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["arrowup","arrowdown","arrowleft","arrowright"," "].includes(k))e.preventDefault();if(k==="w"||k==="arrowup")keys.up=true;if(k==="s"||k==="arrowdown")keys.down=true;if(k==="a"||k==="arrowleft")keys.left=true;if(k==="d"||k==="arrowright")keys.right=true;if(k==="e")interact();if(k===" ")jump3D();});
 window.addEventListener("keyup",e=>{const k=e.key.toLowerCase();if(k==="w"||k==="arrowup")keys.up=false;if(k==="s"||k==="arrowdown")keys.down=false;if(k==="a"||k==="arrowleft")keys.left=false;if(k==="d"||k==="arrowright")keys.right=false;});
-window.addEventListener("blur",()=>{Object.keys(keys).forEach(k=>keys[k]=false);resetJoy();});window.addEventListener("pagehide",()=>{if(online)online.leave().catch(()=>{});});
+window.addEventListener("blur",()=>{Object.keys(keys).forEach(k=>keys[k]=false);resetJoy();});window.addEventListener("pagehide",()=>{if(horsePollTimer3D)clearInterval(horsePollTimer3D);if(online)online.leave().catch(()=>{});});
 function frame(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;if(connected){refreshSurvival();const remoteNow=performance.now();if(remoteNow-lastRemoteRefresh>=5000&&!remoteRefreshInFlight){lastRemoteRefresh=remoteNow;remoteRefreshInFlight=true;online.loadRoomPlayers(ROOM).then(rows=>{const activeIds=new Set();for(const row of rows){if(!row.user_id||row.user_id===userId)continue;activeIds.add(row.user_id);applyRemotePlayer(row);}stats();}).catch(error=>console.warn("Room player refresh failed:",error)).finally(()=>{remoteRefreshInFlight=false;});}if(remoteNow-lastRemoteCleanup>=3000){lastRemoteCleanup=remoteNow;for(const [id,p] of Object.entries(players)){if(!p.lastActivityAtMono||remoteNow-p.lastActivityAtMono>20000)removeRemotePlayer(id);}}const yawDelta=Math.atan2(Math.sin(lookYawTarget-lookYaw),Math.cos(lookYawTarget-lookYaw));lookYaw+=yawDelta*(1-Math.exp(-7*dt));move(dt);updateCombatTargetButton();camera.x=clamp(player.x-480,0,W-960);camera.y=clamp(player.y-270,0,H-540);if(t-lastSend>80){lastSend=t;online.publishMove({x:player.x,y:player.y,facing:player.face,displayName:player.name,skin:player.skin,level:player.level,experience:player.xp}).then(result=>{if(result?.accepted===false&&result.position){player.x=clamp(Number(result.position.x),36,W-36);player.y=clamp(Number(result.position.y),36,H-36);}}).catch(console.error);}if(t-lastSave>10000){lastSave=t;online.saveCharacter({displayName:player.name,characterId:player.skin,roomId:ROOM,x:player.x,y:player.y,facing:player.face,level:player.level,experience:player.xp}).then(saved=>{if(saved?.display_name&&saved.display_name!==player.name){player.name=saved.display_name;$("playerName").value=player.name;persist();}}).catch(console.error);}try{drawWorld(dt);}catch(renderError){console.error("MM WORLD frame update failed; keeping 3D scene render alive:",renderError);try{renderer3D.render(scene3D,camera3D);mmWrite3DDiagnostic("render exception: "+String(renderError));}catch(webglError){console.error("MM WORLD WebGL render failed:",webglError);}}}else{ctx.clearRect(0,0,canvas.width,canvas.height);try{drawWorld(dt);}catch(renderError){console.error("MM WORLD offline scene render failed:",renderError);try{renderer3D.render(scene3D,camera3D);}catch(webglError){console.error("MM WORLD offline WebGL render failed:",webglError);}}}requestAnimationFrame(frame);}
 function getFriendlyConnectionError(error){
  return "خطا در برقراری ارتباط";
@@ -5219,7 +5401,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=621",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=622",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
