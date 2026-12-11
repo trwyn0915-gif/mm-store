@@ -2545,20 +2545,7 @@ for(let i=0;i<centralRoadAngles3D.length;i++){
  makeDirtRoadRibbon3D(curve,12.8,"MM World central road shoulder "+(i+1),220,true);
  makeDirtRoadRibbon3D(curve,8.8,"MM World central connecting road "+(i+1),220,false);
 }
-// Seamless three-arm T-junction fill. The polygon follows the three road
- // approaches only; it has no circular center disk and no square corners.
- const junctionShape3D=new THREE.Shape();
- const junctionShapePoints3D=[[-7.5,4.65],[7.5,4.65],[7.5,-4.65],[4.65,-4.65],[4.65,-7.5],[-4.65,-7.5],[-4.65,-4.65],[-7.5,-4.65]];
- junctionShape3D.moveTo(junctionShapePoints3D[0][0],junctionShapePoints3D[0][1]);
- for(let i=1;i<junctionShapePoints3D.length;i++)junctionShape3D.lineTo(junctionShapePoints3D[i][0],junctionShapePoints3D[i][1]);
- junctionShape3D.closePath();
- const junctionGeometry3D=new THREE.ShapeGeometry(junctionShape3D);
- const junctionJoin3D=new THREE.Mesh(junctionGeometry3D,dirtRoadSurfaceMaterial3D);
- junctionJoin3D.name="MM World three-way road seam join";
- junctionJoin3D.rotation.x=-Math.PI/2;
- junctionJoin3D.position.set(0,beachSurfaceYAt3D(0,0)+.018,0);
- junctionJoin3D.renderOrder=3;
- scene3D.add(junctionJoin3D);
+// Removed the separate junction fill mesh at the user's request.
 // The separate road that ran directly in front of the house is intentionally removed.
 
 
@@ -5418,7 +5405,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=631",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=632",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
