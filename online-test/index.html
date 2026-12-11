@@ -2548,7 +2548,7 @@ for(let i=0;i<centralRoadAngles3D.length;i++){
 // Seamless three-arm T-junction fill. The polygon follows the three road
  // approaches only; it has no circular center disk and no square corners.
  const junctionShape3D=new THREE.Shape();
- const junctionShapePoints3D=[[-6.8,-4.5],[-4.5,-4.5],[-4.5,-6.8],[4.5,-6.8],[4.5,-4.5],[6.8,-4.5],[6.8,4.5],[-6.8,4.5]];
+ const junctionShapePoints3D=[[-7.5,-4.65],[7.5,-4.65],[7.5,4.65],[4.65,4.65],[4.65,7.5],[-4.65,7.5],[-4.65,4.65],[-7.5,4.65]];
  junctionShape3D.moveTo(junctionShapePoints3D[0][0],junctionShapePoints3D[0][1]);
  for(let i=1;i<junctionShapePoints3D.length;i++)junctionShape3D.lineTo(junctionShapePoints3D[i][0],junctionShapePoints3D[i][1]);
  junctionShape3D.closePath();
@@ -2894,7 +2894,7 @@ async function loadTailorShop3D(){
   bounds=new THREE.Box3().setFromObject(shop);
   const center=bounds.getCenter(new THREE.Vector3());
   // Place the tailor beside the western branch, with its entrance facing the road.
-  bounds=placeBuildingBesideCentralRoad3D(shop,2,.62,-1,.75,Math.PI);
+  bounds=placeBuildingBesideCentralRoad3D(shop,2,.62,-1,.75);
   const finalCenter=bounds.getCenter(new THREE.Vector3());
   tailorShopWorldBounds3D=bounds.clone();
   // Solid invisible footprint collider: prevents walking through or inside any part of the shop.
@@ -2939,7 +2939,7 @@ async function loadGroceryShop3D(){
   const sourceSize=sourceBounds.getSize(new THREE.Vector3());
   const tailorBounds=tailorShopWorldBounds3D;
   const tailorSize=tailorBounds.getSize(new THREE.Vector3());
-  const targetShopWidth=tailorSize.x*.96;
+  const targetShopWidth=tailorSize.x*.68;
   const sourceFootprintWidth=Math.max(sourceSize.x,sourceSize.z);
   shop.scale.setScalar(targetShopWidth/Math.max(.001,sourceFootprintWidth));
   shop.updateMatrixWorld(true);
@@ -5418,7 +5418,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=629",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=630",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
