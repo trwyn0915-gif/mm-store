@@ -472,6 +472,63 @@ export function createRipOnline() {
     return data;
   }
 
+  async function loadHorses() {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const [ownedResult, activeResult, ridersResult] = await Promise.all([
+      supabase.from("mm_owned_horses").select("horse_id,purchased_at").eq("user_id", currentUser.id),
+      supabase.from("mm_active_horses").select("owner_user_id,horse_id,x,z,heading,updated_at"),
+      supabase.from("mm_horse_riders").select("rider_user_id,owner_user_id,seat")
+    ]);
+    for (const result of [ownedResult, activeResult, ridersResult]) if (result.error) throw result.error;
+    return { owned: ownedResult.data || [], active: activeResult.data || [], riders: ridersResult.data || [] };
+  }
+
+  async function buyHorse(horseId) {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const { data, error } = await supabase.rpc("mm_buy_horse", { p_horse_id: String(horseId) });
+    if (error) throw error;
+    return data;
+  }
+
+  async function setActiveHorse(horseId) {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const { data, error } = await supabase.rpc("mm_set_active_horse", { p_horse_id: String(horseId) });
+    if (error) throw error;
+    return data;
+  }
+
+  async function parkHorse() {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const { data, error } = await supabase.rpc("mm_park_horse");
+    if (error) throw error;
+    return data;
+  }
+
+  async function claimHorseSeat(ownerUserId, seat) {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const { data, error } = await supabase.rpc("mm_claim_horse_seat", {
+      p_owner_user_id: String(ownerUserId), p_seat: String(seat)
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async function leaveHorse() {
+    if (!currentUser) return null;
+    const { data, error } = await supabase.rpc("mm_leave_horse");
+    if (error) throw error;
+    return data;
+  }
+
+  async function updateActiveHorsePosition(position) {
+    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    const { data, error } = await supabase.rpc("mm_update_active_horse_position", {
+      p_x: Number(position.x), p_z: Number(position.z), p_heading: Number(position.heading)
+    });
+    if (error) throw error;
+    return data;
+  }
+
   async function saveCharacter(character) {
     if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
     const { data, error } = await supabase.rpc("mm_save_player", {
@@ -745,6 +802,7 @@ export function createRipOnline() {
   }
 
   async function leave() {
+    try { await leaveHorse(); } catch (error) { console.warn("Horse session cleanup was not confirmed:", error); }
     const channelToRemove = channel;
     channel = null;
     if (channelToRemove) await supabase.removeChannel(channelToRemove);
@@ -758,5 +816,5 @@ export function createRipOnline() {
 
   async function getActiveAuthMethod() { const { data, error } = await getSessionAfterRestore(); if (error) throw error; const user = data.session?.user; if (!user) return null; const hasGoogleIdentity = user.is_anonymous !== true && (user.app_metadata?.provider === "google" || user.identities?.some(identity => identity.provider === "google")); return hasGoogleIdentity ? "google" : "guest"; }
 
-  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await getSessionAfterRestore(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadSurvival, eatFood, loadMusicUnlocks, buyMusicTrack, loadFoodInventory, buyFood, consumeFood, attackPlayer, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
+  return { ensureGoogleSignIn, ensureGuestSignIn, hasActiveSession: async () => { const { data, error } = await getSessionAfterRestore(); if (error) throw error; return Boolean(data.session?.user); }, getActiveAuthMethod, connect, getClockStatus, getServerNowMs: () => Date.now() + serverClockOffsetMs, loadCharacter, loadPlayerId, loadEconomy, loadSurvival, eatFood, loadMusicUnlocks, buyMusicTrack, loadFoodInventory, buyFood, consumeFood, attackPlayer, loadTransferRecipients, findTransferRecipient, transferCoins, loadTransferHistory, loadHomeEconomy, buyCharacter, confirmPlayerName, equipCharacter, loadHorses, buyHorse, setActiveHorse, parkHorse, claimHorseSeat, leaveHorse, updateActiveHorsePosition, loadRoomPlayers, saveCharacter, updatePosition, startQuest, collectHerb, completeQuest, joinRoom, publishMove, setTyping, sendChat, loadRecentChat, leave };
 }
