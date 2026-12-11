@@ -2157,7 +2157,7 @@ body.playing #jumpButton{
 (()=>{let waitTimer=null,moduleError=null;const status=document.getElementById("status");const reset=()=>{if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=null;const button=document.getElementById("orientationGateStart");if(button){button.disabled=false;button.dataset.loading="false";button.setAttribute("aria-label","شروع بازی");}};const fail=(message,error)=>{moduleError=error||new Error(message);if(window.__mmStartRequested){window.__mmStartRequested=false;reset();}if(status)status.textContent=message;console.error("MM World module startup failed:",error||message);};window.__mmHandleStartTap=button=>{const launch=()=>{if(typeof window.__mmStartGame!=="function")return false;try{const result=window.__mmStartGame();if(result&&typeof result.catch==="function")result.catch(error=>{console.error("MM World start action failed:",error);reset();if(status)status.textContent="شروع بازی انجام نشد؛ دوباره تلاش کن.";});return true;}catch(error){console.error("MM World start action failed:",error);reset();if(status)status.textContent="شروع بازی انجام نشد؛ دوباره تلاش کن.";return true;}};if(launch())return;if(moduleError){if(status)status.textContent="فایل‌های بازی بارگذاری نشدند؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.";return;}window.__mmStartRequested=true;if(button){button.disabled=false;button.dataset.loading="true";button.setAttribute("aria-label","در حال آماده‌سازی بازی");}if(waitTimer!==null)clearTimeout(waitTimer);waitTimer=setTimeout(()=>{if(window.__mmStartRequested)fail("بارگذاری موتور بازی بیش از حد طول کشید؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.");},20000);};window.addEventListener("mm-world-start-ready",()=>{if(window.__mmStartRequested&&typeof window.__mmStartGame==="function"){window.__mmStartRequested=false;reset();window.__mmHandleStartTap(document.getElementById("orientationGateStart"));}});window.addEventListener("error",event=>{if(event.target&&event.target!==window){if(event.target.tagName==="SCRIPT"&&event.target.type==="module")fail("بارگذاری کد اصلی بازی ناموفق بود؛ اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);return;}fail("خطا در بارگذاری فایل‌های بازی؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.error||event.message);});window.addEventListener("unhandledrejection",event=>{if(window.__mmStartRequested)fail("بارگذاری فایل‌های بازی یا سرویس ورود ناموفق بود؛ اتصال اینترنت را بررسی و صفحه را تازه‌سازی کن.",event.reason);});})();
 </script>
 <script type="module">
-import { createRipOnline } from "../online/multiplayer.js?v=77";
+import { createRipOnline } from "../online/multiplayer.js?v=78";
 import { clearPreviousChatBubbles } from "../online/chat-bubble.js?v=1";
 import { SUPABASE_URL } from "../online/config.js";
 import { CHARACTER_SURVIVAL_STATS, normalizeSurvivalState } from "../online/survival-config.js?v=2";
@@ -2545,14 +2545,27 @@ for(let i=0;i<centralRoadAngles3D.length;i++){
  makeDirtRoadRibbon3D(curve,12.8,"MM World central road shoulder "+(i+1),220,true);
  makeDirtRoadRibbon3D(curve,8.8,"MM World central connecting road "+(i+1),220,false);
 }
-// The central road branches meet directly. Do not overlay a circular patch here:
- // it creates the visible disk artifact at the three-way junction.
- // Fill only the tiny T-junction seam with the same dirt surface material.
- // This compact square overlap sits beneath the three road ribbons; it is not a circular plaza.
- const junctionJoin3D=new THREE.Mesh(new THREE.PlaneGeometry(9.25,9.25),dirtRoadSurfaceMaterial3D);
+// Seamless three-arm T-junction fill. The polygon follows the three road
+ // approaches only; it has no circular center disk and no square corners.
+ const junctionShape3D=new THREE.Shape();
+ junctionShape3D.moveTo(-4.9,7.8);
+ junctionShape3D.lineTo(4.9,7.8);
+ junctionShape3D.lineTo(4.9,4.9);
+ junctionShape3D.lineTo(7.8,4.9);
+ junctionShape3D.lineTo(7.8,-4.9);
+ junctionShape3D.lineTo(4.9,-4.9);
+ junctionShape3D.lineTo(4.9,-7.8);
+ junctionShape3D.lineTo(-4.9,-7.8);
+ junctionShape3D.lineTo(-4.9,-4.9);
+ junctionShape3D.lineTo(-7.8,-4.9);
+ junctionShape3D.lineTo(-7.8,4.9);
+ junctionShape3D.lineTo(-4.9,4.9);
+ junctionShape3D.closePath();
+ const junctionGeometry3D=new THREE.ShapeGeometry(junctionShape3D);
+ const junctionJoin3D=new THREE.Mesh(junctionGeometry3D,dirtRoadSurfaceMaterial3D);
  junctionJoin3D.name="MM World three-way road seam join";
  junctionJoin3D.rotation.x=-Math.PI/2;
- junctionJoin3D.position.set(0,beachSurfaceYAt3D(0,0)+.012,0);
+ junctionJoin3D.position.set(0,beachSurfaceYAt3D(0,0)+.018,0);
  junctionJoin3D.renderOrder=3;
  scene3D.add(junctionJoin3D);
 // The separate road that ran directly in front of the house is intentionally removed.
@@ -2769,14 +2782,14 @@ const treeSpots3D=[...groveSpots3D,...transitionTreeSpots3D,...meadowTreeSpots3D
 }
 
 // Place a building beside a measured road segment, with its +Z entrance facing the road.
-function placeBuildingBesideCentralRoad3D(model,roadIndex,t,sideSign=1,clearance=3.2){
+function placeBuildingBesideCentralRoad3D(model,roadIndex,t,sideSign=1,clearance=1.0,facingOffset=0){
  const road=centralDirtRoadCurves3D[roadIndex];
  if(!road)throw new Error("Central road placement curve is unavailable.");
  const roadPoint=road.getPointAt(t);
  const tangent=road.getTangentAt(t).normalize();
  const outward=new THREE.Vector3(-tangent.z,0,tangent.x).normalize().multiplyScalar(sideSign);
  const entrance=outward.clone().negate();
- model.rotation.y=Math.atan2(entrance.x,entrance.z);
+ model.rotation.y=Math.atan2(entrance.x,entrance.z)+facingOffset;
  model.updateMatrixWorld(true);
  const bounds=new THREE.Box3().setFromObject(model);
  const size=bounds.getSize(new THREE.Vector3());
@@ -2808,7 +2821,7 @@ async function loadTownBank3D(){
   bank.rotation.y=0;
   bank.updateMatrixWorld(true);
   // Put the bank beside the eastern branch instead of on empty grass.
-  placeBuildingBesideCentralRoad3D(bank,0,.52,1,3.8);
+  placeBuildingBesideCentralRoad3D(bank,0,.62,1,.75);
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
   // Bounds are calculated after final placement so every collider follows the model.
   townBankWorldBounds3D=bankBounds3D.clone();
@@ -2890,7 +2903,7 @@ async function loadTailorShop3D(){
   bounds=new THREE.Box3().setFromObject(shop);
   const center=bounds.getCenter(new THREE.Vector3());
   // Place the tailor beside the western branch, with its entrance facing the road.
-  bounds=placeBuildingBesideCentralRoad3D(shop,2,.52,-1,3.8);
+  bounds=placeBuildingBesideCentralRoad3D(shop,2,.62,-1,.75,Math.PI);
   const finalCenter=bounds.getCenter(new THREE.Vector3());
   tailorShopWorldBounds3D=bounds.clone();
   // Solid invisible footprint collider: prevents walking through or inside any part of the shop.
@@ -2946,7 +2959,7 @@ async function loadGroceryShop3D(){
   const center=bounds.getCenter(new THREE.Vector3());
   // Place the grocery on the east side of the northern branch, not in the roadway.
   // Its +Z entrance is rotated west toward the road by the placement helper.
-  bounds=placeBuildingBesideCentralRoad3D(shop,1,.52,-1,4.2);
+  bounds=placeBuildingBesideCentralRoad3D(shop,1,.66,-1,.75);
   groceryShopWorldBounds3D=bounds.clone();
   const inset=.18;
   groceryShopMeshColliders3D=[{
@@ -5414,7 +5427,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=626",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=627",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
