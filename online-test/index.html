@@ -2042,7 +2042,7 @@ body.playing #jumpButton{
    </div>
   </section>
  </div>
- <div id="loadingScreen" role="status" aria-live="polite" aria-label="در حال بارگذاری بازی"><div class="loading-ui"><img class="loading-logo" src="https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/c5bc433d-5b35-4211-a9b1-7acb00254a4d.png" alt="MM WORLD"><div class="loading-track"><div id="loadingFill" class="loading-fill"></div><span id="loadingPercent" class="loading-percent">۳٪</span></div><section id="loadingErrorPanel" class="loading-error-panel" role="alert" aria-live="assertive" hidden><strong>خطا در برقراری ارتباط</strong><button id="loadingRetryButton" type="button" class="loading-retry-button" onclick="if(typeof window.__mmRetryConnection==='function')window.__mmRetryConnection();else location.reload()">تلاش مجدد</button></section></div></div>
+ <div id="loadingScreen" role="status" aria-live="polite" aria-label="در حال بارگذاری بازی"><div class="loading-ui"><img class="loading-logo" src="https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/c5bc433d-5b35-4211-a9b1-7acb00254a4d.png" alt="MM WORLD"><div class="loading-track"><div id="loadingFill" class="loading-fill"></div><span id="loadingPercent" class="loading-percent">۳٪</span></div><section id="loadingErrorPanel" class="loading-error-panel" role="alert" aria-live="assertive" hidden><strong>خطا در برقراری ارتباط</strong><button id="loadingRetryButton" type="button" class="loading-retry-button">تلاش مجدد</button></section></div></div>
  <div id="playerNameSetup" role="dialog" aria-modal="true" aria-labelledby="playerNameSetupTitle" aria-describedby="playerNameSetupSubtitle">
   <section class="player-name-card">
    <button id="playerNameExit" type="button" aria-label="خروج از بازی">
@@ -5161,35 +5161,39 @@ window.dispatchEvent(new Event("mm-world-start-ready"));
 $("chooseGoogle").addEventListener("click",()=>beginWithAuth("google"));
 $("chooseGuest").addEventListener("click",()=>beginWithAuth("guest"));
 $("cancelAuthChoice").addEventListener("click",()=>$("authChoice").classList.remove("open"));
+let retryInProgress=false;
 async function retryConnection(){
- 
+ if(retryInProgress)return;
+ retryInProgress=true;
+ const retryButton=$("loadingRetryButton");
+ if(retryButton)retryButton.disabled=true;
  try{
   online=online||createRipOnline();
   const method=getDeviceAuthChoice()||await online.getActiveAuthMethod()||"guest";
   const authState=method==="google"?await online.ensureGoogleSignIn():await online.ensureGuestSignIn();
   if(authState?.redirecting)return;
   saveDeviceAuthChoice(method);
+  connectionAttempt++;clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
+  const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
+  $("connectionError").textContent="";$("connectionError").classList.remove("visible");clearLoadingError();
+  exitFlowActive=true;exitApproved=false;installExitGuard();startBackgroundMusic();
+  try{
+   const root=document.documentElement;
+   if(!document.fullscreenElement&&root.requestFullscreen)await root.requestFullscreen();
+  }catch(e){console.info("Fullscreen unavailable during retry:",e);}
+  try{
+   if(screen.orientation?.lock)await screen.orientation.lock("landscape");
+  }catch(e){console.info("Landscape lock unavailable during retry; the rotated layout remains active:",e);}
+  await waitForStableViewport();
+  showLoading();setLoadingProgress(8,"در حال اتصال دوباره به بازی...");
+  await connect();
  }catch(error){
-  console.warn("Google sign-in retry failed:",error);
-  showLoadingError("ورود با گوگل انجام نشد؛ دوباره تلاش کن");
-  return;
+  console.warn("Online retry failed:",error);
+  showLoadingError("ورود دوباره ناموفق بود؛ اتصال اینترنت یا نشست ورود را بررسی کن");
+ }finally{
+  retryInProgress=false;
+  if(retryButton&&!$("loadingErrorPanel").hidden)retryButton.disabled=false;
  }
- connectionAttempt++;clearTimeout(connectionWatchdogTimer);connectionWatchdogTimer=null;clearInterval(startupNetworkMonitor);startupNetworkMonitor=null;
- const prompt=$("rotatePrompt");prompt.hidden=true;prompt.classList.add("hidden");
- $("connectionError").textContent="";$("connectionError").classList.remove("visible");clearLoadingError();
- $("loadingRetryButton").disabled=true;
- exitFlowActive=true;exitApproved=false;installExitGuard();startBackgroundMusic();
- // Re-request fullscreen and landscape orientation from the retry button's user gesture.
- try{
-  const root=document.documentElement;
-  if(!document.fullscreenElement&&root.requestFullscreen)await root.requestFullscreen();
- }catch(e){console.info("Fullscreen unavailable during retry:",e);}
- try{
-  if(screen.orientation?.lock)await screen.orientation.lock("landscape");
- }catch(e){console.info("Landscape lock unavailable during retry; the rotated layout remains active:",e);}
- await waitForStableViewport();
- showLoading();setLoadingProgress(8,"در حال اتصال دوباره به بازی...");
- connect();
 }
 window.__mmRetryConnection=retryConnection;
 // The home screen is orientationGate (not rotatePrompt). Probe Supabase itself,
@@ -5401,7 +5405,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=622",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=623",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
