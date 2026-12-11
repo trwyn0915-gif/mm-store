@@ -2545,11 +2545,8 @@ for(let i=0;i<centralRoadAngles3D.length;i++){
  makeDirtRoadRibbon3D(curve,12.8,"MM World central road shoulder "+(i+1),220,true);
  makeDirtRoadRibbon3D(curve,8.8,"MM World central connecting road "+(i+1),220,false);
 }
-const centralRoadHub3D=new THREE.Mesh(new THREE.CircleGeometry(10.5,48),dirtRoadSurfaceMaterial3D);
-centralRoadHub3D.geometry.rotateX(-Math.PI/2);
-centralRoadHub3D.position.set(0,beachSurfaceYAt3D(0,0)+.02,0);
-centralRoadHub3D.name="MM World central road hub";
-centralRoadHub3D.receiveShadow=true;centralRoadHub3D.renderOrder=3;scene3D.add(centralRoadHub3D);
+// The central road branches meet directly. Do not overlay a circular patch here:
+ // it creates the visible disk artifact at the three-way junction.
 // The separate road that ran directly in front of the house is intentionally removed.
 
 
@@ -2867,15 +2864,11 @@ async function loadTailorShop3D(){
   shop.position.y-=bounds.min.y+1.5;
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
-  const shopSize=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
-  if(bankBounds){
-   const bankCenter=bankBounds.getCenter(new THREE.Vector3());
-   const bankShopGap=0.08; // 8 cm visual seam: effectively attached, without z-fighting.
-   const desiredCenterX=bankBounds.max.x+shopSize.x/2+bankShopGap;
-   shop.position.x+=desiredCenterX-center.x;
-   shop.position.z+=bankCenter.z-center.z-1.65; // Move the tailor shop 35 cm forward from its previous position.
-  }
+  // Place the tailor shop independently beside the western road branch.
+  // Its +Z entrance faces the road; the building is no longer attached to the bank.
+  shop.position.x+=-95-center.x;
+  shop.position.z+=18-center.z;
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
   const finalCenter=bounds.getCenter(new THREE.Vector3());
@@ -2916,7 +2909,7 @@ async function loadGroceryShop3D(){
   shop.name="MM WORLD Medieval General Grocery Shop";
   shop.scale.setScalar(1);
   shop.position.set(0,0,0);
-  shop.rotation.y=0;
+  shop.rotation.y=-Math.PI/2;
   shop.updateMatrixWorld(true);
   const sourceBounds=new THREE.Box3().setFromObject(shop);
   const sourceSize=sourceBounds.getSize(new THREE.Vector3());
@@ -2930,12 +2923,10 @@ async function loadGroceryShop3D(){
   shop.position.y-=bounds.min.y+1.5;
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
-  const shopSize=bounds.getSize(new THREE.Vector3());
   const center=bounds.getCenter(new THREE.Vector3());
-  const tailorCenter=tailorBounds.getCenter(new THREE.Vector3());
-  const desiredCenterX=tailorBounds.max.x+shopSize.x/2+.08;
-  shop.position.x+=desiredCenterX-center.x;
-  shop.position.z+=tailorCenter.z-center.z+.3; // Move the visible grocery shop 30 cm forward.
+  // Place the grocery shop beside the northern road branch, facing west toward the road.
+  shop.position.x+=18-center.x;
+  shop.position.z+=95-center.z;
   shop.updateMatrixWorld(true);
   bounds=new THREE.Box3().setFromObject(shop);
   groceryShopWorldBounds3D=bounds.clone();
@@ -2983,7 +2974,7 @@ async function loadHorseStable3D(){
   const gltf=await gltfLoader.loadAsync(HORSE_STABLE_MODEL_URL3D),stable=gltf.scene;
   stable.name="MM WORLD Horse Stable";stable.scale.setScalar(1);stable.position.set(0,0,0);stable.updateMatrixWorld(true);
   const sourceBounds=new THREE.Box3().setFromObject(stable),sourceSize=sourceBounds.getSize(new THREE.Vector3()),bankBounds=townBankWorldBounds3D;
-  const targetWidth=bankBounds?bankBounds.getSize(new THREE.Vector3()).x*.92:12;
+  const targetWidth=bankBounds?bankBounds.getSize(new THREE.Vector3()).x*1.84:24;
   stable.scale.setScalar(targetWidth/Math.max(.001,sourceSize.x,sourceSize.z));stable.updateMatrixWorld(true);
   let bounds=new THREE.Box3().setFromObject(stable);stable.position.y-=bounds.min.y;stable.updateMatrixWorld(true);bounds=new THREE.Box3().setFromObject(stable);
   const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
@@ -4089,7 +4080,7 @@ async function purchaseFood(itemId,button){
  }catch(error){
   console.warn("Grocery purchase rejected:",error);
   const message=String(error?.message||"");
-  sayToast(/Not enough coins/i.test(message)?"سکه کافی نداری":/Inventory is full/i.test(message)?"هر پنج خانه موجودی پر است":/stock/i.test(message)?"موجودی این خوراکی تمام شده":"خرید انجام نشد؛ دوباره تلاش کن");
+  sayToast(/Not enough coins/i.test(message)?"سکه کافی نداری":/Inventory is full/i.test(message)?"خانه‌های موجودی پر است":/stock/i.test(message)?"موجودی این خوراکی تمام شده":"خرید انجام نشد؛ دوباره تلاش کن");
   await refreshFoodInventory();
  }finally{foodPurchaseInFlight=false;if(button)button.disabled=false;}
 }
@@ -5405,7 +5396,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=623",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=624",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
