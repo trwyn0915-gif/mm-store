@@ -108,22 +108,36 @@ function acquireAuthStorageLease() {
   }
 }
 
+function releaseAuthStorageLease() {
+  if (authLeaseHeartbeat !== null) clearInterval(authLeaseHeartbeat);
+  authLeaseHeartbeat = null;
+  try {
+    const latest = JSON.parse(localStorage.getItem(AUTH_TAB_LEASE_KEY) || "null");
+    if (latest?.owner === AUTH_TAB_ID) localStorage.removeItem(AUTH_TAB_LEASE_KEY);
+  } catch (_) {}
+}
+
 async function ensureAuthTabOwner() {
   if (authRuntime.sharedAuthOwner) return true;
   if (authRuntime.sharedAuthOwnerAttempt) return await authRuntime.sharedAuthOwnerAttempt;
+
   let resolveAttempt;
   const attempt = new Promise(resolve => { resolveAttempt = resolve; });
   authRuntime.sharedAuthOwnerAttempt = attempt;
-  const useStorageLeaseFallback = () => {
-    const acquired = acquireAuthStorageLease();
-    authRuntime.sharedAuthOwner = acquired;
-    resolveAttempt(acquired);
-  };
-  if (typeof navigator === "undefined" || !navigator.locks?.request) {
-    useStorageLeaseFallback();
+
+  const leaseAcquired = acquireAuthStorageLease();
+  if (!leaseAcquired) {
+    resolveAttempt(false);
+  } else if (typeof navigator === "undefined" || !navigator.locks?.request) {
+    authRuntime.sharedAuthOwner = true;
+    resolveAttempt(true);
   } else {
     navigator.locks.request("mm-world-auth-owner-v1", { mode: "exclusive", ifAvailable: true }, async lock => {
-      if (!lock) { resolveAttempt(false); return; }
+      if (!lock) {
+        releaseAuthStorageLease();
+        resolveAttempt(false);
+        return;
+      }
       authRuntime.sharedAuthOwner = true;
       resolveAttempt(true);
       await new Promise(resolve => {
@@ -132,12 +146,14 @@ async function ensureAuthTabOwner() {
       });
       authRuntime.sharedAuthOwner = false;
     }).catch(error => {
-      console.warn("MM WORLD auth tab lock unavailable:", error);
-      useStorageLeaseFallback();
+      console.warn("MM WORLD Web Lock unavailable; using the browser storage lease:", error);
+      authRuntime.sharedAuthOwner = true;
+      resolveAttempt(true);
     }).finally(() => {
       if (!authRuntime.sharedAuthOwner && authRuntime.sharedAuthOwnerAttempt === attempt) authRuntime.sharedAuthOwnerAttempt = null;
     });
   }
+
   return await attempt;
 }
 
