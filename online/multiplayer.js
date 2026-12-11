@@ -55,34 +55,89 @@ function restoreSharedAuthSession() {
   }
 }
 
+const AUTH_TAB_LEASE_KEY = legacyStorageKey + "-tab-owner-v1";
+const AUTH_TAB_ID = (() => {
+  try { return crypto.randomUUID(); }
+  catch (_) { return String(Date.now()) + "-" + Math.random().toString(36).slice(2); }
+})();
+let authLeaseHeartbeat = null;
+
+function acquireAuthStorageLease() {
+  try {
+    const now = Date.now();
+    const current = JSON.parse(localStorage.getItem(AUTH_TAB_LEASE_KEY) || "null");
+    if (current?.owner && current.owner !== AUTH_TAB_ID && Number(current.expiresAt) > now) return false;
+    localStorage.setItem(AUTH_TAB_LEASE_KEY, JSON.stringify({ owner: AUTH_TAB_ID, expiresAt: now + 120000 }));
+    const confirmed = JSON.parse(localStorage.getItem(AUTH_TAB_LEASE_KEY) || "null");
+    if (confirmed?.owner !== AUTH_TAB_ID) return false;
+    const renew = () => {
+      try {
+        const latest = JSON.parse(localStorage.getItem(AUTH_TAB_LEASE_KEY) || "null");
+        if (latest?.owner !== AUTH_TAB_ID) {
+          if (authLeaseHeartbeat !== null) clearInterval(authLeaseHeartbeat);
+          authLeaseHeartbeat = null;
+          authRuntime.sharedAuthOwner = false;
+          authRuntime.sharedSupabaseClient?.auth?.stopAutoRefresh?.();
+          console.warn("MM WORLD auth ownership moved to another tab; auto refresh stopped.");
+          return;
+        }
+        localStorage.setItem(AUTH_TAB_LEASE_KEY, JSON.stringify({ owner: AUTH_TAB_ID, expiresAt: Date.now() + 120000 }));
+      } catch (error) {
+        console.warn("MM WORLD auth lease renewal failed:", error);
+      }
+    };
+    if (authLeaseHeartbeat !== null) clearInterval(authLeaseHeartbeat);
+    authLeaseHeartbeat = setInterval(renew, 15000);
+    if (typeof window !== "undefined") {
+      window.addEventListener("pagehide", () => {
+        if (authLeaseHeartbeat !== null) clearInterval(authLeaseHeartbeat);
+        authLeaseHeartbeat = null;
+        try {
+          const latest = JSON.parse(localStorage.getItem(AUTH_TAB_LEASE_KEY) || "null");
+          if (latest?.owner === AUTH_TAB_ID) localStorage.removeItem(AUTH_TAB_LEASE_KEY);
+        } catch (_) {}
+      }, { once: true });
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) renew();
+      });
+    }
+    return true;
+  } catch (error) {
+    console.warn("MM WORLD auth storage lease unavailable:", error);
+    return false;
+  }
+}
+
 async function ensureAuthTabOwner() {
   if (authRuntime.sharedAuthOwner) return true;
-  if (typeof navigator === "undefined" || !navigator.locks?.request) return true;
   if (authRuntime.sharedAuthOwnerAttempt) return await authRuntime.sharedAuthOwnerAttempt;
-
   let resolveAttempt;
   const attempt = new Promise(resolve => { resolveAttempt = resolve; });
   authRuntime.sharedAuthOwnerAttempt = attempt;
-
-  navigator.locks.request("mm-world-auth-owner-v1", { mode: "exclusive", ifAvailable: true }, async lock => {
-    if (!lock) {
-      resolveAttempt(false);
-      return;
-    }
-    authRuntime.sharedAuthOwner = true;
-    resolveAttempt(true);
-    await new Promise(resolve => {
-      if (typeof window === "undefined") return resolve();
-      window.addEventListener("pagehide", resolve, { once: true });
+  const useStorageLeaseFallback = () => {
+    const acquired = acquireAuthStorageLease();
+    authRuntime.sharedAuthOwner = acquired;
+    resolveAttempt(acquired);
+  };
+  if (typeof navigator === "undefined" || !navigator.locks?.request) {
+    useStorageLeaseFallback();
+  } else {
+    navigator.locks.request("mm-world-auth-owner-v1", { mode: "exclusive", ifAvailable: true }, async lock => {
+      if (!lock) { resolveAttempt(false); return; }
+      authRuntime.sharedAuthOwner = true;
+      resolveAttempt(true);
+      await new Promise(resolve => {
+        if (typeof window === "undefined") return resolve();
+        window.addEventListener("pagehide", resolve, { once: true });
+      });
+      authRuntime.sharedAuthOwner = false;
+    }).catch(error => {
+      console.warn("MM WORLD auth tab lock unavailable:", error);
+      useStorageLeaseFallback();
+    }).finally(() => {
+      if (!authRuntime.sharedAuthOwner && authRuntime.sharedAuthOwnerAttempt === attempt) authRuntime.sharedAuthOwnerAttempt = null;
     });
-    authRuntime.sharedAuthOwner = false;
-  }).catch(error => {
-    console.warn("MM WORLD auth tab lock unavailable:", error);
-    resolveAttempt(false);
-  }).finally(() => {
-    if (!authRuntime.sharedAuthOwner && authRuntime.sharedAuthOwnerAttempt === attempt) authRuntime.sharedAuthOwnerAttempt = null;
-  });
-
+  }
   return await attempt;
 }
 
