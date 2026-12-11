@@ -371,7 +371,7 @@ export function createRipOnline() {
   async function consumeFood(slot) {
     await requireVerifiedGameUser();
     const index = Math.trunc(Number(slot));
-    if (!Number.isInteger(index) || index < 0 || index > 4) {
+    if (!Number.isInteger(index) || index < 0 || index > 9) {
       throw new Error("Invalid inventory slot.");
     }
     const { data, error } = await supabase.rpc("mm_consume_food", {
@@ -551,7 +551,7 @@ export function createRipOnline() {
   }
 
   async function confirmPlayerName(displayName) {
-    if (!currentUser) throw new Error("ابتدا به دنیای آنلاین وصل شو.");
+    await requireVerifiedGameUser();
     const { data, error } = await supabase.rpc("mm_confirm_player_name", {
       p_display_name: String(displayName || "").trim().slice(0, 20)
     });
