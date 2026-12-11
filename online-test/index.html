@@ -2548,18 +2548,9 @@ for(let i=0;i<centralRoadAngles3D.length;i++){
 // Seamless three-arm T-junction fill. The polygon follows the three road
  // approaches only; it has no circular center disk and no square corners.
  const junctionShape3D=new THREE.Shape();
- junctionShape3D.moveTo(-4.9,7.8);
- junctionShape3D.lineTo(4.9,7.8);
- junctionShape3D.lineTo(4.9,4.9);
- junctionShape3D.lineTo(7.8,4.9);
- junctionShape3D.lineTo(7.8,-4.9);
- junctionShape3D.lineTo(4.9,-4.9);
- junctionShape3D.lineTo(4.9,-7.8);
- junctionShape3D.lineTo(-4.9,-7.8);
- junctionShape3D.lineTo(-4.9,-4.9);
- junctionShape3D.lineTo(-7.8,-4.9);
- junctionShape3D.lineTo(-7.8,4.9);
- junctionShape3D.lineTo(-4.9,4.9);
+ const junctionShapePoints3D=[[-6.8,-4.5],[-4.5,-4.5],[-4.5,-6.8],[4.5,-6.8],[4.5,-4.5],[6.8,-4.5],[6.8,4.5],[-6.8,4.5]];
+ junctionShape3D.moveTo(junctionShapePoints3D[0][0],junctionShapePoints3D[0][1]);
+ for(let i=1;i<junctionShapePoints3D.length;i++)junctionShape3D.lineTo(junctionShapePoints3D[i][0],junctionShapePoints3D[i][1]);
  junctionShape3D.closePath();
  const junctionGeometry3D=new THREE.ShapeGeometry(junctionShape3D);
  const junctionJoin3D=new THREE.Mesh(junctionGeometry3D,dirtRoadSurfaceMaterial3D);
