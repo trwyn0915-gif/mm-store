@@ -1,4 +1,4 @@
-const CACHE="mm-world-shell-v645";
+const CACHE="mm-world-shell-v646";
 const SHELL=[
  "./assets/mm-eat-user-reference.png?v=532",
  "./assets/food-icons-user-atlas.png?v=507",
