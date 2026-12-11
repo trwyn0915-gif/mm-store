@@ -143,50 +143,23 @@ export function createRipOnline() {
   // which can amplify refresh work when several UI actions start together.
   async function getSessionAfterRestore() {
     await ensureSharedSupabaseClient();
+    // Supabase owns refresh-token rotation and persistence. Never replay a
+    // cached access/refresh-token pair with setSession: after rotation that
+    // pair may already be revoked and can trigger a refresh-token reuse storm.
     if (!authRuntime.sharedSessionReadPromise) {
       authRuntime.sharedSessionReadPromise = (async () => {
-        const firstRead = await supabase.auth.getSession();
-        if (firstRead.error) return firstRead;
-        if (firstRead.data?.session?.access_token) {
-          authRuntime.lastKnownSession = firstRead.data.session;
-          return firstRead;
+        const result = await supabase.auth.getSession();
+        if (result.data?.session?.access_token) {
+          authRuntime.lastKnownSession = result.data.session;
+        } else if (!result.error) {
+          authRuntime.lastKnownSession = null;
         }
-
-        // Android may temporarily fail to hydrate the persisted session after
-        // the game has already authenticated. Prefer the current instance's
-        // last successful session, then fall back to the persisted storage.
-        try {
-          let savedSession = authRuntime.lastKnownSession;
-          if (!savedSession?.access_token || !savedSession?.refresh_token) {
-            const raw = localStorage.getItem(legacyStorageKey);
-            if (raw) {
-              const stored = JSON.parse(raw);
-              savedSession = stored?.currentSession || stored;
-            }
-          }
-          if (!savedSession?.access_token || !savedSession?.refresh_token) return firstRead;
-          const restored = await supabase.auth.setSession({
-            access_token: savedSession.access_token,
-            refresh_token: savedSession.refresh_token
-          });
-          if (restored.error) {
-            console.warn("MM WORLD session recovery failed:", restored.error);
-            return firstRead;
-          }
-          const recovered = await supabase.auth.getSession();
-          if (recovered.data?.session?.access_token) authRuntime.lastKnownSession = recovered.data.session;
-          return recovered;
-        } catch (restoreError) {
-          console.warn("MM WORLD session recovery failed:", restoreError);
-          return firstRead;
-        }
+        return result;
       })().finally(() => {
         authRuntime.sharedSessionReadPromise = null;
       });
     }
-    const result = await authRuntime.sharedSessionReadPromise;
-    if (result.data?.session?.access_token) authRuntime.lastKnownSession = result.data.session;
-    return result;
+    return await authRuntime.sharedSessionReadPromise;
   }
 
   async function ensureGoogleSignIn(forceAccountSelection = false) {
