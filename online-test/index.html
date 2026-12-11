@@ -2548,7 +2548,7 @@ for(let i=0;i<centralRoadAngles3D.length;i++){
 // Seamless three-arm T-junction fill. The polygon follows the three road
  // approaches only; it has no circular center disk and no square corners.
  const junctionShape3D=new THREE.Shape();
- const junctionShapePoints3D=[[-7.5,-4.65],[7.5,-4.65],[7.5,4.65],[4.65,4.65],[4.65,7.5],[-4.65,7.5],[-4.65,4.65],[-7.5,4.65]];
+ const junctionShapePoints3D=[[-7.5,4.65],[7.5,4.65],[7.5,-4.65],[4.65,-4.65],[4.65,-7.5],[-4.65,-7.5],[-4.65,-4.65],[-7.5,-4.65]];
  junctionShape3D.moveTo(junctionShapePoints3D[0][0],junctionShapePoints3D[0][1]);
  for(let i=1;i<junctionShapePoints3D.length;i++)junctionShape3D.lineTo(junctionShapePoints3D[i][0],junctionShapePoints3D[i][1]);
  junctionShape3D.closePath();
@@ -2812,12 +2812,12 @@ async function loadTownBank3D(){
   bank.rotation.y=0;
   bank.updateMatrixWorld(true);
   // Put the bank beside the eastern branch instead of on empty grass.
-  placeBuildingBesideCentralRoad3D(bank,0,.62,1,.75);
+  placeBuildingBesideCentralRoad3D(bank,0,.82,1,.75);
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
   // Bounds are calculated after final placement so every collider follows the model.
   townBankWorldBounds3D=bankBounds3D.clone();
   const bankCenterForInteraction3D=bankBounds3D.getCenter(new THREE.Vector3());
-  townBankInteractionPoint3D={x:bankCenterForInteraction3D.x,z:bankBounds3D.max.z+2.6};
+  townBankInteractionPoint3D={x:bankCenterForInteraction3D.x,z:bankBounds3D.min.z-2.6};
   // Build ground-level colliders from each visible mesh separately.
   // This preserves real gaps (including the entrance) instead of blocking
   // the entire bank with one oversized rectangle.
@@ -2894,7 +2894,7 @@ async function loadTailorShop3D(){
   bounds=new THREE.Box3().setFromObject(shop);
   const center=bounds.getCenter(new THREE.Vector3());
   // Place the tailor beside the western branch, with its entrance facing the road.
-  bounds=placeBuildingBesideCentralRoad3D(shop,2,.62,-1,.75);
+  bounds=placeBuildingBesideCentralRoad3D(shop,2,.78,-1,.75);
   const finalCenter=bounds.getCenter(new THREE.Vector3());
   tailorShopWorldBounds3D=bounds.clone();
   // Solid invisible footprint collider: prevents walking through or inside any part of the shop.
@@ -2950,7 +2950,7 @@ async function loadGroceryShop3D(){
   const center=bounds.getCenter(new THREE.Vector3());
   // Place the grocery on the east side of the northern branch, not in the roadway.
   // Its +Z entrance is rotated west toward the road by the placement helper.
-  bounds=placeBuildingBesideCentralRoad3D(shop,1,.66,-1,.75);
+  bounds=placeBuildingBesideCentralRoad3D(shop,1,.80,-1,.75);
   groceryShopWorldBounds3D=bounds.clone();
   const inset=.18;
   groceryShopMeshColliders3D=[{
@@ -5418,7 +5418,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=630",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=631",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
