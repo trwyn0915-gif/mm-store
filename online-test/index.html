@@ -2803,8 +2803,14 @@ async function loadTownBank3D(){
   const bankBounds3D=new THREE.Box3().setFromObject(bank);
   // Bounds are calculated after final placement so every collider follows the model.
   townBankWorldBounds3D=bankBounds3D.clone();
+  // The bank's +Z entrance is oriented toward the road by the placement helper.
+  // Put its interaction point directly in front of that entrance, not at a fixed world-Z offset.
   const bankCenterForInteraction3D=bankBounds3D.getCenter(new THREE.Vector3());
-  townBankInteractionPoint3D={x:bankCenterForInteraction3D.x,z:bankBounds3D.min.z-2.6};
+  const bankEntranceDirection3D=new THREE.Vector3(0,0,1).applyQuaternion(bank.quaternion).setY(0).normalize();
+  const bankBoundsSize3D=bankBounds3D.getSize(new THREE.Vector3());
+  const bankFrontExtent3D=Math.abs(bankEntranceDirection3D.x)*bankBoundsSize3D.x*.5+Math.abs(bankEntranceDirection3D.z)*bankBoundsSize3D.z*.5;
+  const bankInteractionPoint3D=bankCenterForInteraction3D.clone().addScaledVector(bankEntranceDirection3D,bankFrontExtent3D+2.6);
+  townBankInteractionPoint3D={x:bankInteractionPoint3D.x,z:bankInteractionPoint3D.z};
   // Build ground-level colliders from each visible mesh separately.
   // This preserves real gaps (including the entrance) instead of blocking
   // the entire bank with one oversized rectangle.
@@ -2986,14 +2992,18 @@ async function loadHorseStable3D(){
   const targetWidth=bankBounds?bankBounds.getSize(new THREE.Vector3()).x*1.84:24;
   stable.scale.setScalar(targetWidth/Math.max(.001,sourceSize.x,sourceSize.z));stable.updateMatrixWorld(true);
   let bounds=new THREE.Box3().setFromObject(stable);stable.position.y-=bounds.min.y;stable.updateMatrixWorld(true);bounds=new THREE.Box3().setFromObject(stable);
-  const size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());
-  if(bankBounds){const bankCenter=bankBounds.getCenter(new THREE.Vector3());stable.position.x+=bankBounds.min.x-size.x/2-7.5-center.x;stable.position.z+=bankCenter.z-center.z+1.5;}
-  else stable.position.set(-20,0,-34);
-  stable.updateMatrixWorld(true);bounds=new THREE.Box3().setFromObject(stable);
+  // Put the stable on the opposite shoulder of the same road segment as the bank.
+  // Its +Z entrance is rotated toward the road; its footprint stays beyond the road edge.
+  bounds=placeBuildingBesideCentralRoad3D(stable,0,.82,-1,.75);
   horseStableBounds3D=bounds.clone();
   horseStableInteractionPoint3D={minX:bounds.min.x,maxX:bounds.max.x,minZ:bounds.min.z,maxZ:bounds.max.z};
   horseStableCollider3D={minX:bounds.min.x+.22,maxX:bounds.max.x-.22,minZ:bounds.min.z+.22,maxZ:bounds.max.z-.22};
-  const centerFinal=bounds.getCenter(new THREE.Vector3());horseStableSpawn3D={x:centerFinal.x,z:bounds.max.z+3.5,heading:0};
+  const centerFinal=bounds.getCenter(new THREE.Vector3());
+  const stableEntranceDirection3D=new THREE.Vector3(0,0,1).applyQuaternion(stable.quaternion).setY(0).normalize();
+  const stableBoundsSize3D=bounds.getSize(new THREE.Vector3());
+  const stableFrontExtent3D=Math.abs(stableEntranceDirection3D.x)*stableBoundsSize3D.x*.5+Math.abs(stableEntranceDirection3D.z)*stableBoundsSize3D.z*.5;
+  const stableSpawn3D=centerFinal.clone().addScaledVector(stableEntranceDirection3D,stableFrontExtent3D+3.5);
+  horseStableSpawn3D={x:stableSpawn3D.x,z:stableSpawn3D.z,heading:Math.atan2(stableEntranceDirection3D.x,stableEntranceDirection3D.z)};
   stable.traverse(n=>{if(n.isMesh){n.castShadow=true;n.receiveShadow=true;}});scene3D.add(stable);
   console.info("MM WORLD horse stable loaded.");
  }catch(error){console.error("MM WORLD horse stable failed to load:",error);}
@@ -5405,7 +5415,7 @@ function showFatalGameError(message){
 stats();
 try{online=createRipOnline();}catch(error){console.error("Game client initialization failed:",error);}
 requestAnimationFrame(frame);
-if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=633",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
+if("serviceWorker" in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js?build=634",{updateViaCache:"none"}).then(reg=>reg.update()).catch(e=>console.warn("Service worker update failed:",e)));
 
 
 /* v446: resize the bank to Android's visible viewport and lift the ID field above the keyboard. */
