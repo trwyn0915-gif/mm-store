@@ -2958,11 +2958,11 @@ const groceryShopLoadPromise3D=loadGroceryShop3D();
 loadKayKitForest3D();
 
 const HORSE_ASSETS3D={
- paint:"https://vinish-models.pages.dev/horses/paint-horse.glb",
- shetland:"https://vinish-models.pages.dev/horses/shetland-pony.glb",
- appaloosa:"https://vinish-models.pages.dev/horses/appaloosa-horse.glb",
- western:"https://vinish-models.pages.dev/horses/western-horse.glb",
- race:"https://vinish-models.pages.dev/horses/race-horse.glb"
+ paint:"https://ncdbhxttxqxsygsbsyyc.supabase.co/functions/v1/mm-horse-assets?asset=paint",
+ shetland:"https://ncdbhxttxqxsygsbsyyc.supabase.co/functions/v1/mm-horse-assets?asset=shetland",
+ appaloosa:"https://ncdbhxttxqxsygsbsyyc.supabase.co/functions/v1/mm-horse-assets?asset=appaloosa",
+ western:"https://ncdbhxttxqxsygsbsyyc.supabase.co/functions/v1/mm-horse-assets?asset=western",
+ race:"https://ncdbhxttxqxsygsbsyyc.supabase.co/functions/v1/mm-horse-assets?asset=race"
 };
 const HORSE_CATALOG3D=[
  {id:"paint",name:"اسب پینت",price:1000},
@@ -2971,7 +2971,7 @@ const HORSE_CATALOG3D=[
  {id:"western",name:"اسب وسترن",price:3200},
  {id:"race",name:"اسب مسابقه‌ای",price:4000}
 ];
-const HORSE_STABLE_MODEL_URL3D="https://cdn.mint.gg/owned-artifacts/6127436a6fc3007ec0b0ead1c21231b635442ade7ae5802c27de929b67217df0";
+const HORSE_STABLE_MODEL_URL3D="https://ncdbhxttxqxsygsbsyyc.supabase.co/functions/v1/mm-horse-assets?asset=stable";
 let horseStableBounds3D=null,horseStableInteractionPoint3D=null,horseStableCollider3D=null,horseStableSpawn3D=null;
 let isNearHorseStable3D=false,isNearActiveHorse3D=false;
 let horseState3D={owned:[],active:[],riders:[]},horseRecords3D=new Map(),horseLoads3D=new Map();
