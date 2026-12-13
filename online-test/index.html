@@ -6210,6 +6210,40 @@ body.playing #foodEatSelected:disabled{opacity:.55!important;filter:grayscale(.4
 @media(max-width:420px){#toast{max-width:calc(100vw - 20px)!important;padding:9px 13px 10px!important;font-size:14px!important;}}
 @media(prefers-reduced-motion:reduce){#toast{transition:opacity .18s ease!important;}}
 </style>
+
+<!-- MM WORLD: direct access to the original FlyBrain connectome simulation.
+     This opens the unmodified upstream simulator; it is not yet a game-control bridge. -->
+<style id="mm-flybrain-lab-entry">
+#mmFlyBrainLabButton{
+ position:fixed;left:12px;top:12px;z-index:99990;
+ display:none;align-items:center;gap:7px;
+ min-height:40px;padding:8px 13px;border:1px solid #b8d5d0;
+ border-radius:12px;background:rgba(8,22,28,.94);
+ color:#f6edcf;font:800 13px Vazirmatn,Tahoma,sans-serif;
+ box-shadow:0 4px 16px #0008;cursor:pointer;
+}
+body.playing #mmFlyBrainLabButton{display:flex}
+#mmFlyBrainLabButton:focus-visible{outline:3px solid #f3d48b;outline-offset:3px}
+@media(max-width:560px){
+ #mmFlyBrainLabButton{left:8px;top:8px;min-height:36px;padding:7px 10px;font-size:12px}
+}
+</style>
+<button id="mmFlyBrainLabButton" type="button"
+ aria-label="باز کردن شبیه‌ساز اصلی مغز مگس"
+ title="شبیه‌ساز مستقل FlyBrain؛ هنوز کنترل‌کننده کاراکتر MM WORLD نیست">
+ <span aria-hidden="true">🧠</span><span>آزمایشگاه مغز مگس</span>
+</button>
+<script>
+(()=> {
+ const button=document.getElementById("mmFlyBrainLabButton");
+ if(!button)return;
+ button.addEventListener("click",()=>{
+  const opened=window.open("https://flybrain.app/","_blank","noopener,noreferrer");
+  if(!opened) window.location.href="https://flybrain.app/";
+ });
+})();
+</script>
+
 </body></html>
 /* v209: keep the chat title and place a white close control at the far right. */
 .chat-panel.chat-floating .chat-heading{
