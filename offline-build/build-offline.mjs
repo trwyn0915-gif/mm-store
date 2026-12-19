@@ -68,5 +68,5 @@ const all=await fs.readFile(path.join(out,"index.html"),"utf8");
 const remaining=[...new Set(all.match(/https?:\/\/[^"'\s)<>]+/g)||[])].filter(x=>!x.startsWith("https://schema.org"));
 if(remaining.length)throw new Error("External network references remain in offline HTML: "+remaining.join(", "));
 for(const rel of remote.map(x=>x[1]).concat(["assets/mm-world-logo.png","assets/mm-world-intro.mp4"]))if(!(await fs.stat(path.join(out,rel))).size)throw new Error("Missing/empty asset: "+rel);
-console.log("Offline package staged:",out);
+execFileSync(process.execPath,[path.join(root,"offline-build/test-adapter.mjs")],{stdio:"inherit"});\nconsole.log("Offline package staged:",out);
 console.log("HTML bytes:",Buffer.byteLength(all),"; required remote models:",remote.length);
