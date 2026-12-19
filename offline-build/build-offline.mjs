@@ -61,12 +61,37 @@ await fs.writeFile(path.join(out,"index.html"),html);
 const vendor=path.join(root,".offline-vendor");await fs.rm(vendor,{recursive:true,force:true});execFileSync("npm",["install","--prefix",vendor,"--no-save","--ignore-scripts","three@0.160.0"],{stdio:"inherit"});
 await fs.cp(path.join(vendor,"node_modules/three"),path.join(out,"vendor/three"),{recursive:true});
 await fs.rm(vendor,{recursive:true,force:true});
-await fs.writeFile(path.join(out,"start.bat"),'@echo off\r\ncd /d "%~dp0"\r\nwhere py >nul 2>nul\r\nif %errorlevel%==0 (start "MM WORLD Server" /min py -3 -m http.server 8765) else (start "MM WORLD Server" /min python -m http.server 8765)\r\ntimeout /t 2 /nobreak >nul\r\nstart "" http://127.0.0.1:8765/\r\necho Keep this window open while playing.\r\npause\r\n');
-await fs.writeFile(path.join(out,"start.sh"),'#!/bin/sh\ncd "$(dirname "$0")"\npython3 -m http.server 8765 &\nPID=$!\ntrap "kill $PID 2>/dev/null" EXIT\n(sleep 1; xdg-open http://127.0.0.1:8765/ >/dev/null 2>&1 || open http://127.0.0.1:8765/ >/dev/null 2>&1 || true) &\nwait $PID\n');
-await fs.writeFile(path.join(out,"README-FA.txt"),"MM WORLD — نسخه آفلاین\n\nبرای اجرا در ویندوز: فایل start.bat را اجرا کنید.\nبرای اجرا در لینوکس/macOS: start.sh را اجرا کنید.\nPython 3 باید نصب باشد. پس از اجرا، مرورگر به‌صورت خودکار باز می‌شود.\n\nاین نسخه تک‌نفره است. ورود گوگل، چندنفره، چت زنده و انتقال سکه بین بازیکنان در حالت آفلاین در دسترس نیستند. پیشرفت، سکه، خریدها و تنظیمات روی همین دستگاه در مرورگر ذخیره می‌شوند.\n\nبرای حفظ ذخیره‌ها، داده‌های سایت مرورگر را پاک نکنید.\n");
+await fs.writeFile(path.join(out,"start.bat"),'@echo off\r
+cd /d "%~dp0"\r
+where py >nul 2>nul\r
+if %errorlevel%==0 (start "MM WORLD Server" /min py -3 -m http.server 8765) else (start "MM WORLD Server" /min python -m http.server 8765)\r
+timeout /t 2 /nobreak >nul\r
+start "" http://127.0.0.1:8765/\r
+echo Keep this window open while playing.\r
+pause\r
+');
+await fs.writeFile(path.join(out,"start.sh"),'#!/bin/sh
+cd "$(dirname "$0")"
+python3 -m http.server 8765 &
+PID=$!
+trap "kill $PID 2>/dev/null" EXIT
+(sleep 1; xdg-open http://127.0.0.1:8765/ >/dev/null 2>&1 || open http://127.0.0.1:8765/ >/dev/null 2>&1 || true) &
+wait $PID
+');
+await fs.writeFile(path.join(out,"README-FA.txt"),"MM WORLD — نسخه آفلاین
+
+برای اجرا در ویندوز: فایل start.bat را اجرا کنید.
+برای اجرا در لینوکس/macOS: start.sh را اجرا کنید.
+Python 3 باید نصب باشد. پس از اجرا، مرورگر به‌صورت خودکار باز می‌شود.
+
+این نسخه تک‌نفره است. ورود گوگل، چندنفره، چت زنده و انتقال سکه بین بازیکنان در حالت آفلاین در دسترس نیستند. پیشرفت، سکه، خریدها و تنظیمات روی همین دستگاه در مرورگر ذخیره می‌شوند.
+
+برای حفظ ذخیره‌ها، داده‌های سایت مرورگر را پاک نکنید.
+");
 const all=await fs.readFile(path.join(out,"index.html"),"utf8");
 const remaining=[...new Set(all.match(/https?:\/\/[^"'\s)<>]+/g)||[])].filter(x=>!x.startsWith("https://schema.org"));
 if(remaining.length)throw new Error("External network references remain in offline HTML: "+remaining.join(", "));
 for(const rel of remote.map(x=>x[1]).concat(["assets/mm-world-logo.png","assets/mm-world-intro.mp4"]))if(!(await fs.stat(path.join(out,rel))).size)throw new Error("Missing/empty asset: "+rel);
-execFileSync(process.execPath,[path.join(root,"offline-build/test-adapter.mjs")],{stdio:"inherit"});\nconsole.log("Offline package staged:",out);
+execFileSync(process.execPath,[path.join(root,"offline-build/test-adapter.mjs")],{stdio:"inherit"});
+console.log("Offline package staged:",out);
 console.log("HTML bytes:",Buffer.byteLength(all),"; required remote models:",remote.length);
