@@ -1,7 +1,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import {pathToFileURL} from "node:url";
-const store=new Map();
+const store=new Map([["mmworld-offline-save-v1",JSON.stringify({balance:5000})]]);
 globalThis.localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,String(v)),removeItem:k=>store.delete(k)};
 const source=path.resolve("dist/MM-WORLD-OFFLINE/offline.js");
 const modulePath="/tmp/mm-world-offline-adapter-test.mjs";
