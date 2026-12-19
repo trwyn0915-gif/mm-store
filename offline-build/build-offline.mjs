@@ -64,6 +64,7 @@ await fs.cp(path.join(vendor,"node_modules/three"),path.join(out,"vendor/three")
 await fs.rm(vendor,{recursive:true,force:true});
 execFileSync("go",["build","-trimpath","-ldflags=-s -w","-o",path.join(out,"mmworld-server.exe"),path.join(root,"offline-build/server.go")],{stdio:"inherit",env:{...process.env,GOOS:"windows",GOARCH:"amd64",CGO_ENABLED:"0"}});
 execFileSync("go",["build","-trimpath","-ldflags=-s -w","-o",path.join(out,"mmworld-server-linux"),path.join(root,"offline-build/server.go")],{stdio:"inherit",env:{...process.env,GOOS:"linux",GOARCH:"amd64",CGO_ENABLED:"0"}});
+console.log("Portable local server binaries built.");
 await fs.writeFile(path.join(out,"start.bat"),["@echo off","cd /d \"%~dp0\"","if not exist mmworld-server.exe (echo Offline server executable is missing.& pause & exit /b 1)","start \"MM WORLD Server\" /min \"%~dp0mmworld-server.exe\"","timeout /t 2 /nobreak >nul","start \"\" http://127.0.0.1:8765/","echo Keep this window open while playing.","pause",""].join("\r\n"));
 await fs.writeFile(path.join(out,"start.sh"),["#!/bin/sh","cd \"$(dirname \"$0\")\"","chmod +x ./mmworld-server-linux","./mmworld-server-linux &","PID=$!","trap \"kill $PID 2>/dev/null\" EXIT","(sleep 1; xdg-open http://127.0.0.1:8765/ >/dev/null 2>&1 || true) &","wait $PID",""].join("\n"));
 await fs.chmod(path.join(out,"start.sh"),0o755);
