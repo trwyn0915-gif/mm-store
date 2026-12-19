@@ -55,7 +55,8 @@ for(const [url,rel] of cloudAssets){const dest=path.join(out,rel);await fs.mkdir
 html=html.replaceAll("https://flybrain.app/","#").replaceAll("https://rubika.ir/AnimalRush_MM","#").replaceAll("https://vinish.dev/free-3d-models/horses","#").replaceAll("https://mmworld.runs-at.dev/online-test/","#");
 html=html.replace("<title>بازی جهان MM (MM WORLD) | بازی آنلاین تحت وب</title>","<title>بازی جهان MM (MM WORLD) | نسخه آفلاین</title>");
 html=html.replace(/<meta name="description"[^>]*>/,'<meta name="description" content="نسخه آفلاین و تک‌نفره بازی جهان MM">');
-html=html.replace("</head>","<style>.offline-ribbon{position:fixed;top:7px;right:8px;z-index:999999;background:#143b2a;border:1px solid #65d6a0;color:#d9ffea;border-radius:20px;padding:5px 10px;font:700 11px Tahoma;pointer-events:none}</style></head>");
+html=html.replace("</head>","<style>.offline-ribbon{position:fixed;top:7px;right:8px;z-index:999999;background:#143b2a;border:1px solid #65d6a0;color:#d9ffea;border-radius:20px;padding:5px 10px;font:700 11px Tahoma;pointer-events:none}#chooseGoogle,#bankInteract,#bankTransfer{display:none!important}</style></head>");
+html=html.replace("ادامه به‌صورت مهمان","شروع بازی آفلاین");
 html=html.replace("<body>","<body><div class=\"offline-ribbon\">نسخه آفلاین · ذخیره محلی</div>");
 await fs.writeFile(path.join(out,"index.html"),html);
 const vendor=path.join(root,".offline-vendor");await fs.rm(vendor,{recursive:true,force:true});execFileSync("npm",["install","--prefix",vendor,"--no-save","--ignore-scripts","three@0.160.0"],{stdio:"inherit"});
