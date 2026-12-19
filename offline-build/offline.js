@@ -5,7 +5,8 @@ const initial=()=>({userId:uid(),name:"بازیکن MM",character_id:"hero",x:25
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||"null");return x&&typeof x==="object"?{...initial(),...x}:initial()}catch{return initial()}}
 let state=read(),currentUser={id:state.userId,is_anonymous:true};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){throw new Error("ذخیره‌سازی محلی در این مرورگر در دسترس نیست: "+e.message)}}
-function economy(){return {balance:state.balance,owned_characters:[...state.owned_characters],collected_ids:[...state.collected_ids],herbs:state.herbs,quest_started:state.quest_started,quest_done:state.quest_done,level:state.level,experience:state.experience}}\nfunction character(){return {display_name:state.name,character_id:state.character_id,room_id:"mm-world-offline",x:state.x,y:state.y,facing:state.facing,level:state.level,experience:state.experience,name_setup_completed:true}}
+function economy(){return {balance:state.balance,owned_characters:[...state.owned_characters],collected_ids:[...state.collected_ids],herbs:state.herbs,quest_started:state.quest_started,quest_done:state.quest_done,level:state.level,experience:state.experience}}
+function character(){return {display_name:state.name,character_id:state.character_id,room_id:"mm-world-offline",x:state.x,y:state.y,facing:state.facing,level:state.level,experience:state.experience,name_setup_completed:true}}
 function inventory(){return {balance:state.balance,slots:state.food_slots.map((x,slot)=>({slot,item_id:x.item_id,quantity:x.quantity}))}}
 function survival(){return {health:state.health,max_health:state.max_health,hunger:state.hunger,food_count:state.food_count,unlimited_food:state.unlimited_food,is_dead:false,respawn_seconds:0}}
 const catalog={hero:100,robot:0,knight:180,wizard:220,pirate:160,astronaut:300,zombie:140,princess:260};
