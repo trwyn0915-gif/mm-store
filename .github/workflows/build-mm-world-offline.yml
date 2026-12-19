@@ -1,0 +1,67 @@
+name: Build MM WORLD Offline Package
+on:
+  workflow_dispatch:
+  push:
+    branches: [mm-world-offline-build]
+    paths:
+      - "offline-build/**"
+      - "online-test/index.html"
+      - "online-test/assets/**"
+      - "online/chat-bubble.js"
+      - "online/survival-config.js"
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mm-world-offline-build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Build standalone offline package
+        run: node offline-build/build-offline.mjs
+      - name: Validate local-only references and required files
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re, sys
+          root=Path("dist/MM-WORLD-OFFLINE")
+          html=(root/"index.html").read_text(encoding="utf-8")
+          urls=set(re.findall(r'https?://[^"\'\s)<>]+', html))
+          bad=[u for u in urls if "schema.org" not in u]
+          assert not bad, "External references remain: "+repr(sorted(bad))
+          assert (root/"offline.js").is_file()
+          assert (root/"vendor/three/build/three.module.js").is_file()
+          assert (root/"start.bat").is_file() and (root/"start.sh").is_file()
+          for f in (root/"assets/models").glob("*.glb"):
+              assert f.stat().st_size>1000, f"Bad model: {f}"
+          print("Static offline validation passed; models:",len(list((root/"assets/models").glob("*.glb"))))
+          PY
+      - name: Run local HTTP smoke test
+        run: |
+          python -m http.server 8765 --directory dist/MM-WORLD-OFFLINE >/tmp/mm-http.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
+          sleep 2
+          curl --fail http://127.0.0.1:8765/ >/tmp/mm-index.html
+          curl --fail http://127.0.0.1:8765/offline.js >/tmp/mm-offline.js
+          curl --fail http://127.0.0.1:8765/vendor/three/build/three.module.js >/dev/null
+          grep -q 'نسخه آفلاین' /tmp/mm-index.html
+      - name: Create distributable ZIP
+        run: |
+          cd dist
+          zip -qr MM-WORLD-OFFLINE.zip MM-WORLD-OFFLINE
+          sha256sum MM-WORLD-OFFLINE.zip > MM-WORLD-OFFLINE.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MM-WORLD-OFFLINE
+          path: |
+            dist/MM-WORLD-OFFLINE.zip
+            dist/MM-WORLD-OFFLINE.sha256
+          if-no-files-found: error
+          retention-days: 30
