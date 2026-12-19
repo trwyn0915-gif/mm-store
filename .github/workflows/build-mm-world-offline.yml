@@ -20,6 +20,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
@@ -38,6 +41,7 @@ jobs:
           assert (root/"offline.js").is_file()
           assert (root/"vendor/three/build/three.module.js").is_file()
           assert (root/"start.bat").is_file() and (root/"start.sh").is_file()
+          assert (root/"mmworld-server.exe").is_file() and (root/"mmworld-server-linux").is_file()
           for f in (root/"assets/models").glob("*.glb"):
               assert f.stat().st_size>1000, f"Bad model: {f}"
           print("Static offline validation passed; models:",len(list((root/"assets/models").glob("*.glb"))))
