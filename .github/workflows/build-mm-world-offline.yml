@@ -25,7 +25,7 @@ jobs:
           python-version: "3.x"
       - name: Build standalone offline package
         run: node offline-build/build-offline.mjs
-      - name: Validate local-only references and required files
+      - name: Test offline gameplay persistence adapter\n        run: node offline-build/test-adapter.mjs\n      - name: Validate local-only references and required files
         run: |
           python - <<'PY'
           from pathlib import Path
