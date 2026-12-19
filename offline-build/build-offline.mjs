@@ -15,6 +15,8 @@ html=html.replace(/@import url\(['"]https:\/\/fonts\.googleapis\.com\/css2\?fami
 html=html.replace(/<link rel="preconnect"[^>]*d2ol7oe51mr4n9\.cloudfront\.net[^>]*>/g,"");
 html=html.replace(/<link rel="canonical"[^>]*>/g,"");
 html=html.replace(/<meta property="og:url"[^>]*>/g,"");
+html=html.replace(/<meta property="og:image"[^>]*>/g,'<meta property="og:image" content="./assets/mm-world-bg.svg">');
+html=html.replace(/<meta name="twitter:image"[^>]*>/g,'<meta name="twitter:image" content="./assets/mm-world-bg.svg">');
 html=html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,"");
 html=html.replace('import { createRipOnline } from "../online/multiplayer.js?v=79";','import { createRipOnline } from "./offline.js";');
 html=html.replace('import { clearPreviousChatBubbles } from "../online/chat-bubble.js?v=1";','import { clearPreviousChatBubbles } from "./chat-bubble.js";');
@@ -50,7 +52,7 @@ const cloudAssets=[
 ["https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/c5bc433d-5b35-4211-a9b1-7acb00254a4d.png","assets/mm-world-logo.png"],
 ["https://d2ol7oe51mr4n9.cloudfront.net/user_3K50FCJs1msSTbBAWUvYyhaT9CO/989c167a-42e9-448e-a0ae-f05469ec1877.mp4","assets/mm-world-intro.mp4"]];
 for(const [url,rel] of cloudAssets){const dest=path.join(out,rel);await fs.mkdir(path.dirname(dest),{recursive:true});const res=await fetch(url);if(!res.ok)throw new Error("Required media download failed "+res.status);await fs.writeFile(dest,Buffer.from(await res.arrayBuffer()));}
-html=html.replaceAll("https://flybrain.app/","#").replaceAll("https://rubika.ir/AnimalRush_MM","#");
+html=html.replaceAll("https://flybrain.app/","#").replaceAll("https://rubika.ir/AnimalRush_MM","#").replaceAll("https://vinish.dev/free-3d-models/horses","#").replaceAll("https://mmworld.runs-at.dev/online-test/","#");
 html=html.replace("<title>بازی جهان MM (MM WORLD) | بازی آنلاین تحت وب</title>","<title>بازی جهان MM (MM WORLD) | نسخه آفلاین</title>");
 html=html.replace(/<meta name="description"[^>]*>/,'<meta name="description" content="نسخه آفلاین و تک‌نفره بازی جهان MM">');
 html=html.replace("</head>","<style>.offline-ribbon{position:fixed;top:7px;right:8px;z-index:999999;background:#143b2a;border:1px solid #65d6a0;color:#d9ffea;border-radius:20px;padding:5px 10px;font:700 11px Tahoma;pointer-events:none}</style></head>");
