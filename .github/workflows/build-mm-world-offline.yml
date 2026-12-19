@@ -46,9 +46,10 @@ jobs:
               assert f.stat().st_size>1000, f"Bad model: {f}"
           print("Static offline validation passed; models:",len(list((root/"assets/models").glob("*.glb"))))
           PY
-      - name: Run local HTTP smoke test
+      - name: Run bundled offline server smoke test
         run: |
-          python -m http.server 8765 --directory dist/MM-WORLD-OFFLINE >/tmp/mm-http.log 2>&1 &
+          cd dist/MM-WORLD-OFFLINE
+          ./mmworld-server-linux >/tmp/mm-http.log 2>&1 &
           SERVER_PID=$!
           trap 'kill $SERVER_PID 2>/dev/null || true' EXIT
           sleep 2
