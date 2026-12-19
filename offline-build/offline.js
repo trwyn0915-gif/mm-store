@@ -5,7 +5,7 @@ const initial=()=>({userId:uid(),name:"بازیکن MM",character_id:"hero",x:25
 function read(){try{const x=JSON.parse(localStorage.getItem(KEY)||"null");return x&&typeof x==="object"?{...initial(),...x}:initial()}catch{return initial()}}
 let state=read(),currentUser={id:state.userId,is_anonymous:true};
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){throw new Error("ذخیره‌سازی محلی در این مرورگر در دسترس نیست: "+e.message)}}
-function economy(){return {balance:state.balance,owned_characters:[...state.owned_characters],collected_ids:[...state.collected_ids],herbs:state.herbs,quest_started:state.quest_started,quest_done:state.quest_done,level:state.level,experience:state.experience}}
+function economy(){return {balance:state.balance,owned_characters:[...state.owned_characters],collected_ids:[...state.collected_ids],herbs:state.herbs,quest_started:state.quest_started,quest_done:state.quest_done,level:state.level,experience:state.experience}}\nfunction character(){return {display_name:state.name,character_id:state.character_id,room_id:"mm-world-offline",x:state.x,y:state.y,facing:state.facing,level:state.level,experience:state.experience,name_setup_completed:true}}
 function inventory(){return {balance:state.balance,slots:state.food_slots.map((x,slot)=>({slot,item_id:x.item_id,quantity:x.quantity}))}}
 function survival(){return {health:state.health,max_health:state.max_health,hunger:state.hunger,food_count:state.food_count,unlimited_food:state.unlimited_food,is_dead:false,respawn_seconds:0}}
 const catalog={hero:100,robot:0,knight:180,wizard:220,pirate:160,astronaut:300,zombie:140,princess:260};
@@ -18,8 +18,8 @@ ensureGuestSignIn:async()=>({signedIn:true,userId:state.userId,guest:true}),
 hasActiveSession:async()=>true,getActiveAuthMethod:async()=>"guest",
 connect:async()=>({userId:state.userId,offsetMs:0,roundTripMs:0}),
 getClockStatus:()=>({offsetMs:0,serverNowMs:Date.now()}),getServerNowMs:()=>Date.now(),
-loadCharacter:async()=>({display_name:state.name,character_id:state.character_id,room_id:"mm-world-offline",x:state.x,y:state.y,facing:state.facing,level:state.level,experience:state.experience,name_setup_completed:true}),
-loadPlayerId:async()=>null,loadEconomy:async()=>economy(),loadHomeEconomy:async()=>({economy:economy(),character:await this.loadCharacter?.()}),
+loadCharacter:async()=>character(),
+loadPlayerId:async()=>null,loadEconomy:async()=>economy(),loadHomeEconomy:async()=>({economy:economy(),character:character()}),
 loadSurvival:async()=>survival(),
 eatFood:async()=>{if(state.hunger>=100)fail("already full");if(!state.unlimited_food&&state.food_count<1)fail("No food");if(!state.unlimited_food)state.food_count--;state.hunger=Math.min(100,state.hunger+25);save();return survival()},
 loadMusicUnlocks:async()=>({owned_tracks:[...state.owned_tracks]}),
@@ -40,7 +40,7 @@ parkHorse:async()=>{state.active_horse=null;save();return {success:true}},
 claimHorseSeat:async()=>({success:true}),leaveHorse:async()=>{state.active_horse=null;save();return {success:true}},endHorseSession:async()=>null,
 updateActiveHorsePosition:async p=>{state.horse_x=Number(p.x)||0;state.horse_z=Number(p.z)||0;state.horse_heading=Number(p.heading)||0;save();return {success:true}},
 loadRoomPlayers:async()=>[],
-saveCharacter:async c=>{state.name=String(c.displayName||state.name).slice(0,20);state.character_id=String(c.characterId||state.character_id);state.x=Number(c.x)||state.x;state.y=Number(c.y)||state.y;state.facing=c.facing||state.facing;save();return await this.loadCharacter?.()},
+saveCharacter:async c=>{state.name=String(c.displayName||state.name).slice(0,20);state.character_id=String(c.characterId||state.character_id);state.x=Number(c.x)||state.x;state.y=Number(c.y)||state.y;state.facing=c.facing||state.facing;save();return character()},
 updatePosition:async p=>{state.x=Number(p.x)||state.x;state.y=Number(p.y)||state.y;state.facing=p.facing||state.facing;save();return {success:true}},
 startQuest:async()=>{state.quest_started=true;save();return economy()},
 collectHerb:async id=>{const n=Number(id);if(state.collected_ids.includes(n))fail("already been collected");state.collected_ids.push(n);state.herbs=state.collected_ids.length;state.balance+=3;save();return economy()},
