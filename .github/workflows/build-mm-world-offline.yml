@@ -4,6 +4,7 @@ on:
   push:
     branches: [mm-world-offline-build]
     paths:
+      - ".github/workflows/build-mm-world-offline.yml"
       - "offline-build/**"
       - "online-test/index.html"
       - "online-test/assets/**"
