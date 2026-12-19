@@ -22,8 +22,8 @@ html=html.replace('import { createRipOnline } from "../online/multiplayer.js?v=7
 html=html.replace('import { clearPreviousChatBubbles } from "../online/chat-bubble.js?v=1";','import { clearPreviousChatBubbles } from "./chat-bubble.js";');
 html=html.replace('import { SUPABASE_URL } from "../online/config.js";','const SUPABASE_URL = location.origin;');
 html=html.replace('from "../online/survival-config.js?v=2"','from "./survival-config.js"');
-html=html.replace('https://cdn.jsdelivr.net/npm/three@0.160.0/','./vendor/three/');
-html=html.replace('https://unpkg.com/three@0.160.0/','./vendor/three/');
+html=html.replaceAll('https://cdn.jsdelivr.net/npm/three@0.160.0/','./vendor/three/');
+html=html.replaceAll('https://unpkg.com/three@0.160.0/','./vendor/three/');
 html=html.replace('"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"','"three":"./vendor/three/build/three.module.js"');
 html=html.replace(/https:\/\/d2ol7oe51mr4n9\.cloudfront\.net\/user_3K50FCJs1msSTbBAWUvYyhaT9CO\/c5bc433d-5b35-4211-a9b1-7acb00254a4d\.png/g,"./assets/mm-world-logo.png");
 html=html.replace(/https:\/\/d2ol7oe51mr4n9\.cloudfront\.net\/user_3K50FCJs1msSTbBAWUvYyhaT9CO\/989c167a-42e9-448e-a0ae-f05469ec1877\.mp4/g,"./assets/mm-world-intro.mp4");
